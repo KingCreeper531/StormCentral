@@ -80,7 +80,7 @@ None. The settings say so for each saved place abroad. A country gets them after
 
 ## Compared
 
-**Germany, Dec 28, 2026, 20:32 UTC**, with the file behind the DWD's own warning page and with its map service (`Warnungen_Gemeinden_vereinigt`). The page's 19 groups of event, level, beginning and end were all here, and no other. Of 1,882 points on a grid of 0.05 degrees that lie in a warning by either, 9 lay in only one of the two. Missing here: the shapes of the eight warnings for the coast, which come by a number only; they're listed by name.
+**Germany, Dec 28, 2026, 20:32 UTC**, with the file behind the DWD's own warning page and with its map service (`Warnungen_Gemeinden_vereinigt`). The page's 19 groups of event, level, beginning and end were all here, and no other. Of 1,882 points on a grid of 0.05 degrees that lie in a warning by either, 9 lay in only one of the two. Missing here were the shapes of the eight warnings for the coast, which come by a number only. Since Dec 29 they have them: the service's own outlines of its 8 coast and sea areas and 23 lakes (`scripts/german-areas.mjs`), so that wind at sea is no "there may be one here" in Frankfurt. A number we don't know is still listed by name.
 
 **Norway, the same evening**, with MET Norway's own JSON list, not with its page (this wasn't reachable): 39 of 39 by id, level, beginning and end, the 40th was cancelled. On a grid over the whole area 1,490 points in both, 2 only there.
 
