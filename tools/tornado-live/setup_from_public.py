@@ -4,7 +4,7 @@ open days from Iowa State, as the frozen lists.py asks for them. Every file is c
 
   git fetch origin tornado-tables
   python setup_from_public.py <setup>
-  python pack.py <setup> <frozen-rows-1.csv> <frozen-rows-2.csv> <late.csv> <out folder>       gives the archive, byte for byte
+  python pack.py <setup> open-days/frozen-rows-1.csv.gz open-days/frozen-rows-2.csv.gz open-days/late.csv.gz <out folder>       gives the archive, byte for byte
 
 Needs git, tar with xz, and pandas and pyarrow of the versions in SERVER.md (another pyarrow may write the lists' files differently; their check then stops it).
 """

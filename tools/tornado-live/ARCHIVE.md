@@ -1,17 +1,19 @@
 # What is in the server's archive, and where it is public
 
-The archive (`pack.py`, 44.8 MB) doesn't go into the repository. Anybody can build it: `setup_from_public.py` takes the models from a fixed commit of `tornado-tables` (ad2ceb6f3) and the storm lists from Iowa State, checks 39 files against `SETUP-SHA256`, and `pack.py` then gives the same archive, byte for byte. Tried on 2026-12-29: the same SHA-256 as from the folder it was first built from.
+The archive (`pack.py`, 44.8 MB) doesn't go into the repository. Anybody can build it: `setup_from_public.py` takes the models from a fixed commit of `tornado-tables` (ad2ceb6f3) and the storm lists from Iowa State, checks 39 files against `SETUP-SHA256`, and `pack.py` then gives the same archive, byte for byte. Tried on 2026-12-29 from a fresh clone: the same SHA-256 as from the folder it was first built from.
 
 **Code:** every file under `tools/` is on this branch in exactly this form. The archive's own SHA-256 belongs to one commit, because the code is in it.
 
-## Not public yet: three files, 3.2 MB, under 1 MB packed
+## In `open-days/` since 2026-12-29
 | File in `setup/` | Bytes | SHA-256 | What it is |
 |---|---|---|---|
-| `frozen-rows-1.csv` | 1,301,197 | `33b730858d7101134e8bb7e0a79cf2b8973e56f803b268767c52603b5ab64da6` | version 1's rows of the three open days 2023-03-31, 2024-05-26, 2025-04-17: moment, place, motion, chance, number. No tornado |
-| `frozen-rows-2.csv` | 1,872,204 | `0f5b90e50c2b86bcef60cc0a83d7a260bdd40a0ced9ecc3fa4718e0248e44e3f` | the same of version 2 |
-| `late.csv` | 29,903 | `ed0f51d7a2aa287967b248cef3b37b7ca55903065c1469a1b181f8daba568d78` | for each step of the three days whether a radar grid came after the frozen program's step (`late_grids.py`, from public upload times) |
+| `frozen-rows-1.csv` | 1,285,573 | `4b1cb2df508d68c3b6a1bf1f8fc4a065a862babbe6e7c0ccfc2d37a463b399bc` | version 1's rows of the three open days 2023-03-31, 2024-05-26, 2025-04-17: moment, place, motion, chance, number. No tornado |
+| `frozen-rows-2.csv` | 1,855,613 | `9d60c3fe64af564386b9cfe43294cf31cea86ba388908f78adb421b79bbaad46` | the same of version 2 |
+| `late.csv` | 28,186 | `ce6d19e89c9a359a419344114cda85ffd7c82d1311fe848db5ec9af9c7d5f8bd` | for each step of the three days whether a radar grid came after the frozen program's step (`late_grids.py`, from public upload times) |
 
-They are only for judging the replays. The live program doesn't read them. Whether they may be public is for the keeper to say.
+They are only for judging the replays; the live program doesn't read them. The keeper said yes to them on two conditions, checked by a program before they were pushed: no other day (12 to 12 UTC), and only these columns. A few rows that belong to a day but lie outside its 24 hours were left out; the judge takes none of them, and `passes.py` says the same as before to the last digit.
+
+`more.onnx.LICENSE` (`TORNET-LICENSE`) is the text of TorNet's MIT license, from github.com/mit-ll/tornet: the network in `more.onnx` is MIT Lincoln Laboratory's.
 
 ## Public in this form or packed
 | File in `setup/` | Bytes | SHA-256 | Where |

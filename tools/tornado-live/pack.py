@@ -22,6 +22,13 @@ TAKE = ("tornado-live/*.py", "tornado-live/*.json", "tornado-live/README.md", "t
         "tornado-look/decode.ts", "tornado-proof/*.py", "tornado-early/*.py", "tornado-together/version-2/**")
 
 
+def own(q):
+    """Only what lies in the row's own day, 12 to 12 UTC; the judge takes no other row, and no other day's moment is given away."""
+    t = pd.to_numeric(q.t if "t" in q else q.step)
+    b = (pd.to_datetime(q.day) - pd.Timestamp(0)) // pd.Timedelta(seconds=1) + 43200
+    return q[(t >= b) & (t < b + 86400)]
+
+
 def main():
     setup, one, two, late, out = sys.argv[1:]
     files = {}
@@ -35,7 +42,8 @@ def main():
         files["tornado/setup/early/" + os.path.basename(f)] = f
     for name, rows in (("frozen-rows-1.csv", one), ("frozen-rows-2.csv", two), ("late.csv", late)):
         q = pd.read_csv(rows, dtype=str, keep_default_na=False)
-        files["tornado/setup/" + name] = q[q.day.isin(DAYS)].to_csv(index=False).encode()
+        files["tornado/setup/" + name] = own(q[q.day.isin(DAYS)]).to_csv(index=False).encode()
+    files["tornado/setup/more.onnx.LICENSE"] = f"{HERE}/TORNET-LICENSE"  # the network in more.onnx is TorNet's
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as t:
         for name in sorted(files):
