@@ -71,6 +71,17 @@ describe("rain in the picture", () => {
     expect(reads()).toBe(2);
     expect(rainInView(map({ wet: false }).on, rain)).toBe("none");
   });
+  it("is what is seen while the loop stands, and all of its pictures while it plays", () => {
+    const { on } = map();
+    const seen = (opacity: number) => Object.assign(on, { getPaintProperty: () => opacity });
+    // A forecast hour with rain that nobody has gone to.
+    expect(rainInView(seen(0), rain, Infinity, false)).toBe("none");
+    expect(rainInView(seen(0), rain, Infinity, true)).toBe("over");
+    expect(rainInView(seen(0.85), rain, Infinity, false)).toBe("over");
+    // Other pictures are not the loop's: a model's forecast plays by a bar of its own.
+    expect(rainInView(seen(0), [{ ...rain[0]!, id: "model-field-1" }], Infinity, false)).toBe("over");
+    expect(weatherInView(Object.assign(seen(0), { queryRenderedFeatures: () => [{}] }), [...rain, { id: "warn-fill", type: "fill", source: WARNINGS_SRC }], false, false, false)).toEqual({ any: true, weather: false });
+  });
   it("counts where nobody can tell, as when an update of MapLibre has renamed a part: solid buildings would hide it for good", () => {
     const lost = { nothing: map({ wet: false, tileManagers: undefined }), source: map({ wet: false, tileManagers: {} }), ways: map({ wet: false, tileManagers: { rain: {} } }), picture: map({ wet: false, texture: undefined }), size: map({ wet: false, texture: { texture: {} } }), state: map({ wet: false, state: undefined }) };
     for (const [part, { on }] of Object.entries(lost)) expect(rainInView(on, rain), part).toBe("some");
