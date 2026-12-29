@@ -11,8 +11,8 @@ import type { ElevationTiles, Pixels } from "./elevation-tiles";
 export const coarseZoom = (z: number) => (z >= 12 ? 9 : z >= 10 ? 7 : z - 3);
 /** The farthest zoom that is answered this way: before it, the coarse one would be as big as a continent. */
 const FROM_ZOOM = 7;
-/** On a thin line all share it, so the few coarse ones go first: the fine ones wait for them, but not longer than this (ms). */
-const HEAD_START_MS = 1500;
+/** On a thin line all share it, so what stands for the whole view goes first: the fine ones wait until all of that is here, but not longer than this (ms). */
+const HEAD_START_MS = 4000;
 /** A tile this close behind the coarse one isn't worth drawing twice (ms): on a fast line most are. */
 const GRACE_MS = 200;
 /** Fine ones that come together are asked for together (ms). */
@@ -65,29 +65,68 @@ const MOST = 400;
 export class GroundFirst {
   private readonly owed = new Map<string, Map<string, Owed>>();
   private readonly telling = new Set<string>();
+  /** What the whole view is waiting for: coarse tiles on their way, and those of a tilted map's horizon, by how many ask. */
+  private readonly heads = new Map<string, number>();
+  private waiting: (() => void)[] = [];
   private readonly wait: (ms: number) => Promise<void>;
   constructor(private readonly setup: Setup) {
     this.wait = setup.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  }
+
+  /** Asks for a tile the fine ones wait for. */
+  private async head(key: string, signal: AbortSignal): Promise<Pixels> {
+    this.heads.set(key, (this.heads.get(key) ?? 0) + 1);
+    let over = false;
+    const end = () => {
+      if (over) return;
+      over = true;
+      const left = this.heads.get(key)! - 1;
+      if (left) this.heads.set(key, left);
+      else this.heads.delete(key);
+      this.next();
+    };
+    void this.wait(HEAD_START_MS).then(end);
+    try {
+      return await this.setup.tiles.get(key, signal);
+    } finally {
+      end();
+    }
+  }
+  /** Lets the fine ones go when nothing for the whole view is missing. */
+  private next() {
+    if (!this.heads.size) for (const go of this.waiting.splice(0)) go();
+  }
+  /** A fine tile, when it's its turn. */
+  private async close(key: string, signal: AbortSignal): Promise<Pixels> {
+    if (this.heads.size) await new Promise<void>((go) => this.waiting.push(go));
+    signal.throwIfAborted();
+    return this.setup.tiles.get(key, signal);
+  }
+
+  /** How many zooms farther out the tile lies that stands in for one: the closest of those that are here, else one that is on its way, and only then one more. */
+  private standIn(z: number, x: number, y: number): number {
+    const at = (by: number) => `${z - by}/${x >> by}/${y >> by}`;
+    const usual = z - coarseZoom(z);
+    for (let by = 1; by <= usual; by++) if (this.setup.tiles.kept.has(at(by))) return by;
+    for (let by = 1; by <= usual; by++) if (this.heads.has(at(by))) return by;
+    return usual;
   }
 
   /** The heights of a tile for a source, the best there are soon. `signal`: it isn't wanted any more. */
   async get(source: string, key: string, signal: AbortSignal): Promise<Pixels> {
     const [z, x, y] = key.split("/").map(Number) as [number, number, number];
     const { tiles } = this.setup;
-    if (z < FROM_ZOOM || tiles.kept.has(key)) {
+    if (z < FROM_ZOOM || tiles.kept.has(key) || this.heads.has(key)) {
       this.owed.get(source)?.delete(key);
-      return tiles.get(key, signal);
+      return this.head(key, signal);
     }
-    const by = z - coarseZoom(z);
+    const by = this.standIn(z, x, y);
     const [fine, coarse] = [new AbortController(), new AbortController()];
     const leave = () => [fine, coarse].forEach((c) => c.abort());
     if (signal.aborted) leave();
     signal.addEventListener("abort", leave, { once: true });
-    const far = tiles.get(`${z - by}/${x >> by}/${y >> by}`, coarse.signal);
-    const mine = Promise.race([far.then(() => {}, () => {}), this.wait(HEAD_START_MS)]).then(() => {
-      fine.signal.throwIfAborted();
-      return tiles.get(key, fine.signal);
-    });
+    const far = this.head(`${z - by}/${x >> by}/${y >> by}`, coarse.signal);
+    const mine = this.close(key, fine.signal);
     const soon = far.then(async (px) => {
       await this.wait(GRACE_MS);
       return px;
