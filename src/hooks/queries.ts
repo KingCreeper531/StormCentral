@@ -134,6 +134,8 @@ export function useAirQuality(force = false) {
 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
+/** Whether anybody has answered this page for any place. What the device kept is no answer. */
+export const hasAnswered = (client: QueryClient) => lastAnswers.has(client);
 
 /** An answer for the place, as the newest that is known of it. */
 export const takeLocal = (client: QueryClient, loc: LatLon) => (answer: AlertsResponse) => {
@@ -182,7 +184,14 @@ export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsRespo
 
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
-  queryFn: async ({ signal }: { signal: AbortSignal }) => keepLocal(client, loc)(await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) })),
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    keepLocal(client, loc)(
+      await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) }).catch((err) => {
+        // Refused as the page opens: what the device kept is there before the page says that nobody can check. (While they're only slow, app/providers waits.)
+        if (!signal.aborted && !hasAnswered(client)) showKeptWarnings(client, loc);
+        throw err;
+      }),
+    ),
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
   staleTime: () => (`${qk.localAlerts(lastAnswers.get(client)?.asked ?? loc)}` !== `${qk.localAlerts(loc)}` ? 0 : 60_000),
 });
@@ -225,10 +234,9 @@ export function useLocalAlerts() {
 
 /**
  * Opened without a signal, the page shows the warnings it had for the place when it was closed, with their age: only
- * while it has no list yet (app/providers waits for one).
+ * while it has no list yet (app/providers waits three seconds for one, or until the first question is refused).
  */
-export function showKeptWarnings(client: QueryClient) {
-  const { location } = useAppStore.getState();
+export function showKeptWarnings(client: QueryClient, location: LatLon = useAppStore.getState().location) {
   const key = qk.localAlerts(location);
   const kept = !client.getQueryData(key) && readKeptWarnings(key, location, Date.now());
   if (kept) client.setQueryData<AlertsResponse>(key, kept.data, { updatedAt: kept.at });

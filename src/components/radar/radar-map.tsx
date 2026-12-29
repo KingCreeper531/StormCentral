@@ -30,8 +30,9 @@ import { useDrawStore } from "@/store/draw-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { AddedLayers } from "../map/layers/added-layers";
-import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
+import { useFarRadars } from "@/hooks/use-far-radars";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -61,6 +62,7 @@ import { StandIn, type StandInProps } from "./stand-in";
 import type { RadarData } from "./use-radar-data";
 import { useStorm3d } from "@/store/storm-3d-store";
 
+const abroad = () => import("../map/layers/intl-radar-part").then((m) => m.IntlRadarLayers);
 const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
 /** A storm in 3D, once somebody asked for it: nobody else loads its code. */
 function Storm3d(props: { data: RadarData; opening: OpeningModel | null }) {
@@ -185,9 +187,12 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
+  // Asked again when the list of those outside the US and Canada is there.
+  const known = useFarRadars(layers.intlRadar ? view : null);
+  const abroadNow = known === "here" && intlRadarsInView(view).length > 0;
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
+      <LayerPart load={abroad} on={layers.intlRadar && abroadNow} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
       <BesideRadarLayers loop={painted} opacity={opacity} />
       <RadarLayer
         frames={painted.drawn.frames}
@@ -304,7 +309,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     if (calm) return calmReports(d.lsrList, calm);
     return keep ? d.lsrList.filter(keep.report) : d.lsrList;
   }, [radar.showStormReports, calm, keep, d.lsrList]);
-  const rotations = useRotations(d, calm, arrows, broadcasting);
+  const rotations = useRotations(d, opening, calm, arrows, broadcasting);
   const signs = useMemo(
     () => [...reports, ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
     [reports, posts, cells, arrows],

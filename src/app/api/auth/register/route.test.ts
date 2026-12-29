@@ -30,6 +30,17 @@ describe("/api/auth/register", () => {
     expect((await register("203.0.113.1", "tulsa")).status).toBe(201);
   });
 
+  it("says which field is wrong, the page's first one first", async () => {
+    const said = async (username: string, more: Record<string, string> = {}) => (await register("203.0.113.9", username, more)).json();
+    expect(await said("", { email: "nope", password: "" })).toEqual({ error: "Enter a valid email", field: "email" });
+    expect(await said("a", { password: "" })).toMatchObject({ field: "username" });
+    expect(await said("someone", { password: "short" })).toEqual({ error: "Use at least 10 characters", field: "password" });
+    expect(await said("StormCentral_Official")).toMatchObject({ field: "username" });
+    await register("203.0.113.9", "someone");
+    expect(await said("Someone", { email: "new@example.com" })).toMatchObject({ field: "username" });
+    expect(await said("somebody", { email: "someone@example.com" })).toMatchObject({ field: "email" });
+  });
+
   it("makes ten accounts an hour from one address, then says how long to wait", async () => {
     for (let i = 0; i < 10; i++) expect((await register("203.0.113.2", `many${i}`)).status).toBe(201);
     const res = await register("203.0.113.2", "many10");

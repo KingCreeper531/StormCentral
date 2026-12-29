@@ -127,7 +127,7 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const mapMade = useCallback((map: MlMap) => onMap(map, !!before?.onMade), [onMap, before]);
   const marks = marksOf(data, opening);
   const arrows = useMemo(() => arrowsOf(marks), [marks]);
-  const rotations = useRotations(data, calm, arrows);
+  const rotations = useRotations(data, opening, calm, arrows);
   const { onSelect, measuring } = props;
   // A tap is answered from the picture itself: the map may be a while, and hears nothing of what came before it.
   const onTap = (spot: Spot, heard: boolean) => {

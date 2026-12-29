@@ -15,6 +15,10 @@
     "#turns": {
       "browser": "./src/lib/feeds/turns.browser.ts",
       "default": "./src/lib/feeds/turns.ts"
+    },
+    "#tvs-look": {
+      "browser": "./src/lib/feeds/tvs-look.browser.ts",
+      "default": "./src/lib/feeds/tvs-look.ts"
     }
   },
   "scripts": {

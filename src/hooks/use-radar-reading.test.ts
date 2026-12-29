@@ -110,7 +110,8 @@ it("in Canada an airport across the border doesn't say by its own air that its s
   expect(await said(...windsor, -2)).toMatch(/snow here now/i);
   // Freezing rain at Canada's own station is told beside the picture, by the station's air, and first. Only snow and rain of it aren't.
   for (const temp of [0.4, 1.5, 2.5]) expect(await said(...windsor, temp, {}), `${temp}`).toMatch(/^The airport at Windsor, [^.]* reports freezing rain\./);
-  expect(await said(...windsor, 2.5, { tempC: 2 })).not.toMatch(/freezing/i);
+  // As an American airport's it's quoted whatever the heat here and there.
+  expect(await said(...windsor, 2.5, { tempC: 2 })).toMatch(/^The airport at Windsor, [^.]* reports freezing rain\./);
   expect(await said(...windsor, 2.5, { code: 71, what: "Light snow" })).toMatch(/^[^.]*rain here now/i);
   expect(await said(...detroit, 3.3, {})).not.toMatch(/freezing/i);
 });

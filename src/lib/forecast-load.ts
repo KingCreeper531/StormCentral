@@ -5,7 +5,6 @@ import { trueNow } from "./feeds/true-time";
 import { OTHER_MS, standsIn } from "./forecast-code";
 import type { ForecastSourceId } from "./forecast-source-ids";
 import { translator, type Translator } from "./i18n/core";
-import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
 import type { Blend } from "./us-mix";
@@ -16,7 +15,7 @@ export { fetchAirQuality } from "./api/open-meteo";
 export { putRightAtTheBorder } from "./border-forecast";
 
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
-const nwsCode = inTime(() => import("./nws-forecast"));
+const nwsCode = inTime(() => import("./nws-stand-in"));
 /** That code with what reads the answer: asked for ahead, so an outage of ours too finds both here. */
 export const nwsReady = async (): Promise<boolean> => !!(await (await nwsCode())?.nwsGrid());
 /** These two come with the first forecast, not with the page. */
@@ -112,7 +111,7 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
       const code = await nwsCode();
       if (!code) throw new Error("no connection");
       return {
-        ...(await code.fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
+        ...(await code.fetchNwsForecast(lat, lon, s, { point: code.nwsPoint })),
         notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
       };
     },
