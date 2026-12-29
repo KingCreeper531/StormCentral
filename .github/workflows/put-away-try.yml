@@ -32,7 +32,7 @@ jobs:
   notes:
     name: Notes on ${{ matrix.on }}
     if: contains(github.event.head_commit.message, 'notes')
-    strategy: { fail-fast: false, matrix: { on: [macos-15-intel, macos-14] } }
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, macos-15-intel, macos-latest] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 50
     defaults: { run: { shell: bash } }
