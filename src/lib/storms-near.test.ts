@@ -40,12 +40,21 @@ describe("whether any storm comes", () => {
     expect(is(storm(0, 2, null), one)).toEqual({ is: "over" });
   });
   it("gives an ordinary storm no minutes from 16 on, unless an official warning holds at it", () => {
-    const rain = storm(225, 30, 225, 60, { maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 55 });
+    const rain = storm(225, 30, 225, 60, { maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 55, vil: 3 });
     const far = { ...rain, ...destination(HOME, 225, 60) };
     expect(is(rain)).not.toHaveProperty("vague");
     expect(is(far)).toMatchObject({ is: "comes", n: 1, vague: true });
     expect(stormsNearWords(is(far), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour, maybe soon.");
     expect(stormsNearWords(is({ ...rain, ...destination(HOME, 225, 80) }), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour.");
+    // One that is no storm, by our server: rain or snow, while nothing else comes.
+    const none = stormsNear([far], HOME, NOW, soft(), [far.id]);
+    expect(stormsNearWords(none, translator("en"), null, true)!.line).toBe("Rain or snow is coming toward you, by the radar, near you within the hour, maybe soon.");
+    // Not once the page's own numbers say more, in any radar's entry. One that only has another name now stays what it is.
+    expect(stormsNear([{ ...far, vil: 40, maxDbz: 63 }], HOME, NOW, soft(), [far.id])).not.toHaveProperty("echo");
+    expect(stormsNear([far, { ...far, id: "OTH-X1", radar: "OTH", vil: 45, maxDbz: 64 }], HOME, NOW, soft(), [far.id])).not.toHaveProperty("echo");
+    expect(stormsNear([far, { ...far, id: "OTH-X1", radar: "OTH" }], HOME, NOW, soft(), ["OTH-X1"])).toHaveProperty("echo");
+    expect(stormsNear([far, storm(270, 40, 270, 60)], HOME, NOW, soft(), [far.id])).not.toHaveProperty("echo");
+    expect(stormsNear([far], HOME, NOW, soft([], "unknown"), [far.id])).not.toHaveProperty("echo");
     const [w, e] = [far.lon - 0.5, far.lon + 0.5];
     const warning = { event: "Severe Thunderstorm Warning", source: "nws", ends: null, expires: new Date(NOW + 30 * 60_000).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, far.lat - 0.5], [e, far.lat - 0.5], [e, far.lat + 0.5], [w, far.lat + 0.5], [w, far.lat - 0.5]]] } } as unknown as WeatherAlert;
     expect(stormsNear([far], HOME, NOW, soft([warning]))).not.toHaveProperty("vague");

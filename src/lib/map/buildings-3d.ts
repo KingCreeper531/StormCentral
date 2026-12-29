@@ -13,6 +13,8 @@ export const BUILDINGS_3D_ID = "buildings-3d";
 /** They grow out of the ground from here on, and stand at full height a little closer in. */
 export const BUILDINGS_FROM = 14;
 const GROWN = 14.7;
+/** How much of its height a building has at a zoom, 0 to 1. */
+export const grownAt = (zoom: number) => Math.min(1, Math.max(0, (zoom - BUILDINGS_FROM) / (GROWN - BUILDINGS_FROM)));
 /** A house of one floor and its roof. */
 export const GUESSED_HEIGHT = 5;
 /** Farther out, a slow phone only gets the ones that stand out. */
@@ -73,6 +75,13 @@ const colorsOf = (look: Omit<Buildings3dLook, "level">) => (look.weather && !loo
 
 /** One light for all that stands on the map, from the sun's side (./sun). */
 export const buildings3dLight = (look: Omit<Buildings3dLook, "level">, sun: Pick<MapSun, "azimuth" | "altitude">) => ({ anchor: "map" as const, position: lightPosition(sun), intensity: LIGHT[colorsOf(look)], color: "#ffffff" });
+
+/**
+ * Whether they throw shadows (./city-shadows), for who wants them: only where the ground stays as it is all the same.
+ * None with rain, a warning or a report in the picture (`any`), and none where drawing takes long. On the dark map nobody
+ * would see them, a photo has its own from another hour, and on terrain the ground isn't flat.
+ */
+export const castsShadows = (look: Buildings3dLook, any: boolean): boolean => !look.dark && !look.satellite && !look.terrain && !look.weather && !any && look.level === "full";
 
 /** What MapLibre lays onto 3D terrain: whatever stands there and was drawn before hides it. Points and words it doesn't. */
 const LAID_DOWN = new Set(["fill", "line", "raster", "hillshade", "color-relief", "heatmap"]);

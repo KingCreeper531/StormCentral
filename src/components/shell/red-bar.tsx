@@ -74,6 +74,10 @@ export function RedBar({ told = false }: { told?: boolean }) {
     if (waits) return;
     makeRoom(px);
     rememberRoom(until && px ? { until, px, lat, lon, wide: window.innerWidth } : null);
+    // Known now, one way or the other (sign-in/layout shows its old storm only without a warning).
+    const { dataset } = document.documentElement;
+    dataset.warnedHere = px ? "yes" : "no";
+    return () => void delete dataset.warnedHere;
   }, [px, waits, until, lat, lon]);
   // The next page takes over with its own, or has no use for the room.
   useEffect(() => () => void setTimeout(() => document.querySelector("[data-red-bar]") || makeRoom(0)), []);

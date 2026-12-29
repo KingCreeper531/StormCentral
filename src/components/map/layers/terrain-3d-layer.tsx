@@ -10,7 +10,6 @@ import { overRelief, reliefPaint } from "@/lib/map/relief";
 import { useLoopMaybe } from "../../radar/loop-context";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "../elevation-protocol";
 import { mapAlive, useMapContext } from "../map-context";
-import { GROUND_OUTLINE, drawOutlines } from "./ground-outline-layer";
 import { heightGlides, setGroundHeight, setGroundMesh, setGroundQuality } from "./terrain-tuning";
 import { WARNINGS_SRC } from "./warnings-style";
 
@@ -159,7 +158,6 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
     map.setTerrain({ source: DEM_3D, exaggeration: 0 });
     setGroundQuality(map, latest.current.quality);
     setGroundMesh(map, latest.current.mesh);
-    const noOutlines = drawOutlines(map);
     onGround(true);
     map.on("render", fading);
     const zoomed = () => settle.current();
@@ -178,10 +176,8 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
       waiting();
       map.off("render", fading);
       map.off("zoomend", zoomed);
-      noOutlines();
       apart();
       if (!mapAlive(map)) return;
-      if (map.getLayer(GROUND_OUTLINE)) map.removeLayer(GROUND_OUTLINE);
       if (map.getTerrain()) map.setTerrain(null);
       if (map.getSource(DEM_3D)) map.removeSource(DEM_3D);
     };

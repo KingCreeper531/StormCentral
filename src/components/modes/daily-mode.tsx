@@ -134,7 +134,8 @@ export function DailyMode() {
       <Still storm={storm}>
         <div className={COLORS} aria-busy={!f && !failed}>
           <Stage
-            model={model}
+            // With the alert of the snow or ice that falls, which isn't left behind "1 more".
+            model={f?.current.led?.(model, now) ?? model}
             f={f}
             air={air.data}
             airFailed={air.isError}

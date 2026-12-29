@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RadarFrame } from "../radar/frames";
 import { noaaFrames, noaaLayerFor } from "../radar/noaa";
-import { landZoom, LONGEST_MS, partGoes, pictureLayers, scanTiles, SETTLE_MS, shift, tilesOn, type FlatView } from "./opening-picture";
+import { isNextScan, landZoom, LONGEST_MS, partGoes, pictureLayers, scanTiles, SETTLE_MS, shift, tilesOn, type FlatView } from "./opening-picture";
 
 /** A flat map's view as MapLibre lays it out: 512 px are the world at zoom 0. */
 function view(lat: number, lon: number, zoom: number, width: number, height: number): FlatView {
@@ -64,9 +64,24 @@ describe("partGoes", () => {
   });
   it("but not for ever, so that what is there shows", () => {
     expect(partGoes("scan", 15_000 + LONGEST_MS.scan, 15_000, null, false)).toBe(true);
+    // The land lies under the map's own and hides nothing.
+    expect(partGoes("land", 10 * 60_000, 15_000, null, true)).toBe(false);
     // The style isn't here yet: the plain map stands in after a while (map-view), and then its time runs.
     expect(partGoes("scan", 60_000, null, null, false)).toBe(false);
   });
+});
+
+it("knows the scan that came out after another", () => {
+  const f = (id: string, minutes: number, more = {}) => ({ id, time: minutes * 60_000, tileUrl: "", maxzoom: 8, ...more });
+  const now = f("KTLH-N0B-202612282340", 100);
+  expect(isNextScan(now, f("KTLH-N0B-202612282345", 105))).toBe(true);
+  expect(isNextScan(f("noaa-conus-2026-12-28T23:40:00Z", 100), f("noaa-conus-2026-12-28T23:42:00Z", 102))).toBe(true);
+  // Another product or radar, an older scan, one much later, a forecast: the rain on the map isn't that.
+  expect(isNextScan(now, f("KTLH-N0S-202612282345", 105))).toBe(false);
+  expect(isNextScan(now, f("KEVX-N0B-202612282345", 105))).toBe(false);
+  expect(isNextScan(now, f("KTLH-N0B-202612282335", 95))).toBe(false);
+  expect(isNextScan(now, f("KTLH-N0B-202612290040", 160))).toBe(false);
+  expect(isNextScan(now, f("KTLH-N0B-202612282345", 105, { forecast: true }))).toBe(false);
 });
 
 it("moves along with the map", () => {

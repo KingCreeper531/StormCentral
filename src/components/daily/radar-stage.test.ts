@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useAppStore } from "@/store/app-store";
 import type { TvsLayer } from "../map/layers/tvs-layer";
+import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { RadarBar } from "./radar-bar";
 import RadarStage from "./radar-stage";
 
 const drawn = vi.hoisted(() => ({}) as { tvs?: Parameters<typeof TvsLayer>[0] });
@@ -28,5 +30,20 @@ describe("the triangle on Daily's map", () => {
     expect(drawn.tvs!.detections.map((d) => d.id)).toEqual(["GLD-N1"]);
     drawn.tvs!.onSelect!("GLD-N1");
     expect(useAppStore.getState()).toMatchObject({ mode: "severe", cellAsked: "GLD-N1" });
+  });
+});
+
+describe("the bar under Daily's map where no radar looks", () => {
+  const said = (over: object) => {
+    const loop = { frames: [], index: 0, ready: [], isLoading: false, playing: false, unavailable: "nowhere", area: null, going: -1, ...over } as unknown as RadarLoop;
+    return renderToString(createElement(RadarBar, { loop, now: 0, timeZone: "UTC", onOpen: () => {}, credits: null, framed: false } as unknown as React.ComponentProps<typeof RadarBar>));
+  };
+  it("says that it may rain all the same: an empty map isn't dry weather", () => {
+    const html = said({});
+    expect(html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/No radar here It may rain all the same\.(?!,)/);
+    expect(html).toContain('aria-valuetext="No radar here, It may rain all the same."');
+  });
+  it("not where only the picture is missing", () => {
+    expect(said({ unavailable: "failed" })).not.toContain("all the same");
   });
 });
