@@ -15,23 +15,25 @@ final class FloodCause {
 
     /** Places by these names, and what else breaks. */
     private static final String NAMES = "\\b(?:broken |ice[ -]jam )?(?:dam|levee|dike|glacier|jam|break) (?:road|rd|street|st|lane|drive|avenue|ave|creek|canyon|park|national|county|campground|bay|trail|bridge)\\b";
-    private static final String OTHERS = "\\b(?:failure|breach|collapse) of (?:an? |the |several )?(?:[\\w-]+ ){0,2}(?:culverts?|pipes?|pipeline|mains?|pumps?|drains?|sewers?|bridge|road|walls?|hillside|slope|bank|tunnel|canal|power)\\b|\\b(?:water|power) (?:main|line) (?:break|failure)\\b";
+    private static final String OTHERS = "\\b(?:failure|breach|collapse) of (?:an? |the |several )?(?:[\\w-]+ ){0,2}(?:culverts?|pipes?|pipeline|mains?|pumps?|drains?|sewers?|bridge|road|walls?|hillside|slope|bank|tunnel|canal|power|buildings?|roof|house|home|barn)\\b|\\b(?:water|power) (?:main|line) (?:break|failure)\\b|\\b(?:power|pump|equipment|electrical|communications?) (?:failures?|outages?)\\b";
     /** Before the dams: people build none of ice. */
     private static final String ICE = "\\bice[ -]?(?:jam|dam)(?:s|med|ming)?\\b";
     /** The first that fits a sentence counts: the words, what it is in Spanish, and in English. */
     private static final String[][] CAUSES = {
-            {"\\bglaci(?:er|al)\\b.*(?:\\blake|\\boutburst|\\bicejam)|(?:\\blake|\\boutburst|\\bicejam).*\\bglaci(?:er|al)\\b", "por el vaciado repentino de un lago glaciar", "from a glacial lake"},
+            {"^(?=.*\\bglaci(?:er|al))(?=.*\\b(?:outburst|icejam|releas|drain|dammed))", "por el vaciado repentino de un lago glaciar", "from a glacial lake"},
             // First: where it stood may be a dam. "Once the ice jam breaks" is no break yet.
             {"^(?!.*\\b(?:when|until|if|once|expected|may|might|could|will|possible|potential|likely|imminent)\\b)(?!.*\\b(?:failure|breach|collapse) (?:of|at) (?!(?:an? |the )?icejam).*\\bdams?\\b)(?=.*(?:\\bicejam (?:break(?:up|age)?|release|failure)\\b|\\b(?:break|release|failure) of (?:an? |the )?icejam\\b|\\bicejam\\b(?: [\\w'-]+){0,6} (?:broke|broken|breaking up|released|let go|gave way|given way|moved out|failed)\\b))", "por hielo que se soltó de golpe en el río", "from an ice jam that let go"},
             {"\\b(?:dam or levee|levee or dam)\\b.*\\b(?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way).*\\b(?:dam or levee|levee or dam)\\b", "por la rotura de una presa o un dique", "from a dam or levee failure"},
-            {"\\b(?:levees?|dikes?)(?: (?:has|have|had|is|are|was|were|may|might|could|will|be|been|being|now|about|to|likely|expected|and|or|in|danger|of|\\w+ly))* (?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:failures?|breach|breech|collapse|rupture)\\b.*\\b(?:levees?|dikes?)\\b|\\b(?:broken|breached|failed|failing) (?:levees?|dikes?)\\b", "por la rotura de un dique", "from a levee failure"},
-            {"\\bdams?(?: (?:has|have|had|is|are|was|were|may|might|could|will|be|been|being|now|about|to|likely|expected|and|or|in|danger|of|\\w+ly))* (?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:failures?|breach|breech|collapse|rupture)\\b.*\\bdams?\\b|\\b(?:broken|breached|failed|failing) dams?\\b|\\b(?:failure|breach|collapse)\\b.*\\bof\\b.*\\b(?:lake|reservoir|pond)\\b", "por la rotura de una presa", "from a dam failure"},
+            {"\\b(?:levees?|dikes?)(?: (?:has|have|had|is|are|was|were|may|might|could|will|be|been|being|now|about|to|likely|expected|and|or|in|danger|of|upstream|downstream|\\w+ly))* (?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:levees?|dikes?)(?: [\\w'-]+){0,8} (?:(?:has|have|had|is|are|was|were) (?:[\\w]+ )?(?:failed|failing|breached|breaching|collapsed|collapsing|broken|given way|giving way)|(?:in )?(?:\\w+ )?danger of (?:failing|breaching|collapsing|breaking))\\b|\\b(?:failures?|breach|breech|collapse|rupture)\\b.*\\b(?:levees?|dikes?)\\b|\\b(?:broken|breached|failed|failing) (?:levees?|dikes?)\\b", "por la rotura de un dique", "from a levee failure"},
+            {"\\bdams?(?: (?:has|have|had|is|are|was|were|may|might|could|will|be|been|being|now|about|to|likely|expected|and|or|in|danger|of|upstream|downstream|\\w+ly))* (?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\bdams?(?: [\\w'-]+){0,8} (?:(?:has|have|had|is|are|was|were) (?:[\\w]+ )?(?:failed|failing|breached|breaching|collapsed|collapsing|broken|given way|giving way)|(?:in )?(?:\\w+ )?danger of (?:failing|breaching|collapsing|breaking))\\b|\\b(?:failures?|breach|breech|collapse|rupture)\\b.*\\bdams?\\b|\\b(?:broken|breached|failed|failing) dams?\\b|\\b(?:failure|breach|collapse)\\b.*\\bof\\b.*\\b(?:lake|reservoir|pond)\\b", "por la rotura de una presa", "from a dam failure"},
             {"\\b(?:levees?|dams?|dikes?)\\b.*\\bover-?topp|\\bover-?topp.*\\b(?:levees?|dams?|dikes?)\\b|\\b(?:spill|flow|pour)\\w* over\\b.*\\b(?:levees?|dams?|dikes?)\\b", "porque se desborda una presa o un dique", "from water going over a dam or levee"},
             {"\\b(?:dam|reservoir|flood ?gates?|spillway)\\b.*\\breleas(?!ed an? )|\\breleas(?!ed an? ).*\\b(?:dam|reservoir)\\b|\\breleas\\w* (?:of )?(?:water )?from\\b.*\\blake\\b|\\bgates? open", "por el agua que suelta una presa", "from water let out of a dam"},
             {"\\bicejam", "por hielo acumulado en el río", "from an ice jam"},
             {"\\bsnow ?-?melt|\\bmelting (?:of )?(?:the )?snow", "por nieve que se derrite", "from melting snow"},
     };
     private static final String NOT = "\\b(?:not|no|never|without)\\b|n't\\b";
+    /** What only would be, is over, or never was. In doubt it counts: a real failure that is missed is the worse mistake. */
+    private static final String UNREAL = "\\b(?:if|when|until|unless|once|should)\\b[^,]{0,60}\\b(?:fails?|breaks?|breach(?:es)?|collapses?|bursts?|were to)\\b|\\bwould (?:be )?(?:fail|break|breach|collapse|burst)|\\b(?:dam|levee|dike) (?:failure|breach|collapse) would\\b|\\b(?:averted|prevented|rumou?rs?|false|unfounded)\\b|\\b(?:failed|broke|breached|collapsed|burst|failure) in (?:19|20)\\d\\d\\b";
     private static final String NOT_SOON = "\\b(?:no|not)\\b[^,;]*\\bimminent\\b";
     private static final String MAYBE = "\\b(?:possible|potential|potentially|likely|may|might|could|threat|risk)\\b";
     private static final String SOON = "\\bimminent\\b";
@@ -47,7 +49,10 @@ final class FloodCause {
         List<String> told = new ArrayList<>();
         for (String s : text.replaceAll("([A-Za-z]{3,}[.!]) (?=[A-Z])", "$1\n").split("\n")) {
             String t = s.replaceAll("(?i)" + NAMES, " ").replaceAll("(?i)" + OTHERS, " ").replaceAll("(?i)" + ICE, "icejam");
+            if (says(t, UNREAL)) continue;
             if (!says(t, NOT) || (says(t, SOON) && !says(t, NOT_SOON))) told.add(t);
+            // "The dam failed and evacuations are not complete": only the part with the "not" doesn't count.
+            else for (String part : t.split(" (?:and|but) |; ")) if (!says(part, NOT)) told.add(part);
         }
         for (String[] cause : CAUSES) for (String s : told) {
             if (!says(s, cause[0])) continue;
