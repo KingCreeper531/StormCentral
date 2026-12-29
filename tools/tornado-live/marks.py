@@ -20,8 +20,10 @@ sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
 class Folder:
-    def __init__(self, path):
-        self.path = path
+    """version: the first 12 signs of one version's name, where two versions write into the same folder."""
+
+    def __init__(self, path, version="*"):
+        self.path, self.version = path, version
 
     def put(self, name, data):
         f = os.path.join(self.path, name)
@@ -32,7 +34,7 @@ class Folder:
             os.fsync(o.fileno())
 
     def all(self):
-        return [(f, open(f, "rb").read()) for f in sorted(glob.glob(f"{self.path}/live/*/*/*.json.gz"))]
+        return [(f, open(f, "rb").read()) for f in sorted(glob.glob(f"{self.path}/live/{self.version}/*/*.json.gz"))]
 
 
 def read(store):
@@ -63,10 +65,13 @@ class Book:
 
 
 if __name__ == "__main__":
-    s = Folder(sys.argv[2])
-    q, last = read(s)
-    print(len(q), "files, the chain is whole; the last one", last)
+    fits = False
+    for v in sorted(os.listdir(f"{sys.argv[2]}/live")):  # each version has its own chain
+        s = Folder(sys.argv[2], v)
+        q, last = read(s)
+        print(f"version {v}:", len(q), "files, the chain is whole; the last one", last)
+        if len(sys.argv) > 4:
+            fits |= sys.argv[3] in {sha(r) for _, r in s.all() if json.loads(gzip.decompress(r))["n"] == int(sys.argv[4])}
     if len(sys.argv) > 4:
-        ok = sys.argv[3] in {sha(r) for _, r in s.all() if json.loads(gzip.decompress(r))["n"] == int(sys.argv[4])}
-        print("the published SHA-256", "fits" if ok else "DOES NOT FIT")
-        sys.exit(not ok)
+        print("the published SHA-256", "fits" if fits else "DOES NOT FIT")
+        sys.exit(not fits)
