@@ -394,3 +394,10 @@ Then the reading of the 188 days began (`to-read/version-2.txt` without the rese
 tornadoes. It is closed to everybody who builds the tornado AI. Leave it out of every search (`git grep ... ':!public/tornadoes'`,
 the same for ls, find and rg), don't merge those two branches into this one, don't open the pages. A line seen by accident is
 told to the keeper.
+
+## Reading for the radar-only list (2026-12-28 and 29)
+
+Half of the teaching days of RADAR-ONLY.md were read here with path 1's reader: 244 days, 2020-10-15 to 2022-06-01, none left
+out, 16.5 hours. Path 1 took the last 87 days of the list. 111 read errors on 35 day files, from single damaged radar files.
+Tables without pictures, the measured rotation and the numbers of networks A and W are on `radar-only-data` (5f8c278a8).
+No outcome was read. None of the 6 tries left here was used.
