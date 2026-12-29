@@ -1,4 +1,4 @@
-"""HRRR and National Blend at the places for the hours by lot, the runs two hours old. Usage, in the data folder: grid.py choosing | closed | today (RRFS in place of the HRRR).
+"""HRRR and National Blend at the places for the hours by lot, the runs two hours old. Usage, in the data folder: grid.py choosing | closed | today (RRFS in place of the HRRR) | today hrrr | today late (the RRFS as Open-Meteo has it: every sixth hour's run, 10 to 15 hours old).
 Writes grid/<part>/<hour>.json: {"hrrr"|"nbm": {place: [°C at -1, 0, 1, 2, 3 and 6 hours]}} and grid/points.json: distance of the point used and the map's height there."""
 import datetime as D, json, os, sys, time, urllib.request as U
 from concurrent.futures import ThreadPoolExecutor
@@ -8,11 +8,12 @@ from lot import LOT
 part = sys.argv[1]; assert part in ("choosing", "closed", "today")
 P = {p["id"]: (p["lat"], p["lon"]) for p in json.load(open("places.json"))}
 H = {p["id"]: p["elev"] for p in json.load(open("places.json"))}
-out = f"grid/{part}"; os.makedirs(out, exist_ok=True)
+kind = sys.argv[2] if len(sys.argv) > 2 else ""; assert kind in ("", "hrrr", "late") and (part == "today" or not kind)
+out = f"grid/{part}" + (f"-{kind}" if kind else ""); os.makedirs(out, exist_ok=True)
 pf = "grid/points.json"; POINTS = json.load(open(pf)) if os.path.exists(pf) else {}
 WHERE = {"hrrr": lambda t, f: f"https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.{t:%Y%m%d}/conus/hrrr.t{t:%H}z.wrfsfcf{f:02}.grib2",
          "nbm": lambda t, f: f"https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{t:%Y%m%d}/{t:%H}/core/blend.t{t:%H}z.core.f{f:03}.co.grib2"}
-if part == "today": WHERE = {"rrfs": lambda t, f: f"https://noaa-rrfs-ops-pds.s3.amazonaws.com/rrfs.{t:%Y%m%d}/{t:%H}/rrfs.t{t:%H}z.2dfld.3km.f{f:03}.conus.grib2", "nbm": WHERE["nbm"]}
+if part == "today" and kind != "hrrr": WHERE = {"rrfs": lambda t, f: f"https://noaa-rrfs-ops-pds.s3.amazonaws.com/rrfs.{t:%Y%m%d}/{t:%H}/rrfs.t{t:%H}z.2dfld.3km.f{f:03}.conus.grib2", "nbm": WHERE["nbm"]}
 def ask(url, a=None, b=None):
     for wait in (2, 10, 30, 90, 0):
         try: return U.urlopen(U.Request(url, headers={"User-Agent": "weather-page-test", **({"Range": f"bytes={a}-{b}"} if b else {})}), timeout=90).read()
@@ -30,7 +31,8 @@ def field(url, what, level, ahead=None):
     return ask(url, int(x[k][1]), int(x[k + 1][1]) - 1)
 def get(h):
     run = D.datetime.fromtimestamp(h - 7200, D.timezone.utc)
-    try: return h, {m: [field(w(run, f), "TMP", "2 m above ground", f) for f in (1, 2, 3, 4, 5, 8)] for m, w in WHERE.items()}
+    old = D.datetime.fromtimestamp((h - 10 * 3600) // 21600 * 21600, D.timezone.utc); more = (run - old).seconds // 3600
+    try: return h, {m: [field(w(old, f + more), "TMP", "2 m above ground", f + more) if kind == "late" and m == "rrfs" else field(w(run, f), "TMP", "2 m above ground", f) for f in (1, 2, 3, 4, 5, 8)] for m, w in WHERE.items()}
     except Exception as e: return h, repr(e)[:100]
 def read(blob, m):
     g = E.codes_new_from_message(blob); key = f"{m}-{E.codes_get(g, 'Nx')}x{E.codes_get(g, 'Ny')}"

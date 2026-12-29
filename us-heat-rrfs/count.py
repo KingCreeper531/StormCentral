@@ -2,7 +2,7 @@
 import bisect, collections as C, csv, datetime as D, glob, json, os, random, re, statistics as st, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + "/../canada-heat/scripts")
 from lot import LOT
-part, NOW, LEAST = "today", "rrfs", 67; Z = D.timezone.utc
+KIND = "-" + sys.argv[2] if len(sys.argv) > 2 else ""; part, NOW, LEAST = "today", "hrrr" if KIND == "-hrrr" else "rrfs", 67; Z = D.timezone.utc
 US = (.6, .5, .4, .3); KS = (1, 2, 3, 6); AT = (-1, 0, 1, 2, 3, 6); LAPSE = .0065
 P = json.load(open("places.json"))
 POINT = next(v for k, v in json.load(open("grid/points.json")).items() if k.startswith(NOW))
@@ -48,14 +48,14 @@ for p in P:
     mine = []; up = (q["m"] - p["elev"]) * LAPSE
     for season, hs in LOT[part].items():
         for h in hs:
-            fn = f"grid/{part}/{h}.json"
+            fn = f"grid/{part}{KIND}/{h}.json"
             if not os.path.exists(fn): continue
             if h not in GRID: GRID[h] = json.load(open(fn))
             g = GRID[h]
             f, n = g[NOW][p["id"]], g["nbm"][p["id"]]
             if None in f or None in n: continue
             r, n = [v + up for v in f], [v + up / 2 for v in n]
-            f = [(base(max(0, a)) * x + (1 - base(max(0, a))) * y) if WHICH == "page" else x if WHICH == "rrfs" else y for a, x, y in zip(AT, r, n)]
+            f = [(base(max(0, a)) * x + (1 - base(max(0, a))) * y) if WHICH == "page" else x if WHICH in ("rrfs", "hrrr") else y for a, x, y in zip(AT, r, n)]
             for late in (10, 30, 50):
                 t = h + late * 60; own = line(T, t)
                 if own is None: continue
@@ -88,7 +88,7 @@ loss = lambda q: (c := draw(q, gain)) is not None and c[2] < 0 and c[0] <= -.05
 def ahead(q, i, share):
     """Error without and with this share of it left, one row a look."""
     return [dict(day=l["day"], v=abs(l["after"][i][0] - l["after"][i][1]) - abs(l["after"][i][0] + share * l["move"] - l["after"][i][1]), e=abs(l["after"][i][0] - l["after"][i][1])) for l in q if l["after"] and l["after"][i][1] is not None]
-hours = sum(map(len, LOT[part].values())); have = sum(os.path.exists(f"grid/{part}/{h}.json") for q in LOT[part].values() for h in q)
+hours = sum(map(len, LOT[part].values())); have = sum(os.path.exists(f"grid/{part}{KIND}/{h}.json") for q in LOT[part].values() for h in q)
 print(f"{part}: {have} of {hours} hours with a forecast, {len({l['x'] for l in L})} places, {len(L)} looks. Left out: {left}")
 wetq = {s: [l for l in L if l["season"] == s and l["share"] > 0] for s in ("winter", "summer")}
 q = [l for l in L if l["share"] > 0]; take = US

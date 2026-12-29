@@ -67,3 +67,16 @@ includes 0 isn't a loss, and is told. It can only be counted for November and De
 100 of 100 hours, 19 places, 41 days. By the letter it holds: 0.73 °C off without, 0.66 with the airport, and no loss anywhere. **But the gain isn't clear:** 0.07 less (-0.01 to 0.15), where the HRRR's was 0.30. The RRFS alone is much nearer than the HRRR was (0.73, not 1.02).
 Clear is what is left under 0 °C (0.26 less, 0.15 to 0.36; 32 days) and with an airport under 10 km away (0.18 less, 0.09 to 0.27; 34 days); with one 10 to 20 km away there was nothing (0.02, -0.07 to 0.11). These two were read off after the count, so they are a guess to be tested, not a result.
 **So nothing is built on it yet.** The narrower form (under 10 km, or under 0 °C by the forecast) gets its own rule and is counted on hours of January 2027, which don't exist yet. Until then the line beside freezing rain stays the answer.
+
+## A mistake: today's best match is the HRRR, not the RRFS. Written December 29, 2026, before the count below was run
+
+What stands above about "today's best match" was taken from Open-Meteo's documentation, not measured. Asked on December 29, 2026, 08:50 UTC, its best match gave the HRRR's temperatures to the tenth: in six places of the US in all of 44 hours, and in Toronto, Montreal, Winnipeg, Vancouver and Calgary for about 37 hours ahead, then the GFS's.
+Since when, or whether it ever was the RRFS, isn't known. And Open-Meteo's RRFS isn't two hours old as counted here: it takes only the run of every sixth hour, and has it nine hours after its start. In use it would be 10 to 15 hours old.
+
+So the check the rule asks for hasn't been made. It is made now, on the same 100 hours, places and marks, with F as follows. (These hours aren't fresh: the airports and the truth in them were used in the count against the RRFS.)
+- **H, what the page uses today:** the HRRR, two hours old.
+- **L, what it would use if Open-Meteo changes to what its documentation says:** the RRFS as Open-Meteo has it, 10 to 15 hours old, the Blend two hours old.
+
+**It is offered for building for November to March only if, against H and against L each, the gain over all looks wet or after has its whole range above 0, and there is no loss** in East, West, under 0 °C, 0 °C or more, or any hour after that is moved. An hour after whose own range isn't above 0 against both isn't moved.
+April to October passed against the HRRR in the closed part; L can't be counted there yet, and that is told beside it. If H or L fails, `JANUARY.md` goes on, with the best match that is in use then.
+The same is counted for the US (`../us-heat-rrfs`), by the marks of its `RULE.md`.
