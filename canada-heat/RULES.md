@@ -61,3 +61,9 @@ What is left is the check against today's best match, the RRFS.
 The RRFS's 3 km map of the 48 states, which ends about where the HRRR's does, so the same 30 places; its run two hours old, its own ground and water. A place needs 67 of the 100 hours (as 300 of 450). Everything else as in the closed part, with the same shares.
 **It holds when** C has less error than F in the mean over all looks wet or after, and none of these is a loss (whole range on the wrong side and at least 0.05 °C): all looks, East, West, under 0 °C, 0 °C or more, and each of the hours after. 100 hours are few: a range that
 includes 0 isn't a loss, and is told. It can only be counted for November and December; for April to October the RRFS has none yet.
+
+## Against the RRFS, counted December 29, 2026, 06:34 UTC (`results/today.txt`; its "FAILS" are the marks of the closed part, which 100 hours weren't asked for)
+
+100 of 100 hours, 19 places, 41 days. By the letter it holds: 0.73 °C off without, 0.66 with the airport, and no loss anywhere. **But the gain isn't clear:** 0.07 less (-0.01 to 0.15), where the HRRR's was 0.30. The RRFS alone is much nearer than the HRRR was (0.73, not 1.02).
+Clear is what is left under 0 °C (0.26 less, 0.15 to 0.36; 32 days) and with an airport under 10 km away (0.18 less, 0.09 to 0.27; 34 days); with one 10 to 20 km away there was nothing (0.02, -0.07 to 0.11). These two were read off after the count, so they are a guess to be tested, not a result.
+**So nothing is built on it yet.** The narrower form (under 10 km, or under 0 °C by the forecast) gets its own rule and is counted on hours of January 2027, which don't exist yet. Until then the line beside freezing rain stays the answer.
