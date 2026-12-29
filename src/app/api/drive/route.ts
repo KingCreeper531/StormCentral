@@ -3,15 +3,16 @@ import { trueNow } from "@/lib/feeds/true-time";
 import type { DriveAnswer } from "@/lib/drive/answer";
 import { DRIVES } from "@/lib/drive/setting";
 import { makeTrip } from "@/lib/drive/trip";
+import { STAND_IN_OLDEST_MS } from "@/lib/own-forecast";
 import { readJson } from "@/lib/server/body";
 import { crossings } from "@/lib/server/crossings";
 import { airports, nwsMap, stormList } from "@/lib/server/nws-map";
 import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 import { townNear } from "@/lib/server/town-near";
+import { askWorker, isRecent } from "@/lib/server/workers";
 import { exactOf } from "@/lib/server/zone-shapes";
 
-/** The drive server beside the app (drive-server/): only reachable from this machine. */
-const SERVER = process.env.DRIVE_SERVER ?? "http://127.0.0.1:8091";
+/** The longest way takes the drive server two seconds, and one is worked on at a time. Nothing else can answer in its place. */
 const WAIT_MS = 10_000;
 /** The weather service that hangs, and then the archive. */
 const STORMS_MS = 8_000;
@@ -58,8 +59,8 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   const leave = Math.max(wanted, trueNow());
   const within = <T>(ms: number, asked: Promise<T>): Promise<T | null> => Promise.race([asked.catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), ms))]);
   const [answer, map, storms, reports] = await Promise.all([
-    fetch(`${SERVER}/drive`, { method: "POST", body: JSON.stringify({ from, to, leave }), signal: AbortSignal.timeout(WAIT_MS), cache: "no-store" })
-      .then(async (res) => ({ status: res.status, body: (await res.json()) as DriveAnswer | { error: string } }))
+    askWorker("drive", "/drive", WAIT_MS, { method: "POST", body: JSON.stringify({ from, to, leave }) })
+      .then(({ status, body }) => ({ status, body: body as DriveAnswer | { error: string } }))
       .catch(() => null),
     nwsMap().catch(() => ({ alerts: [], missing: null, asOf: undefined })),
     within(STORMS_MS, stormList()),
@@ -68,6 +69,8 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   ]);
   if (!answer) return say(503, "away");
   if ("error" in answer.body) return say(answer.status, answer.body.error);
+  // The drive server looks itself, by its own clock. This is the app's: the way is still right then, the weather isn't.
+  if (answer.body.weather && !isRecent(answer.body.weather.run, STAND_IN_OLDEST_MS)) answer.body.weather = null;
   const now = trueNow();
   const old = map.asOf !== undefined && now - map.asOf > OLD_MS;
   // The map's list has a storm's warning up to ten minutes late while the weather service itself doesn't answer. The
