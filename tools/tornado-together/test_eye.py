@@ -71,7 +71,7 @@ def test_boxes():
     assert c[5].startswith("20 ") and "middle 5 min" in c[5], c[5]  # b: the low mark 5 minutes before the warning
     assert c[-2:] == [1, 0]
     x, new = eye.limits(S, key)
-    assert x["their number"] == 2 and new == 40 and x["right of 100"].startswith("43 ")  # a and c; 3 of 7 right
+    assert x["their number"] == 2 and new == 40 and x["right of 100"].startswith("50 ")  # a and c; 3 of 6 right (e and g had a warning)
 
 
 def test_warnings():

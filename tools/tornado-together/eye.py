@@ -131,7 +131,7 @@ def one_day(a):
                 comes = min(((w["t0"] - t) / 60 for w in war if t < w["t0"] <= t + SOON and inside(w["area"], *moved(q, i, w["t0"]))), default=np.nan)
                 extra = k == "strong" or not any(0 <= t - q[0][j] <= J.HOLDS and np.hypot(*flat(*moved(q, j, t), q[1][i], q[2][i])) <= J.NEAR_KM for j in on["strong"])
                 m.append((there, late, close, bool(r), bool(early), any(tor[x]["ef"] >= 2 for x in r), comes, extra))
-                if not there:
+                if not late:
                     for x in early:
                         free[x] = min(free.get(x, np.inf), t)
             T = [(x in first[k], tor[x]["t0"] - first[k].get(x, np.inf), x in free, x in first["strong"], since[x] - first[k].get(x, np.inf)) for x in own]
@@ -155,7 +155,7 @@ def one_day(a):
             for i in J.marks(q, h):
                 if i not in seen:
                     t = q[0][i]
-                    use = clean(day, t, days) and not any(w["t0"] <= t < w["t1"] and inside(w["area"], q[1][i], q[2][i]) for w in war)
+                    use = clean(day, t, days) and not any(w["t0"] <= t < w["t1"] + JUST and inside(w["area"], q[1][i], q[2][i]) for w in war)
                     seen[i] = use, use and bool(J.right(q, i, points))
                 n[:, z] += seen[i]
         out["probtor"][s] = n
@@ -199,7 +199,9 @@ def say(x, digits=0, a=5):
     return f"{x[0]:.{digits}f} [{lo:.{digits}f} to {hi:.{digits}f}]"
 
 
-GROUPS = {"all": lambda m: True, "under a warning": lambda m: m[0], "no warning": lambda m: not m[0], "none in the 10 min before either": lambda m: not m[1], "none within 10 km either": lambda m: not m[2]}
+GROUPS = {"all": lambda m: True, "under a warning": lambda m: m[1], "no warning, then or in the 10 min before": lambda m: not m[1], "none within 10 km either": lambda m: not m[2], "none in force as the mark begins": lambda m: not m[0]}
+FROM = {"low 2": "0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good", "low 3": "0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good"}
+STAR = lambda k: k + " *" * (k in FROM)
 
 
 def part_a(S, key):
@@ -216,7 +218,7 @@ def part_a(S, key):
 
 def limits(S, key):
     """The keeper's three, for marks without a warning."""
-    f = lambda r: [m for m in r["lists"][key]["marks"] if not m[0]]
+    f = lambda r: [m for m in r["lists"][key]["marks"] if not m[1]]
     a = S.per(lambda r: (len(f(r)), sum(m[3] for m in f(r))))
     right = ratio(a[1], a[0])
     T = S.per(lambda r: (len(r["tornadoes"]), sum(t[2] and not w for t, (_, w) in zip(r["lists"][key]["tornadoes"], r["tornadoes"]))))
@@ -237,7 +239,8 @@ def limits(S, key):
                 other[j] = p[1, z, j] * (1 - k + z) + p[1, y, j] * (k - z)
         d = ratio(mine[1] - other, mine[0])
         out[f"right of 100 more than {J.NAMES[s]}"] = say(d, 1, 0.5) + " (99%)"
-        wins.append(bool(np.isfinite(d[0]) and np.isfinite(d[1:]).mean() > 0.99 and pct(d[1:], 0.5)[0] > 0))
+        if s == "probtor_listed":  # the keeper's; the other one is shown
+            wins.append(bool(np.isfinite(d[0]) and np.isfinite(d[1:]).mean() > 0.99 and pct(d[1:], 0.5)[0] > 0))
     out |= {"2": all(wins), "of 100 tornadoes only such a mark before touchdown": say(new, 1), "their number": S.plain(lambda r: sum(t[2] and not w for t, (_, w) in zip(r["lists"][key]["tornadoes"], r["tornadoes"]))), "3": bool(new[0] >= 3)}
     out["all three"] = out["1"] and out["2"] and out["3"]
     return out, float(new[0])
@@ -283,7 +286,7 @@ def part_c(S, key):
 
     t, big = S.per(f), S.per(lambda r: f(r, True))
     x = lambda r: [m for m in r["lists"][key]["marks"] if m[7]]
-    e = S.per(lambda r: (len(x(r)), sum(not m[3] for m in x(r)), sum(not m[0] for m in x(r)), sum(not m[0] and not m[3] for m in x(r))))
+    e = S.per(lambda r: (len(x(r)), sum(not m[3] for m in x(r)), sum(not m[1] for m in x(r)), sum(not m[1] and not m[3] for m in x(r))))
     n = S.W.sum(0)
     first = [t[4] / 60 for r, k in zip(S.res, S.keep) if k for t, (_, w) in zip(r["lists"][key]["tornadoes"], r["tornadoes"]) if w and t[0] and not t[3] and t[4] > 0]
     row = [say(ratio(t[i], t[0])) for i in (1, 2, 3, 4, 5, 6)]
@@ -332,21 +335,22 @@ def report(days, res, w, lev):
             for k in lev[v]:
                 x, new = limits(S, (v, k))
                 head = ["list", "level", *x]
-                body.append([v, k, *("yes" if y is True else "no" if y is False else y for y in x.values())])
+                body.append([v, STAR(k), *("yes" if y is True else "no" if y is False else y for y in x.values())])
                 if x["all three"] and k in LOW:
                     best[v, k] = new
         print(lines(head, body))
+        print("\n* " + "; ".join(FROM.values()))
         print("\nMeets all three:", max(best, key=best.get) if best else "none")
         for v in lev:
             for k in lev[v]:
-                print(f"\n### {v}, {k} ({lev[v][k]})\n")
+                print(f"\n### {v}, {k} ({lev[v][k]})\n" + (f"\n{FROM[k]}.\n" if k in FROM else ""))
                 print(lines(["marks", "number", "a day", "right of 100", "touchdown still to come", "EF2+", "a warning follows within 30 min", "a warning follows or right"], part_a(S, (v, k))))
         print("\n## B. Warnings with and without our mark\n")
         b = {(v, k): part_b(S, (v, k)) for v in lev for k in lev[v]}
-        print(lines(["list", "level", *next(iter(b.values()))], [[*key, *x.values()] for key, x in b.items()]))
+        print(lines(["list", "level", *next(iter(b.values()))], [[key[0], STAR(key[1]), *x.values()] for key, x in b.items()]))
         print("\nDecides:", *DECIDES, b[DECIDES]["at 1.5 or more"] if DECIDES in b else "")
         print("\n## C. Of 100 tornadoes\n")
-        print(lines(["list", "level", "a warning before touchdown", "no warning, a strong mark", "neither, a low mark", "nothing", "low mark 5 min or more before", "warned, but the low mark came first and no strong one", "more marks a day", "of 100 of them without a tornado", "such marks for each tornado of the low mark", "more marks a day without a warning", "such without a tornado for each", "EF2+: neither, a low mark", "tornadoes", "EF2+"], [[v, k, *part_c(S, (v, k))] for v in lev for k in LOW if k in lev[v]]))
+        print(lines(["list", "level", "a warning before touchdown", "no warning, a strong mark", "neither, a low mark", "nothing", "low mark 5 min or more before", "warned, but the low mark came first and no strong one", "more marks a day", "of 100 of them without a tornado", "such marks for each tornado of the low mark", "more marks a day without a warning", "such without a tornado for each", "EF2+: neither, a low mark", "tornadoes", "EF2+"], [[v, STAR(k), *part_c(S, (v, k))] for v in lev for k in LOW if k in lev[v]]))
 
 
 def count(work, one, two, out, skill=True):
@@ -362,7 +366,9 @@ def count(work, one, two, out, skill=True):
         to = {days[a]: days[b] for a, b in zip(r, np.roll(r, 1))}
         go = {a: J.prepare.run.begins(b) - J.prepare.run.begins(a) for a, b in to.items()}
         t = {v: q.assign(t=q.t + q.day.map(go), day=q.day.map(to)) for v, q in t.items()}
-    w = rows.day_weights(days, work)
+    w = pd.read_csv(os.path.join(HERE, "eye-weights.csv"), dtype={0: str})
+    w = dict(zip(w.iloc[:, 0], w.iloc[:, -1].astype(float)))
+    assert set(w) == set(days)
     tor, war = truth(work, days)
     res = gather(work, t, lev, days, tor, war)
     pd.to_pickle((days, res, w, lev), f"{out}/days.pkl")
