@@ -6,7 +6,7 @@ import { identities, passkeys, pendingSignIns, users } from "../db/schema";
 
 /**
  * Other ways into an account than its password: today Google. Whose it is comes from the provider's own number for the
- * person (`subject`), never from an email address: anybody could have made an account here with somebody else's.
+ * person (`subject`), never from an email address, which may not be confirmed here.
  */
 export type Provider = "google";
 

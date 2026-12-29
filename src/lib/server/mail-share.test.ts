@@ -26,7 +26,7 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 describe("the day's mails", () => {
-  it("stay below what our mailbox may send, and no kind uses up another's share", async () => {
+  it("have a share for each kind", async () => {
     expect(await out("password", 200)).toBe(MAILS.note.all);
     expect(await out("code", 300)).toBe(MAILS.code.all);
     expect(await out("reset", 200)).toBe(MAILS.reset.all);
@@ -37,20 +37,19 @@ describe("the day's mails", () => {
     expect(MAILS.all).toBeLessThan(500);
   });
 
-  it("leave room for the others whatever accounts with anybody's address get", async () => {
-    // Three kinds of notes each, as when somebody joins Google, takes it off and changes the password.
+  it("have a part for addresses that aren't confirmed yet", async () => {
     let notes = 0;
     for (const kind of ["google", "no google", "password"]) notes += await out(kind, 100, "unsure");
     expect(notes).toBe(MAILS.note.unsure);
     expect(await out("google", 100)).toBe(MAILS.note.all - MAILS.note.unsure);
     for (const kind of ["code", "reset"] as const) {
       expect(await out(kind, 300, "unsure")).toBe(MAILS[kind].unsure);
-      // Those that were here before addresses were confirmed aren't blamed for it.
+      // Accounts from before addresses were confirmed count as if theirs was.
       expect(await out(kind, 300, "older")).toBe(MAILS[kind].all - MAILS[kind].unsure);
     }
   });
 
-  it("have two of a kind for a known device where the rest is used up, or its connection has asked too often", async () => {
+  it("have two of a kind for a known device out of the reserve", async () => {
     await out("reset", 200);
     expect(await out("reset", 5, "sure", "kim", () => "phone")).toBe(PER_DEVICE);
     expect(await out("code", 5, "sure", "kim", () => "phone")).toBe(5);
@@ -61,7 +60,7 @@ describe("the day's mails", () => {
     expect(await out("password", 1, "sure", "kim", () => "phone")).toBe(0);
   });
 
-  it("keep the reserve from accounts nobody confirmed, and from one account with many browsers", async () => {
+  it("have a reserve for confirmed accounts, a few for each", async () => {
     await out("reset", 200);
     expect(await out("reset", 60, "unsure", undefined, (i) => `d${i}`)).toBe(0);
     expect(await out("reset", 60, "sure", "kim", (i) => `d${i}`)).toBe(RESERVE_PER_ACCOUNT);
@@ -83,10 +82,10 @@ describe("the day's mails", () => {
     expect(got.filter(Boolean)).toHaveLength(PER_ACCOUNT.code + PER_DEVICE);
   });
 
-  it("are few for one account, by kind, so that one kind can't silence another", async () => {
+  it("have a number for each account, by kind", async () => {
     expect(await out("password", 9, "sure", "kim")).toBe(PER_ACCOUNT.note);
     expect(await out("google", 9, "sure", "kim")).toBe(PER_ACCOUNT.notes - 5);
-    expect(await out("password", 9, "unsure", "a stranger's address")).toBe(1);
+    expect(await out("password", 9, "unsure", "lee")).toBe(1);
     expect(await out("reset", 40, "sure", "kim")).toBe(30);
   });
 

@@ -4,9 +4,8 @@ import { sameText } from "./google";
 
 /**
  * A browser that was signed in to an account keeps a mark of that, also after signing out: a random number, sealed with a
- * key of the account's own. It says nothing about whose it is, and opens nothing. All it's good for is asking for a mail
- * when others have used up what anybody may ask for (server/mail-share.ts). A reset changes the key: a thief's mark is
- * worthless from then on.
+ * key of the account's own. It doesn't say whose it is, and opens nothing: with it a code or link can come out of the
+ * reserve for known browsers (server/mail-share.ts). A reset changes the key, and all marks from before are void.
  */
 export const MARK_COOKIE = "sc_known";
 export const MARK_MINUTES = 365 * 24 * 60;

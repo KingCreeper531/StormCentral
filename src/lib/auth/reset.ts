@@ -8,7 +8,7 @@ import { identities, passkeys, passwordResets, sessions, signInCodes, users } fr
 export const RESET_MINUTES = 30;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** New single-use token for `userId`. Earlier ones go on working until one is used (setPassword): otherwise whoever asks for one by somebody's address could end theirs. */
+/** New single-use token for `userId`. Earlier ones go on working until one is used (setPassword). */
 export async function createResetToken(userId: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
@@ -34,7 +34,7 @@ export interface NewPassword {
   still?: SQL;
   /** In place of one that is paused (codes.ts): a provider that confirmed the account's own address came after that, and stays. */
   paused?: boolean;
-  /** Providers and devices go too, as with a reset: somebody else may have come by one. */
+  /** Providers and devices go too, as with a reset. */
   alone?: boolean;
 }
 
@@ -44,8 +44,8 @@ export interface NewPassword {
  * under way, and theirs stays: false.
  *
  * Without one it's a reset, by who has the mailbox: it's the only way in from now on, no other mailed link or code works
- * and no provider or device opens the account. A change in Settings leaves the mails alone, and the others unless it's asked for (`alone`): a link only ever goes to the owner's mailbox, and a thief who knows
- * the password could otherwise change it again and again, and keep the owner out for good.
+ * and no provider or device opens the account. A change in Settings leaves mailed links
+ * alone, and the rest unless it's asked for (`alone`).
  */
 export async function setPassword(userId: string, passwordHash: string, { instead, still, paused, alone = instead === undefined }: NewPassword = {}): Promise<boolean> {
   const db = await getDb();
