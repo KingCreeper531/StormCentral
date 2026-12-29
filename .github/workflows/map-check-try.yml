@@ -28,11 +28,15 @@ jobs:
           $ErrorActionPreference = 'Continue'
           function State { Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory | Where-Object Name -match 'storm' | ForEach-Object { "$($_.Parent.Name)\$($_.Name)" }; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).PSObject.Properties.Name | Where-Object { $_ -match 'storm' }; (Get-ItemProperty 'HKCU:\Software\Classes\stormcentral\shell\open\command' -ErrorAction SilentlyContinue).'(default)' }
           $own = "$env:APPDATA\StormCentral"; $before = State; $was = @(Get-Process StormCentral).Id
-          "own profile: $(Test-Path $own)"; $settings = Get-ChildItem $own -File -Recurse -Include settings.json, window-state.json, told.json | Get-FileHash
+          # The place the check sets, and a mark in the own settings: the one may not turn up there, the other has to stay.
+          function Places { @(Get-ChildItem "$own\Local Storage\leveldb" -File | Where-Object { try { $f = [IO.File]::Open($_.FullName, "Open", "Read", "ReadWrite,Delete"); $r = New-Object IO.StreamReader($f, [Text.Encoding]::GetEncoding(28591)); $t = $r.ReadToEnd(); $r.Close(); $t.Replace([string][char]0, "") -match "Tulsa, OK" } catch { $false } }).Count }
+          Set-Content "$own\mark.txt" "mine"; "own profile: $(Test-Path $own), files in its page store: $(@(Get-ChildItem "$own\Local Storage\leveldb" -File).Count), the check's place in it before: $(Places)"
+          # While it runs: whether its own folder is the one that gets the place.
+          $look = Start-Job { for ($i = 0; $i -lt 60; $i++) { Start-Sleep 5; $d = Get-ChildItem $env:TEMP -Directory -Filter "storm-map-check-*"; if ($d -and (Test-Path "$($d[0].FullName)\Local Storage\leveldb")) { "its own folder is in use after $($i * 5) s"; break } } }
           Invoke-RestMethod "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/engine/map-check.ps1" | Invoke-Expression
+          Receive-Job -Wait $look
           "== the report"; Get-Content "$([Environment]::GetFolderPath('Desktop'))\storm-map-check.txt"
           "== left behind"; "changed: $(Compare-Object @($before) @(State) | Out-String)"
           "temporary: $((Get-ChildItem $env:TEMP -Filter 'storm-map-check-*').Count)"
-          $now = Get-ChildItem $own -File -Recurse -Include settings.json, window-state.json, told.json | Get-FileHash
-          "own settings the same: $((-join $settings.Hash) -eq (-join $now.Hash)) ($(@($now).Count) files)"
+          "the check's place in the own profile after: $(Places); the mark is there: $(Test-Path "$own\mark.txt")"
           "own app still open: $(@(Get-Process StormCentral -ErrorAction SilentlyContinue | Where-Object { $was -contains $_.Id }).Count) of $($was.Count); others: $(@(Get-Process StormCentral -ErrorAction SilentlyContinue | Where-Object { $was -notcontains $_.Id }).Count)"

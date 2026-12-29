@@ -151,7 +151,7 @@ try {
   if (-not (Test-Path $exe)) { throw "The app isn't where its installer puts it (from the Microsoft Store it can't be measured like this)" }
   [void][StormCheck.Win]::SetThreadExecutionState(2147483651L)   # the screen stays on while this runs
   $mode = New-Object StormCheck.Win+Mode; $mode.size = [Runtime.InteropServices.Marshal]::SizeOf($mode)
-  [void][StormCheck.Win]::EnumDisplaySettingsW($null, -1, [ref]$mode); $rate = [double]$mode.rate
+  [void][StormCheck.Win]::EnumDisplaySettingsW([NullString]::Value, -1, [ref]$mode); $rate = [double]$mode.rate
 
   Say "STORM CENTRAL MAP CHECK $((Get-Date).ToString('yyyy-MM-dd HH:mm'))"
   Say "App $((Get-Item $exe).VersionInfo.ProductVersion), Windows $([Environment]::OSVersion.Version)"
