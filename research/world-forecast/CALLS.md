@@ -5,3 +5,5 @@ The live service (`api.open-meteo.com`) and the public store (`openmeteo` on AWS
 | Day | Live service | Public store |
 |---|---|---|
 | 29 December 2026, until 02:40 | 4: two failed tries for Canada (00:12, 00:13), one answer for Delhi, one cut off | about 190,000 reads of single grid squares, some 380,000 small requests; 200 places in one minute at the fastest test; 17 whole files (0.8 GB) for the cost of the globe |
+
+**From now on, for this study:** at most 100,000 requests to the store a day; what needs more takes two days. Wind isn't read any more, as it isn't corrected. Stations in the same block of a file are read together, and a new region is spread over hours. The live service isn't asked without permission. 29 December was far above this limit, so nothing more is read from the store that day except the check of Europe's files that was already planned.
