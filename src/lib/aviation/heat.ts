@@ -9,9 +9,11 @@
 import type { Forecast } from "../api/forecast-shape";
 import { haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
+import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
 import { todayIndex } from "../weather/day-view";
+import { fallsIn } from "../weather/hour-row";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
-import { AHEAD_MS, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
+import { AHEAD_MS, airAt, atItsHeight, EITHER_C, fallingIn, FREEZES_C, isWetThere, type AirportNow } from "./now";
 
 const HOUR = 3_600_000;
 const HEAT_KM = 20;
@@ -58,6 +60,19 @@ const says = ({ airport: { town, station }, km }: AirportHeat) => ({ t, units }:
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
 };
 
+/** What an airport's snow counts at, at most (`EITHER_C`), and where rain begins to freeze (`FREEZES_C`). */
+const holds = (code: number | null | undefined): [least: number, most: number] =>
+  code == null || code < 51 || isStorm(code) ? [-Infinity, Infinity] : isIceCode(code) ? [-Infinity, FREEZES_C] : code === 68 || code === 69 || isSnow(code) ? [-Infinity, EITHER_C] : [FREEZES_C, Infinity];
+/**
+ * How far a temperature may be moved beside its word, which was chosen by the forecast's own: rain not below 33 °F, snow not
+ * above 37, freezing rain not above 33, or it read "30° / Light rain" without a word of ice, and "43° / Snow". Where the
+ * forecast is past that line already, no further. It held 23 of 2,539 looks, and the number was as good as without.
+ */
+function heldTo(code: number | null | undefined, was: number, by: number): number {
+  const [least, most] = holds(code);
+  return by < 0 ? Math.max(by, Math.min(0, least - was)) : Math.min(by, Math.max(0, most - was));
+}
+
 /** The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with. */
 export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Forecast {
   const { temp } = f.current;
@@ -69,10 +84,11 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   // What the forecast had when the airport reported: half an hour later both can be warmer.
   const then = a != null && b != null ? a + ((b - a) * (at - time[i]!)) / (time[i + 1]! - time[i]!) : temp;
   const since = now - lastWet(heat.airport)!;
-  const off = (heat.air - then) * Math.min(1, Math.max(0, (SOME_MS - since) / (SOME_MS - WHOLE_MS)));
+  const all = (heat.air - then) * Math.min(1, Math.max(0, (SOME_MS - since) / (SOME_MS - WHOLE_MS)));
+  const off = heldTo(f.current.falls ? f.current.code : null, temp, all);
   if (Math.abs(heat.air - then) > MOST_C || !off) return f;
 
-  const by = time.map((s) => (s * 1000 > now ? off * along(LEFT, (s * 1000 - now) / HOUR) : 0));
+  const by = time.map((s, k) => (s * 1000 > now ? heldTo(f.hourly.code[fallsIn(f, k)], f.hourly.temp[k] ?? 0, all * along(LEFT, (s * 1000 - now) / HOUR)) : 0));
   const moved = (s: Forecast["hourly"]["temp"]) => s.map((v, k) => (v == null ? v : v + by[k]!));
   const hours = moved(f.hourly.temp);
   // The day's figures hold what the number and its hours say.

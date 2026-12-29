@@ -16,7 +16,7 @@ const forecast = ({ temp = 3.9, mixed = true, hourly = n.map((): number => temp)
   ({
     ...PLACE, ...(mixed && { mixed }), timezone: "America/New_York", utcOffsetSeconds: -18_000,
     current: { time: NOW / 1000 - 300, temp, feelsLike: temp - 3, rh: 70 },
-    hourly: { time: n.map((i) => start + i * 3600), temp: hourly, feelsLike: hourly.map((v) => v - 3), dewPoint: hourly.map((v) => v - 1) },
+    hourly: { time: n.map((i) => start + i * 3600), temp: hourly, feelsLike: hourly.map((v) => v - 3), dewPoint: hourly.map((v) => v - 1), code: n.map(() => 3) },
     daily: { time: [start, start + 86_400], tMin: [2.8, 1], tMax: [4.4, 3] },
   }) as unknown as Forecast;
 const airport = (over: Partial<AirportNow> = {}, miles = 3): AirportNow => ({ id: "KBTV", town: "Burlington", lat: PLACE.lat, lon: PLACE.lon + (miles * 1.609) / 79.3, at: NOW - 39 * MIN, falls: "-SN BR", tempC: 0.6, elevM: 101, ...over });
@@ -56,6 +56,26 @@ describe("the big number while rain or snow falls at an airport nearby", () => {
     expect(page(forecast(), [airport({ falls: "RA", tempC: 8 })]).daily.tMax).toEqual([expect.closeTo(8), 3]);
     // Colder air of the same dampness is more humid.
     expect(f.current.rh).toBeGreaterThan(80);
+  });
+  it("isn't moved past the line its word can't follow, now and in the hours after", () => {
+    const beside = (was: number, code: number, tempC: number, elevM = 101, falls = true) => {
+      const f = forecast({ temp: was });
+      const g = { ...f, current: { ...f.current, code, falls }, hourly: { ...f.hourly, code: n.map(() => code) } } as Forecast;
+      const p = page(g, [airport({ tempC, falls: "RA", elevM: 101 })], NOW, { ...PLACE, elevM });
+      return [p.current.temp!, p.hourly.temp[15]!, p.current.feelsLike! - p.current.temp!].map((x) => Math.round(x * 10) / 10);
+    };
+    // Snow by the forecast at 31 and 34 °F, the airport 43 and 41: up to 37. Light snow at 30, the airport 38.
+    expect([beside(-0.6, 73, 6), beside(1.1, 73, 5), beside(-1.1, 71, 3.5)]).toEqual([[3, 3, -3], [3, 3, -3], [3, 2.7, -3]]);
+    // Light rain at 36 °F, the airport 30: no colder than 33.
+    expect(beside(2.2, 61, -1)).toEqual([0.6, 0.6, -3]);
+    // Hills above a valley's airport.
+    for (const elevM of [301, 401, 500]) expect(beside(2.2, 61, 1, elevM)[0], `${elevM}`).toBe(0.6);
+    // Freezing rain no warmer than 33.
+    expect(beside(-0.5, 66, 4)[0]).toBe(0.6);
+    // Past the line by the forecast itself: no further, but back.
+    expect([beside(0, 61, -2)[0], beside(0, 61, 3)[0], beside(3.6, 71, 5)[0], beside(3.6, 71, 1)[0]]).toEqual([0, 3, 3.6, 1]);
+    // Nothing to hold it to where nothing falls, or beside thunder.
+    expect([beside(2.2, 61, -1, 101, false)[0], beside(2.2, 95, -1)[0]]).toEqual([-1, -1]);
   });
   it("says whose it is", () => {
     const said = (a: AirportNow, lang: "en" | "es" = "en") => page(forecast(), [a]).current.heat?.({ t: translator(lang), units: lang === "en" ? UNIT_PRESETS.imperial : UNIT_PRESETS.metric }).replace(/\s/g, " ");

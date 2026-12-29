@@ -532,7 +532,8 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
   }
   const hours: NonNullable<WidgetSnapshot["hours"]> = [];
   for (let i = currentHourIndex(f, now); i < f.hourly.time.length && hours.length < WIDGET_HOURS; i++) {
-    const tempC = f.hourly.temp[i];
+    // The hour called "Now" has the number that stands above it.
+    const tempC = (f.hourly.time[i]! * 1000 <= now ? f.current.temp : null) ?? f.hourly.temp[i];
     if (tempC == null) continue;
     hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: hourCode(f, i, now) ?? null, tempC });
   }

@@ -45,6 +45,8 @@ it("the widget has the page's own word and temperature, and until when they're g
   const { page, widget } = await both([airport]);
   expect(page.current).toMatchObject({ code: 71, temp: expect.closeTo(0.6, 1) });
   expect(widget.now).toMatchObject({ code: 71, text: "Light snow", tempC: page.current.temp, until: new Date(airport.at + 3_600_000).toISOString() });
+  // The hour called "Now" has the same number, not the forecast's of when it began.
+  expect(widget.hours![0]!.tempC).toBe(widget.now!.tempC);
   // Its hours go back to the forecast's as the page's do, and only the one we're in has the snow.
   expect(widget.hours!.slice(0, 3).map((h) => h.code)).toEqual([71, 61, 61]);
   expect(widget.hours![2]!.tempC).toBeLessThan(3);
