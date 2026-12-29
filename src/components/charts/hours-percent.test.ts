@@ -6,10 +6,10 @@ import { HoursChart } from "./hours-chart";
 
 const T0 = Date.parse("2026-12-24T18:00:00Z") / 1000;
 /** One number for every hour, or the first hours' own and then 0. */
-const chart = (chance: number | number[], code: number | number[], bleed: boolean, temp = 10) => {
+const chart = (chance: number | number[], code: number | number[], bleed: boolean, temp = 10, current: object = {}) => {
   const time = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
   const all = (v: number | number[]) => time.map((_, i) => (typeof v === "number" ? v : (v[i] ?? 0)));
-  const f = { timezone: "America/Chicago", daily: { time: [T0 - 12 * 3600], sunrise: [], sunset: [] }, hourly: { time, temp: all(temp), precipProb: all(chance), precip: all(0), snowfall: all(0), code: all(code), isDay: all(1) } } as unknown as Forecast;
+  const f = { timezone: "America/Chicago", current, daily: { time: [T0 - 12 * 3600], sunrise: [], sunset: [] }, hourly: { time, temp: all(temp), precipProb: all(chance), precip: all(0), snowfall: all(0), code: all(code), isDay: all(1) } } as unknown as Forecast;
   return renderToString(createElement(HoursChart, { f, now: T0 * 1000, heading: null, bleed })).replace(/<[^>]+>/g, "");
 };
 
@@ -28,4 +28,14 @@ it("goes by the hours that the percentages stand at: a source counts what falls 
   expect(chart(23, 3, false, 12)).toMatch(/% is the chance of rain(?! or)/);
   // The snow is over by "Now", and what's still to come is rain.
   expect(chart([90, 60], [73, 61], false)).toMatch(/% is the chance of rain(?! or)/);
+});
+
+it("the hour called Now has the page's own word, and the next ones the forecast's", () => {
+  const first = (code: number, falls = true) => chart(90, 61, false, 2.5, { code, falls }).match(/Now\d+°, (.{0,60})/)![1]!;
+  expect(first(66)).toMatch(/^Freezing rain/);
+  expect(first(71)).toMatch(/^Snow/);
+  expect(first(69)).toMatch(/^Rain or wet snow/);
+  // Where nothing falls now its hour can still have rain.
+  expect(first(3, false)).toMatch(/^Rain/);
+  expect(chart(90, 61, false, 2.5, { code: 66, falls: true }).match(/Freezing rain/g)).toHaveLength(1);
 });
