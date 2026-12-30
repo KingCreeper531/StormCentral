@@ -24,7 +24,8 @@ import { fallsIn } from "../weather/hour-row";
 import { dayAhead, isStormWatch, slabLevel, warnsOfWet } from "../warning-advice";
 import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
-import { clockAt, clockAround, clockBy, formatTemp, formatWind, hashId } from "./format";
+import { type Early, earlyNamed, earlyOf, withDay } from "./early-morning";
+import { clockAt, clockAround, clockBy, dayKeyAt, formatTemp, formatWind, hashId, LONG_DAYS } from "./format";
 import { isOver } from "./told";
 import { knownList, type WarnedList } from "./known-list";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
@@ -234,6 +235,19 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
   const what = tr(cfg, dayFalls(f, i, now).kind);
+  // From noon on what begins before 9 AM.
+  const local = new Date(now + off * 1000);
+  const hour = local.getUTCHours();
+  const said = (code != null && !unsaid ? parts[0]! : "") + (pop != null && pop >= some ? what : "");
+  const early = earlyNamed(earlyOf(f, dayKeyAt(now + 86_400_000, off)), hour, said, (x) => tr(cfg, x));
+  const begins = (list: Early[]) => {
+    const text = list.map((x, k) => {
+      const day = withDay(hour) && k === 0 ? `${lang(cfg) === "es" ? " del" : ""} ${LONG_DAYS[lang(cfg)][(local.getUTCDay() + 1) % 7]}` : "";
+      const vars = { p: x.p, what: tr(cfg, x.what), time: withArticle(clock(cfg, x.hour * 3_600_000, 0), { lang: lang(cfg), locale: "" }) + day };
+      return tr(cfg, x.sure ? "{what} from {time}" : x.p >= 50 ? "{p}% chance of {what} from {time}" : x.what === "thunderstorms" ? "thunderstorms possible from {time}" : x.what === "heavy snow" ? "heavy snow possible from {time}" : "freezing rain possible from {time}", vars);
+    }).join(", ");
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+  };
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
   else if (pop >= some) {
     // The likeliest hour still ahead today.
@@ -254,10 +268,13 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
         ? tr(cfg, "{pop}% chance of {what}, most likely around {time}.", { pop, what, time: clock(cfg, best, off) })
         : tr(cfg, "{pop}% chance of {what}.", { pop, what }),
     );
-  } else if (!unsaid) {
+  } else if (!unsaid && !early.grave.length && !early.plain) {
     // The same line as on the page (`NO_CHANCE`).
     parts.push(tr(cfg, pop < NO_CHANCE && !maybeWet(f, i, now) ? "No {what} expected." : "Little chance of {what}.", { what }));
   }
+  // The dangers first: closed, a notification shows some forty letters.
+  if (early.grave.length) parts.unshift(begins(early.grave));
+  if (early.plain) parts.push(begins([early.plain]));
   const gust = d.gustMax[i];
   if (gust != null && gust >= 11) parts.push(tr(cfg, "Gusts to {wind}.", { wind: formatWind(gust, cfg.units.wind) }));
   const uv = d.uvMax[i];

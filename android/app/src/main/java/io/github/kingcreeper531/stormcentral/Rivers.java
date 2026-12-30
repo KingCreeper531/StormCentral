@@ -36,8 +36,8 @@ final class Rivers {
     private static final Pattern GOES = Pattern.compile("(?i)^[^.]*?\\b(?:river|creek|water|stage)\\b[^.]*?\\b(?:expected to|will) (?:continue )?(?:to )?(rise|ris|fall)");
     private static final Pattern PART = Pattern.compile("(?i)^(?:(early|late) )?(this|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday) (morning|afternoon|evening)\\b");
 
-    private static final String[] DAYS = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-    private static final String[] DIAS = {"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"};
+    static final String[] DAYS = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    static final String[] DIAS = {"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"};
 
     private Rivers() {}
 
