@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import cases from "../../../android/app/src/test/resources/warm-snow.json";
 import type { Forecast } from "../api/forecast-shape";
 import { withDayChances } from "../day-chance";
-import { translator } from "../i18n/core";
+import { addWords, translator } from "../i18n/core";
+import { ES, fillEs } from "../i18n/es";
 import { type Blend, mixUs } from "../us-mix";
 import { hourDetail } from "./forecast-detail";
 import { quietHeading } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 import { RAIN_FROM, RAIN_FROM_ELSEWHERE, snowAt, withoutWarmSnow } from "./warm-snow";
+
+addWords("es", ES, fillEs);
 
 const HOUR = 3600;
 const start = Date.parse("2026-12-28T08:00:00Z") / 1000; // midnight in San Francisco
@@ -67,8 +70,44 @@ describe("a forecast's snow where it's too warm for it", () => {
     expect(withoutWarmSnow(f, true).daily.code[0]).toBe(73);
   });
 
+  it("cooling through 3 °C, and just below it: the first sentence never hides the snow of the hours", () => {
+    const say = (lang: "en" | "es") => ({ t: translator(lang), units: UNIT_PRESETS.imperial, now: now * 1000 });
+    const cooling = forecast(3.4);
+    cooling.hourly.temp = cooling.hourly.temp.map((_, i) => Math.max(-2, 3.4 - 0.8 * Math.max(0, i - 9)));
+    cooling.current.temp = 3.2;
+    const steady = forecast(2.9);
+    steady.current.temp = 3;
+    for (const f of [cooling, steady]) {
+      const cured = withDayChances(f, null, now * 1000);
+      expect(cured.current.code).toBe(73);
+      expect(quietHeading(cured, say("en"))).toMatch(/^Snow now, over by 3\sPM/);
+      expect(quietHeading(cured, say("es"))).toMatch(/^Nieve ahora/);
+    }
+    // A report of now that's hours old isn't in the hour we're in.
+    const old = { ...steady, current: { ...steady.current, time: start - 7 * HOUR } } as Forecast;
+    expect(withoutWarmSnow(old, true).current.code).toBe(63);
+    // Rain now in an hour of snow, from wherever: the snow has its time.
+    const rain = { ...forecast(1), current: { ...forecast(1).current, code: 63 } } as Forecast;
+    expect(quietHeading(rain, say("en"))).toMatch(/^Rain now, snow from 10\sAM/);
+    expect(quietHeading(rain, say("es"))).toMatch(/^Lluvia ahora, nieve (desde|a partir de) las 10/);
+    // Snow now and rain later, as before.
+    const snow = { ...forecast(5, 63), current: { ...forecast(5, 63).current, code: 73 } } as Forecast;
+    expect(quietHeading(snow, say("en"))).toMatch(/^Snow now/);
+  });
+
+  it("where the Blend has snow too, and colder, the snow stays; at 3 °C and more in both it's rain without centimeters", () => {
+    const base = withDayChances(forecast(3.5), null, now * 1000);
+    expect(base.hourly.code[12]).toBe(63);
+    const blend = (temp: number) => ({ ...forecast(temp, 75), hourly: { ...forecast(temp, 75).hourly, precipProb: n.map((i) => (i >= 9 && i <= 15 ? 87 : 3)) }, ground: 31 }) as unknown as Blend;
+    const cold = mixUs(base, blend(1));
+    expect([cold.hourly.code[12], cold.current.code, cold.thawed]).toEqual([75, 73, undefined]);
+    expect(cold.hourly.snowfall[12]).toBeGreaterThan(0);
+    const warm = mixUs(base, blend(3.5));
+    expect([warm.hourly.code[12], warm.hourly.snowfall[12]]).toEqual([63, 0]);
+  });
+
   it("leaves a weather service's word, an airport's, and the National Blend's", () => {
-    for (const source of ["nws", "eccc", "google", "nbm"] as const) expect(withoutWarmSnow(forecast(10.3, 73, { source }), true).hourly.code[11]).toBe(73);
+    for (const source of ["nws", "eccc", "google", "nbm", "own"] as const) expect(withoutWarmSnow(forecast(10.3, 73, { source }), true).hourly.code[11]).toBe(73);
     const airport = forecast(10.3);
     airport.current.falls = true;
     expect(withoutWarmSnow(airport, true).current.code).toBe(73);

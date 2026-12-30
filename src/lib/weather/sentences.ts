@@ -562,7 +562,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const other = kind === "snow" ? "rain" : "snow";
     const turned = (h?: Hour) => h?.state === "wet" && [other, "mix"].includes(kindOf(f, [h]));
     // Nor by the clock where an airport's snow goes on for some hours and the forecast has rain after them: it was snow then still in 6 or 7 of 10.
-    const turns = f.current.snowsOn || dangers.length || isStormCode(word) || isIce(word ?? 0) || kindOf(f, here) !== kind || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h, k) => turned(h) && (kindOf(f, [h]) === other || turned(later[k + 1])));
+    // Rain now in an hour of snow says when the snow goes on: "Rain now, over by 8 PM" hid it.
+    const turns = f.current.snowsOn || dangers.length || isStormCode(word) || isIce(word ?? 0) || (kind !== "rain" && kindOf(f, here) !== kind) || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h, k) => turned(h) && (kindOf(f, [h]) === other || turned(later[k + 1])));
     if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, now, turns ? [turns] : dangers, t, !!turns || (kind === "snow" && dangerOf(f, dangers[0]!) === "heavy") || isStormCode(word) || isIce(word ?? 0) || isDangerKind(kindOf(f, here)));
     else first = over == null || (stop != null && stop !== over) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {

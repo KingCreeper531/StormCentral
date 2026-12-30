@@ -502,7 +502,7 @@ final class WeatherWidgetData {
         if (Double.isNaN(tempC) || Double.isInfinite(tempC)) {
             throw new JSONException("temperature_2m is not a number");
         }
-        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : StoredForecast.snowAt(current.optInt("weather_code", -1), tempC, from), current.optDouble("cloud_cover", Double.NaN));
+        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : StoredForecast.snowAt(current.optInt("weather_code", -1), StoredForecast.colder(tempC, coldNow(body, string(current, "time"))), from), current.optDouble("cloud_cover", Double.NaN));
 
         // With timezone=auto, times are the place's local wall time without an
         // offset; utc_offset_seconds turns them back into an instant.
@@ -586,6 +586,17 @@ final class WeatherWidgetData {
             out.put(hour);
         }
         return out;
+    }
+
+    /** The colder end of the hour that this local time is in, or NaN without the hours. */
+    private static double coldNow(JSONObject body, String local) {
+        JSONObject hourly = body.optJSONObject("hourly");
+        JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
+        // Both as "2026-12-28T09:15": the first one later by its letters is the hour's end.
+        for (int i = 0; local != null && times != null && i < times.length(); i++) {
+            if (times.optString(i, "").compareTo(local) > 0) return coldIn(hourly, i);
+        }
+        return Double.NaN;
     }
 
     /** The colder end of the hour that ends at {@code i}. */

@@ -7,7 +7,8 @@
  * colder end of the hour, and heavy wet snow below it stays. The National Blend's snow was right in 61 of 100 there: its
  * word stays, and the page has it in most hours (lib/us-mix).
  *
- * Other models and countries weren't counted: there it's rain only from 5 °C on. What a weather service or Google says stays,
+ * Other models and countries weren't counted: there it's rain only from 5 °C on. What a weather service or Google says stays
+ * (Google's word: its centimeters are the best match's and may be gone),
  * and freezing rain, thunder and hail are never touched. Done once as a forecast is read (`withDayChances`), before the
  * Blend is mixed in, so that symbols, sentences, days, centimeters, widgets and notifications agree. StoredForecast.java has
  * the same for what Android asks itself; both run warm-snow.json.
@@ -17,14 +18,18 @@ import type { Forecast } from "../api/forecast-shape";
 /** °C, from which on a forecast's snow is rain: the best match's in the lower 48, and any other's. */
 export const [RAIN_FROM, RAIN_FROM_ELSEWHERE] = [3, 5];
 const AS_RAIN: Record<number, number> = { 71: 61, 73: 63, 75: 65, 77: 51, 85: 80, 86: 82 };
-/** Whose word isn't a model's, or was counted and holds. */
-const THEIRS = new Set<string | undefined>(["nws", "eccc", "google", "nbm"]);
+/** Whose word isn't a model's, or was counted and holds: the Blend's, also as our own forecast has it from NOAA's files. */
+const THEIRS = new Set<string | undefined>(["nws", "eccc", "google", "nbm", "own"]);
 
 type Series = (number | null)[];
+/** Whether a code is snow that can be too warm. */
+export const isSnow = (code: number | null | undefined): code is number => code != null && code in AS_RAIN;
+/** The snow that such a rain was. */
+export const asSnow = (rain: number | null): number | null => Number(Object.keys(AS_RAIN).find((k) => AS_RAIN[+k] === rain) ?? NaN) || rain;
 /** What a code comes to at so many °C: any but snow stays, and so does snow where nobody knows how warm it is. */
 export const snowAt = <C extends number | null>(code: C, cold: number | null | undefined, from: number): C | number => (code != null && cold != null && cold >= from ? (AS_RAIN[code] ?? code) : code);
 
-type Some = Pick<Forecast, "source" | "codes" | "mixed"> & {
+type Some = Pick<Forecast, "source" | "codes" | "mixed" | "thawed"> & {
   hourly: Pick<Forecast["hourly"], "time" | "code"> & Partial<Pick<Forecast["hourly"], "temp" | "snowfall">>;
   daily: Pick<Forecast["daily"], "time" | "code"> & Partial<Pick<Forecast["daily"], "tMin">>;
   current?: Forecast["current"];
@@ -46,7 +51,9 @@ export function withoutWarmSnow<F extends Some>(f: F, here: boolean): F {
   const cm = cured(snowfall, (v, c) => (v && c != null && c >= from ? 0 : v));
   const { current } = f;
   // While something is said to fall, the word is an airport's or goes by it (./now-word).
-  const now = current && !current.falls ? snowAt(current.code, current.temp, from) : current?.code;
+  // It goes by the colder one of now and the hour we're in, as that hour does: "Rain now" stood over hours of snow while it cooled.
+  const at = current ? time.findIndex((t) => t > current.time && t - 3600 <= current.time) : -1;
+  const now = current && !current.falls ? snowAt(current.code, Math.min(current.temp ?? cold[at] ?? -99, cold[at] ?? 99), from) : current?.code;
   // A day keeps its snow where any of its hours has some.
   const days = f.daily.code.map((was, k) => {
     if (was == null || !AS_RAIN[was]) return was;
@@ -56,5 +63,6 @@ export function withoutWarmSnow<F extends Some>(f: F, here: boolean): F {
     return own.some((i) => hours[i] !== code[i]) && !own.some((i) => AS_RAIN[hours[i]!]) ? AS_RAIN[was]! : was;
   });
   if (hours === code && codes === f.codes && cm === snowfall && now === current?.code && days.every((c, k) => c === f.daily.code[k])) return f;
-  return { ...f, ...(codes && { codes }), ...(current && { current: { ...current, code: now ?? null } }), hourly: { ...f.hourly, code: hours, ...(cm && { snowfall: cm }) }, daily: { ...f.daily, code: days } };
+  const thawed = [...time.filter((_, i) => hours[i] !== code[i]), ...(current && now !== current.code ? [current.time] : [])];
+  return { ...f, thawed: [...(f.thawed ?? []), ...thawed], ...(codes && { codes }), ...(current && { current: { ...current, code: now ?? null } }), hourly: { ...f.hourly, code: hours, ...(cm && { snowfall: cm }) }, daily: { ...f.daily, code: days } };
 }
