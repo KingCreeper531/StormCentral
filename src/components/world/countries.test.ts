@@ -24,9 +24,26 @@ it("a warning without an outline is told with its name, level, places and times;
   expect(html).not.toMatch(/Gale [BC]|Their places/);
 });
 
-it("of very many, the rest by their places", () => {
-  const all = Array.from({ length: 32 }, (_, i) => one(`N${i}`));
-  const html = shown(all, all.map((w) => w.where[0]!));
+it("one drawn only in part is told too, also beside another with the same place's name", () => {
+  const area = { by: "regions", geometry: null, lacking: true };
+  const html = shown([one("Red", { level: { word: "Red", color: "#e53935", step: 3 }, where: ["Donegal, Lough Foyle"], area }), one("Yellow", { where: ["Donegal, Lough Foyle"] })], ["Donegal, Lough Foyle"]);
+  for (const text of ["Gale Red", "Red level", "It also holds for places outside the shape.", "Gale Yellow"]) expect(html).toContain(text);
+});
+
+it("of very many, the rest by their number and their own places, however few the server names", () => {
+  const all = Array.from({ length: 32 }, (_, i) => one(`N${i}`, { where: [`Coast N${i}`, `Bank N${i}`] }));
+  // The server stops at 60 names: these are the first thirty's.
+  const html = shown(all, all.slice(0, 30).flatMap((w) => w.where));
   expect(html.match(/<article/g)).toHaveLength(30);
-  expect(html).toContain("Their places: Coast N30, Coast N31.");
+  expect(html).toContain("And 2 more without a place on the map. Their places: Coast N30, Bank N30, Coast N31, Bank N31.");
+  expect(shown(all.slice(0, 31), [])).toContain("And 1 more without a place on the map. Their places: Coast N30, Bank N30.");
+});
+
+it("by a device's clock that nobody has checked nothing is taken off", () => {
+  vi.stubGlobal("window", {});
+  try {
+    expect(shown([one("B", { ends: "2026-12-30T09:59:00Z" })], [])).toContain("Gale B");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

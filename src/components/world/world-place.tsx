@@ -45,7 +45,7 @@ function placeSays(data: WorldPlaceNow, t: Translator): { home: boolean; say: st
         : mine.some((s) => s.tells.is === "partial" && s.tells.unread)
           ? t("We may be missing a warning here: not all could be read.")
           : mine.length === 1 && own.tells.is === "partial" && own.tells.sea
-            ? t("No warning for land from {issuer} here right now. There are some for the sea.", { issuer: own.issuer })
+            ? t(data.offLand ? "There are warnings for the sea from {issuer}. None for land here right now." : "No warning for land from {issuer} here right now. There are some for the sea.", { issuer: own.issuer })
             : mine.some((s) => s.tells.is === "partial")
               ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
               : mine.length && mine.every((s) => s.tells.is === "whole")
@@ -113,7 +113,7 @@ function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { cla
               <p>
                 {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && (
                   // Each of them, with its level and times, is told there.
-                  <Link href="/world-warnings" className="underline underline-offset-2 hover:text-ink">
+                  <Link href={`/world-warnings#${s.id}`} className="underline underline-offset-2 hover:text-ink">
                     {t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })}
                   </Link>
                 )} {s.leavesOut && !(home && s === own) && t(s.leavesOut)}

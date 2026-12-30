@@ -7,7 +7,7 @@ import { gravity } from "../../world/order";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
-import { countriesOf } from "./country-at";
+import { countriesOf, countryAt } from "./country-at";
 import { kept, knownOf, looking, shown as compared, soon, want } from "./keep";
 
 /** Nothing where nobody asks for them: a computer at home, or a copy of the app without a server that stays up. */
@@ -159,6 +159,7 @@ function answerFor(p: LatLon, home: string[], near: string[], asked: readonly Wo
   return {
     home: is,
     country: is === "ours" && mine.length === 1 ? mine[0]! : null,
+    ...(said.some((x) => x.tells.is === "partial" && x.tells.sea) && countryAt(p) === null && { offLand: true as const }),
     sources: said,
     without,
     warnings,

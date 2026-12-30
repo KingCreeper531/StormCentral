@@ -128,6 +128,9 @@ it("where only warnings for the sea have no place on the map, the land is told t
   const partial = { is: "partial", asOf: NOW, unread: false, undrawn: true };
   say([], { ...partial, sea: true });
   expect(quiet()).toContain("No warning for land from DWD here right now. There are some for the sea.");
+  // At sea the sea comes first.
+  web.data = { ...(web.data as object), offLand: true };
+  expect(quiet()).toContain("There are warnings for the sea from DWD. None for land here right now.");
   say([], partial);
   expect(quiet()).toContain("Some warnings of DWD can't be placed. There may be one here.");
   // Of what couldn't be read nobody knows whether it's for the sea.

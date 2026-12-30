@@ -103,9 +103,13 @@ it("Ireland's warnings for the sea, whose outlines we don't have, are told as th
     const warnings = files.flatMap((f, i) => readCap(f.replace("<identifier>", `<identifier>${i}`), sourceOf("ie")!, (codes) => ({ geometry: null, exact: [], bad: 0, missing: codes.length > 0 })).warnings.map((w) => w.warning));
     put("ie", { source: "ie", read: { readAt: now, madeAt: null, unread: 0, undrawn: warnings.length, newestAt: now }, warnings, box: null, pack: new Uint8Array(), exact: {}, boxes: {}, words: {} });
     const got = await placeNow({ lat: 51.898, lon: -8.473 });
+    expect(got.offLand).toBeUndefined();
     return [got.home, got.empty, got.sources[0]!.tells];
   };
+  const south = async () => (await placeNow({ lat: 51.4, lon: -8.47 })).offLand;
   expect(await of(xml)).toEqual(["ours", false, expect.objectContaining({ is: "partial", undrawn: true, sea: true })]);
+  // Forty kilometers off the coast.
+  expect(await south()).toBe(true);
   // With one beside it whose number nobody knows, for land perhaps, or without any: as everywhere.
   for (const other of [xml.replaceAll("EI8", "EI9"), xml.replace("EI822", "EI04"), xml.replace(/<geocode>.*<\/geocode>/s, "")]) {
     const [, , tells] = await of(xml, other);

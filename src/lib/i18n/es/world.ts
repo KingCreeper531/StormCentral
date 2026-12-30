@@ -62,6 +62,8 @@ export const WORLD: Record<string, string> = {
   "The list of {issuer} is empty right now. That doesn't mean there are no warnings.": "{issuer}: su lista está vacía ahora. Eso no significa que no haya avisos.",
   "Some of them can't be placed on the map.": "Algunos no se pueden situar en el mapa.",
   "Those for the sea are told in words, not on the map.": "Los del mar se dicen con palabras, no en el mapa.",
+  "There are warnings for the sea from {issuer}. None for land here right now.": "Hay avisos para el mar. Para tierra, ninguno aquí ahora mismo. ({issuer})",
+  "And {n} more without a place on the map.": "Y {n} más que no están en el mapa.",
   "those for the sea only in words": "los del mar, solo con palabras",
   "No warning for land from {issuer} here right now. There are some for the sea.": "Ahora mismo no hay avisos para tierra aquí. Hay algunos para el mar. ({issuer})",
   "Warnings of {issuer}, by its list from {ago}.": "{issuer}: avisos según su lista de {ago}.",
