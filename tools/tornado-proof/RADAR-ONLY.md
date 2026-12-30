@@ -90,6 +90,13 @@ Each point holds for all years, those that teach included, and for both lists.
    - *Known before `first` is read:* on `teach`, left-out folds, networks A and W alone have +77 right marks, all 30 numbers +82, the package without the two networks +42. So the two networks carry it.
 6. **Reading:** *allowed by the keeper, 2026-12-29 05:47 UTC, the 1.5 TB by the parent session.* Any machine makes the rows for `first` with the frozen code. No outcome is near. Days with no lists or volumes at all are named before the count and fall out for both.
 7. **The count,** by me, once; path 1 counts again.
+   - *Written 2026-12-30 03:16 UTC, before the count and before any tornado record of 2015 to 2020 was loaded for it:*
+   - The program is `radar_only_count.py` here. On `teach` it gives what is known: 451 and 533 right marks of 1,790.
+   - **706 days, not 707.** 2015-05-17 falls out for both lists by point 6: NOAA's archive has no radar volume of it, although 329 rows asked for one. (From about 18:30 UTC on May 16 to 15:40 UTC on May 18, 2015 nearly all of the raw radar is missing.) May 16 stays in, with 94 volumes; there both lists mostly say the same. 50 more days have no volume because no storm asked for one, 28 have no line at all. They stay in as days without marks or nearly so.
+   - **Lists after 10 minutes instead of 7.5:** every row of both lists counts 150 seconds later, and its place moves on with its own motion. The levels are set anew.
+   - Tornadoes that began on a day that isn't counted are dropped as soon as they are read, also at the edge of a counted day. That is so for both lists.
+   - Told by path 1 before the count: of 145,981 volumes read 2.2 of 100 gave no rotation (3.0 up to 2018, 0.3 after). Of the rows above the reading border 97.5 of 100 have at least one of the numbers; in 2015 89.
+   - The four lists (without 33c787caf84f84d8, with b589931e968877bb, no-networks 1ec561dd80081917, networks-only eb3fa599c281cf3f; radar-only-data 5c171f6b9) were pushed before. The keeper reads three of the days again from the raw files, drawn by lot, before the count.
 
 ## The one number
 **Right marks at 2.7 a day, "with" minus "without",** days not weighted, by `gain.py` and the common judge, 10,000 draws of blocks of 5 days.
