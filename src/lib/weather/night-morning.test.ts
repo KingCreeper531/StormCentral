@@ -61,6 +61,12 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head()).toMatch(/^Dry for the rest of the day, freezing rain from 1 AM CST Wednesday\./);
     expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head("es")).toMatch(/, lluvia helada desde la 1 .*del miércoles\./);
   });
+  it("by day the likely rain before a danger that's added, but no rain alone or after it", () => {
+    const rain = { code: 63, from: 29, to: 32 };
+    expect(page(14, [rain, { code: 95, from: 32, to: 34, p: 80 }], { temp: 18 }).head()).toMatch(/^Dry [^,]*for the rest of the day, rain from 5 AM CST Wednesday, thunderstorms from 8 AM CST\./);
+    expect(page(14, [rain], { temp: 6 }).head()).not.toMatch(/rain/);
+    expect(page(14, [{ code: 95, from: 27, to: 29 }, rain], { temp: 18 }).head()).not.toMatch(/ rain/);
+  });
   it("in the order of their hours, the day once", () => {
     expect(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]).head()).toMatch(/, thunderstorms from 1 AM CST Wednesday, freezing rain from 6 AM CST\./);
     // Midnight is today's end: the day stands with the next.
@@ -69,7 +75,7 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
   it("a danger behind a chance of rain or snow, which doesn't say it", () => {
     const rain = [...each(63, 27, [25, 40, 60, 65]), { code: ICE, from: 31, to: 35, p: 85 }];
     for (const at of [18.1, 20, 23.5, 25]) expect(page(at, rain).head(), `${at}`).toMatch(/freezing rain from 7 AM CST/i);
-    expect(page(17.9, rain).head()).toMatch(/freezing rain from 7 AM CST Wednesday/i);
+    expect(page(17.9, rain).head()).toMatch(/rain from 5 AM CST Wednesday, freezing rain from 7 AM CST/i);
     expect(page(14, [...each(73, 22, [35, 60]), { code: ICE, from: 24, to: 28 }]).head()).toMatch(/freezing rain from midnight CST/i);
   });
   it("no danger twice: not one it has in any form, in one spell however small the chance between", () => {
@@ -82,7 +88,7 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
       [20, [{ code: 75, from: 17, to: 33 }], "mix"],
     ] as [number, Falls[], "mix"][]) for (const what of ["freezing rain", "heavy snow"]) expect(page(at, falls, { place }).head()!.toLowerCase().split(what).length - 1, `${what} ${at} ${JSON.stringify(falls)}: ${page(at, falls, { place }).head()}`).toBeLessThanOrEqual(1);
     // After a real pause it comes again.
-    expect(page(20, [{ code: ICE, from: 19, to: 21 }, { code: ICE, from: 31, to: 34 }]).head()).toMatch(/^Freezing rain now.*, freezing rain again from 7 AM CST\./);
+    expect(page(20, [{ code: ICE, from: 19, to: 21 }, { code: ICE, from: 31, to: 34 }]).head()).toMatch(/^Freezing rain now, over by 9 PM CST, again from 7 AM CST\./);
   });
   it("behind an airport's report as a sentence of its own, the first likely hour and the gravest alone", () => {
     expect(reported(page(15.5, [{ code: 95, from: 25, to: 28 }], { temp: 18 }), "Rain").head()).toMatch(/16 mi away, 25 min ago\. (.*, t|T)hunderstorms from 1 AM CST Wednesday\./);
@@ -114,8 +120,8 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
   it("a danger the word for now has comes again in the morning; nothing comes again that wasn't told", () => {
     const p = page(20, [{ code: 63, from: 19, to: 22 }, { code: 95, from: 31, to: 34, p: 85 }], { temp: 18 });
     p.f.current = { ...p.f.current, code: 95, falls: true };
-    expect(p.head()).toMatch(/^Thunderstorms now.*, thunderstorms again from 7 AM CST\./);
-    expect(p.head("es")).toMatch(/tormentas eléctricas de nuevo desde las 7/);
+    expect(p.head()).toMatch(/^Thunderstorms now(, over by \d+ PM CST)?, again from 7 AM CST\./);
+    expect(p.head("es")).toMatch(/^Tormentas eléctricas ahora.*, de nuevo desde las 7/);
     expect(page(17, [{ code: ICE, from: 29, to: 32 }]).head()).toMatch(/^Dry [^,]*, freezing rain from 5 AM/);
   });
   it("tells the risk of thunder in the early morning when it names it", () => {
