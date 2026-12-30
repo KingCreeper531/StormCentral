@@ -1142,6 +1142,10 @@ html[data-over] .fixed.inset-0:has(> [aria-modal="true"]),
 html[data-over] dialog[open]:not([data-practice], [data-real-warning]) {
   top: var(--over-h, 0px);
 }
+/* A swipe down on it takes Radar's page back up (shell/bar-swipe), and mustn't load everything anew. */
+html[data-over]:has([data-bar-moves]) {
+  overscroll-behavior-y: none;
+}
 @media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
   html[data-over] .fixed.inset-0 > [aria-modal="true"] {
     max-height: 100%;

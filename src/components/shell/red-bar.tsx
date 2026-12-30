@@ -16,7 +16,8 @@ import { makeRoom, rememberRoom } from "@/lib/red-room";
 import { Announcer } from "../opening/opening-host";
 import { useWarningsAge } from "../opening/warnings-age";
 import { usePagePlace } from "./page-place";
-import { BarButton, barOf, barSurface, WarningInView } from "./warning-in-view";
+import { useAbroadBar } from "./abroad-bar";
+import { BarButton, barOf, barSurface, mayBeAbroad, stripeOf, WarningInView } from "./warning-in-view";
 import { usePlaceName } from "./place-header";
 import { useModeNav } from "./use-mode-nav";
 
@@ -53,7 +54,8 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const model = useOpening({ estimate: false });
   useWarned(told ? null : model);
   const [box, height] = useHeight<HTMLDivElement>();
-  const near = barOf(model);
+  const abroad = useAbroadBar();
+  const near = barOf(model) ?? (mayBeAbroad(model) ? abroad : null);
   // The page's top names another place: then the bar says whose warning it is.
   const name = usePlaceName();
   const whose = usePagePlace((s) => s.name != null) && `${name}: `;
@@ -75,7 +77,8 @@ export function RedBar({ told = false }: { told?: boolean }) {
   // Not measured yet, or not known: whatever room there is stays.
   const waits = shown ? !height : model.opening.kind === "checking";
   const known = warnedHere(px, model.unanswered || !!age);
-  const until = bar && Date.parse(bar.alert.ends ?? bar.alert.expires);
+  // (NaN where one from abroad gives no end: then the next page keeps no room for it.)
+  const until = bar && Date.parse(("ends" in bar ? bar.ends : (bar.alert.ends ?? bar.alert.expires)) ?? "");
   const { lat, lon } = model.place;
   useLayoutEffect(() => {
     if (waits) return;
@@ -108,6 +111,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
           data-red-bar={bar.id}
           // With very large text it would keep a third of a phone for itself: then it goes along with the page, and the slim one takes over.
           className={cn(BAR, barSurface(bar.level))}
+          style={stripeOf(bar)}
           {...WARNING_LINE}
         >
           <BarButton bar={bar} onPress={() => select("severe")} leads={t("Open radar")} className={SIDES} />

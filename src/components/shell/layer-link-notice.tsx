@@ -9,6 +9,7 @@ import { LINK_WORDS, notOffered } from "@/lib/pro/layers/words";
 import { useAppStore } from "@/store/app-store";
 import { useProCaps } from "../pro/use-pro-caps";
 import { Button, IconButton } from "../ui/button";
+import { Offer } from "./offer";
 
 /**
  * A link to somebody's radar layer (lib/pro/layers/share.ts) that can't just
@@ -36,7 +37,7 @@ export default function LayerLinkNotice() {
     app.setMode("professional");
   };
   return (
-    <div role="status" className="surface fixed right-4 left-[calc(var(--rail-w)_+_16px)] bottom-[calc(var(--tabbar-h)_+_12px)] z-50 space-y-2.5 p-3 md:right-6 md:bottom-6 md:left-auto md:w-[380px]">
+    <Offer now className="flex-col items-stretch gap-2.5 p-3">
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 pt-1 text-[0.8125rem] leading-snug break-words text-ink">{text}</p>
         <IconButton size="sm" label={t("Close")} onClick={close}>
@@ -53,6 +54,6 @@ export default function LayerLinkNotice() {
           </Button>
         </div>
       )}
-    </div>
+    </Offer>
   );
 }
