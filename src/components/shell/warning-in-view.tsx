@@ -4,7 +4,7 @@ import { ChevronRight, Siren } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useHeight } from "@/hooks/use-height";
-import { usePart } from "@/hooks/use-part";
+import { useKeptPart } from "@/hooks/use-kept-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { isOver as hasRun } from "@/lib/alerting/told";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -17,6 +17,7 @@ import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
 import { openWarnings } from "@/lib/open-warnings";
 import { cn } from "@/lib/utils";
 import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet-store";
+import { loadAbroad, useAbroadLeads } from "./abroad-ahead";
 import { useAbroadBar } from "./abroad-bar";
 import { swipeOn } from "./bar-swipe";
 import { useBriefBar } from "./brief-bar";
@@ -95,9 +96,6 @@ export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name:
 const ENOUGH = 48;
 const DIALOG = "dialog[open],[aria-modal=true]:not([data-leaving] *)";
 const OWN = "[data-warning-bar]";
-/** What lies over the block without being in its way: this bar, and in large letters the foot of the place's name, which hangs out of the top bar. */
-const NO_COVER = `${OWN}, [data-place-name]`;
-const loadAbroad = () => import("../world/abroad-lead").then((m) => m.AbroadLead);
 /** Whether one from abroad can lead here: never beside one of the NWS's or Canada's. */
 export const mayBeAbroad = (m: OpeningModel) => !barOf(m) && !m.opening.warning && !m.opening.example && (m.opening.world || m.opening.kind === "unknown");
 
@@ -124,7 +122,7 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
     const x = Math.min(w - 1, Math.max(0, r.left + Math.min(r.width / 2, 40)));
     let seen = 0;
     for (let y = Math.max(0, r.top) + 1; y < Math.min(h, edge, r.bottom); y += 4) {
-      const at = document.elementsFromPoint(x, y).find((e) => !e.closest(NO_COVER));
+      const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
       if (at && block.contains(at)) seen += 4;
     }
     // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
@@ -214,7 +212,7 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   const { select } = useModeNav();
   const own = barOf(model);
   const wants = mayBeAbroad(model);
-  const { Part: Abroad } = usePart(loadAbroad, wants);
+  const { Part: Abroad } = useKeptPart(loadAbroad, useAbroadLeads(model) && wants, true);
   const abroad = useAbroadBar();
   const bar = own ?? (wants ? abroad : null);
   const sheet = useWarningSheet((s) => s.view?.alert.id);
