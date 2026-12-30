@@ -6,7 +6,6 @@ import { Fragment } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
-
 import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -20,6 +19,7 @@ import { nameInFull } from "@/lib/i18n/alert-name";
 import { warningArrival } from "@/lib/opening";
 import { MIN_PATH_KT } from "@/lib/storm-path-rules";
 import { useT } from "@/lib/i18n/use-t";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import { foremost } from "@/lib/world/order";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
@@ -109,7 +109,12 @@ function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { cla
           {data.sources.map((s) => (
             <div key={s.id}>
               <p>
-                {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })} {s.leavesOut && !(home && s === own) && t(s.leavesOut)}
+                {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && (
+                  // Each of them, with its level and times, is told there.
+                  <Link href="/world-warnings" className="underline underline-offset-2 hover:text-ink">
+                    {t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })}
+                  </Link>
+                )} {s.leavesOut && !(home && s === own) && t(s.leavesOut)}
               </p>
               <SourceCredit source={s} />
             </div>

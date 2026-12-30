@@ -9,7 +9,7 @@ import { shapeOf, type Exact, type shapeFrom } from "./shape";
 import type { PolygonalGeometry } from "../geo";
 import type { WorldSource } from "./sources";
 import type { Certainty, IssuerWords, ResponseType, Severity, Urgency, WorldWarning } from "./types";
-import { kids, readXml, textOf, type Node } from "./xml";
+import { kids, readXml, textOf, unescape, type Node } from "./xml";
 
 /** The largest real one so far (Malawi's) had 3.7 MB. */
 export const CAP_MOST = 5_000_000;
@@ -47,9 +47,15 @@ export function timeOf(text: string): number | null {
   return Number.isFinite(t) ? t : null;
 }
 const iso = (t: number) => new Date(t).toISOString();
+/** Ireland's texts are HTML, written as text: what its editor puts in them. */
+const MARKS: Record<string, string> = {
+  nbsp: " ", ndash: "–", mdash: "—", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", hellip: "…", deg: "°", middot: "·", bull: "•", frac12: "½",
+  aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú", Aacute: "Á", Eacute: "É", Iacute: "Í", Oacute: "Ó", Uacute: "Ú",
+};
+const fromHtml = (s: string) => (/<(?:p|br|li|div)\b[^<>]{0,200}>/i.test(s) ? unescape(s.replace(/<br\b[^<>]{0,200}>|<\/(?:p|li|div)>/gi, "\n").replace(/<\/?[a-z][^<>]{0,200}>/gi, " ").replace(/&(\w{1,8});/g, (as, name: string) => MARKS[name] ?? as)) : s);
 /** Plain text: a tag that came as text goes, and what's left is never read as HTML by the page. */
 const plain = (s: string, most: number) =>
-  s
+  fromHtml(s)
     .replace(/<\/?[a-z][^<>]{0,200}>/gi, " ")
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
     .replace(/[ \t]+/g, " ")
@@ -154,11 +160,16 @@ function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, pl
   const own = shapeOf(all("polygon"), all("circle"), holes, source.within);
   // Areas without a shape of their own, as Germany's coasts: all of a message that draws nothing, and beside drawn ones those that never lie in them.
   const { regionCode } = source;
-  const numbers = !regions || !regionCode ? [] : areas.flatMap((a) => (drawn.includes(a) ? [] : [named(a, "geocode").find(([name]) => name === regionCode.name)?.[1] ?? ""])).filter((n) => !drawn.length || regionCode.apart.test(n));
-  const byCode = numbers.length ? regions!(numbers) : null;
+  // One area may have many (Ireland's "All coasts of Ireland"); one without any stands as a number nobody knows.
+  const byNumber = !regions || !regionCode ? [] : areas.flatMap((a) => {
+    if (drawn.includes(a)) return [];
+    const numbers = named(a, "geocode").flatMap(([name, value]) => (name === regionCode.name ? [value.trim()] : []));
+    return !drawn.length || (numbers.length && numbers.every((n) => regionCode.apart.test(n))) ? [numbers.length ? numbers : [""]] : [];
+  });
+  const byCode = byNumber.length ? regions!(byNumber.flat()) : null;
   const [geometry, exact, bad] = byCode ? [together(own.geometry, byCode.geometry), [...own.exact, ...byCode.exact], own.bad + byCode.bad] : [own.geometry, own.exact, own.bad];
   // Places it only names lie in the shape where the source is known to do so; anywhere else it holds in more than is drawn.
-  const lacking = bad > 0 || !!byCode?.missing || (!source.namesWithin && drawn.length + numbers.length < areas.length);
+  const lacking = bad > 0 || !!byCode?.missing || (!source.namesWithin && drawn.length + byNumber.length < areas.length);
   // CAP's heights are in feet, but Norway writes 1000 for its mountains: only where it's known to be so. Of several the lowest.
   const heights = areas.map((a) => Number(textOf(a, "altitude")) || 0);
   const above = source.heights && heights.length ? Math.round((Math.min(...heights) * 0.3048) / 10) * 10 : 0;

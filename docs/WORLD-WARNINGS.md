@@ -1,6 +1,6 @@
 # Official warnings of every country
 
-Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand and Japan. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon, Hong Kong and Malaysia.
+Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand, Japan and Ireland. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon, Hong Kong and Malaysia.
 
 ## Apart from the US and Canada
 
@@ -33,9 +33,19 @@ Not CAP but its own XML (`lib/world/jma.ts`, `server/world/japan.ts`). Its lists
 - At the start, and after more than some ten hours without a look, the list of the last week is read (3.8 MB, only looked through for addresses), and some 200 files. After that the short list every three minutes, and what's new in it. A warning whose last file is older than a week would be missed right after a start: on Dec 28, 2026 there was none.
 - A file that can't be had or read leaves what was known, and the country counts as "partial" until it's there. A drill (訓練) or a test (試験) is passed over. One taken back (取消) leaves the last with "It may have been withdrawn" until the next file. No real one of these three was seen yet: their tests are real files with that one word changed.
 - Names in English and Spanish are the agency's own, from its dictionary, and so are the towns' in English. Its sentence is there in Japanese only: it stands as that, marked, in the open warning and under one that leads. No times of an end: it gives none.
-- Shapes: the agency's outlines of the towns, thinned to 150 m, and those of one warning put together without the borders between them (`scripts/japan-areas.mjs`, `server/world/japan-areas.ts`). When it splits a town, the script has to run again; until then that part is told as one we can't draw.
+- Shapes: the agency's outlines of the towns, thinned to 150 m, and those of one warning put together without the borders between them (`scripts/japan-areas.mjs`, `server/world/outlines.ts`). When it splits a town, the script has to run again; until then that part is told as one we can't draw.
 - Colors as on its own page for other languages. Its gravest is nearly black: on dark ground (the dark map, the pictures from space, a dark land color) such a color gets a light edge and wash. The levels that lead a page have the strongest wash. Everything from abroad lies under the US's and Canada's warnings; where both are, a tap opens the US's, whose panel says that there's another. Its danger warnings and emergency warnings lead a place's page.
 - Not here: warnings of rivers (指定河川洪水予報), tsunamis and volcanoes, which are other files.
+
+## Ireland
+
+Met Éireann's own list, not MeteoAlarm's. Its files are on another host (cap.met.ie, `files` in the entry), and name their areas by MeteoAlarm's numbers only, without a shape.
+
+- **Counties** (EI01 to EI31, 26 of them; which is which is from the map on its own page): outlines of Ordnance Survey Ireland, CC BY 4.0, put together from its local electoral areas (`scripts/irish-areas.mjs`, 56 KB, on the server only). Of 12,188 places that GeoNames gives a county, 12,028 lie in ours, 120 of the others within 500 m of it.
+- **The sea** (EI805 to EI825: 18 stretches of coast from headland to headland, and three parts of the Irish Sea): no outlines yet. The service gives them away on data.gov.ie ("Met Éireann Sea Area warning polygons"), which wasn't reachable. Till then such a warning is told on the page of countries (`/world-warnings`) with its name, level, times, stretch and text, as every country's is that has no outline at all (the first 30). A place's page and the map say that some can't be placed, and the place's page names the stretches and leads there. In winter that's most days.
+- A number we don't know is told the same way, and the other areas of that warning are still drawn.
+- In the 12 files of Dec 26 to 30, 2026 only sea numbers occurred, all 21 of them. No warning for land was out: that a county's number means the county its map says hasn't been seen in a real file.
+- Its texts are HTML, written as text: tags and marks like `&nbsp;` go (`fromHtml` in `lib/world/cap.ts`).
 
 ## Hong Kong and Malaysia
 
@@ -104,6 +114,8 @@ None. The settings say so for each saved place abroad. A country gets them after
 **Japan, Dec 28, 2026, 22:01 UTC**, not with the agency's page (www.jma.go.jp wasn't reachable), but with its other, older bulletins (VPWW54), which it still sends beside the new ones and which we don't use: 1,026 of 1,026 pairs of town and advisory, and no other. And by place: of the 1,805 towns' middles, each asked for all 11 kinds, 1,026 lay in our shapes and 18,829 outside, all as those bulletins say. Everything out that evening was an advisory. The higher levels were only read from files of the days before (heavy snow, snowstorm, high waves, and a storm surge at Nemuro through levels 2, 3, 4 and its end); none of the fifth.
 
 **Japan, Dec 30, 2026, 10:01 UTC**, with the file the agency's own warning page draws (`www.jma.go.jp/bosai/warning/data/r8/map.json`): 731 of 731 pairs of town and advisory, of 8 kinds, and no other. Only spellings differ: we add the prefecture where a name occurs twice, and 11 pairs have another spelling than the page (Nanbu for Nambu, Aki Ward without Hiroshima City before it, Teuri and Yagishiri in Japanese). Everything out was an advisory again. The page's older file (`data/warning/map.json`) stands still since May 28, 2026.
+
+**Ireland, Dec 30, 2026, 10:11 UTC**, with the service's own list for its page (`www.met.ie/Open_Data/json/warning_ALL.json`): 7 of 7, by id, level, beginning and end, and no other. All for the sea, and all yellow.
 
 After a change to `src/lib/world` or `gather.ts` the reader has to be built anew: `node scripts/build-world-worker.mjs` (`npm ci` does it, `next build` doesn't).
 

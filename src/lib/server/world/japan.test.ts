@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 import { placeIn } from "../../world/shape";
 import { sourceOf } from "../../world/sources";
 import { gather, newMemory, type Ask } from "./gather";
-import { together } from "./japan-areas";
+import { together } from "./outlines";
 
 const jp = sourceOf("jp")!;
 const feed = jp.feed as Extract<typeof jp.feed, { kind: "jma" }>;
@@ -123,13 +123,13 @@ describe("Japan's list", () => {
 describe("its areas", () => {
   it("make one shape without the borders between them, and tell when one is missing", () => {
     // Fukui and Sakai, side by side.
-    const [a, b] = [together(["1820100"]), together(["1821000"])];
-    const both = together(["1820100", "1821000", "1821000"]);
+    const [a, b] = [together("japan", ["1820100"]), together("japan", ["1821000"])];
+    const both = together("japan", ["1820100", "1821000", "1821000"]);
     const corners = (x: typeof a) => x.exact.flat().reduce((n, r) => n + r.length, 0);
     expect(both.exact.length).toBeLessThan(a.exact.length + b.exact.length);
     expect(corners(both)).toBeLessThan(corners(a) + corners(b));
     expect(both.lacking).toBe(false);
-    expect(together(["1820100", "9999999"]).lacking).toBe(true);
-    expect(together(["9999999"])).toMatchObject({ geometry: null, lacking: true });
+    expect(together("japan", ["1820100", "9999999"]).lacking).toBe(true);
+    expect(together("japan", ["9999999"])).toMatchObject({ geometry: null, lacking: true });
   });
 });

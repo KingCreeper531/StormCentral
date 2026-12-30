@@ -1,4 +1,7 @@
-/** The outlines and English names of the areas Japan's warnings are given for (scripts/japan-areas.mjs). In the helper process only. */
+/**
+ * Outlines and names of the areas that warnings are given for by number, neighbors sharing their borders: Japan's
+ * (scripts/japan-areas.mjs) and Ireland's (scripts/irish-areas.mjs). In the helper process only.
+ */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -13,28 +16,29 @@ interface File {
   /** Rings as numbers of arcs, in order; `~n` is the nth one backwards. Outlines go one way around and holes the other. */
   areas: Record<string, { name: string | null; rings: number[][] }>;
 }
-let file: File | undefined;
-let lines: Point[][] = [];
-function load(): File {
-  if (file) return file;
-  file = JSON.parse(gunzipSync(readFileSync(path.join(process.cwd(), "src/lib/server/data/japan-areas.json.gz"))).toString()) as File;
-  const { scale, translate } = file;
-  lines = file.arcs.map((steps) => {
+/** Read when first asked for. */
+const kept = new Map<string, { areas: File["areas"]; lines: Point[][] }>();
+function load(country: "irish" | "japan") {
+  const had = kept.get(country);
+  if (had) return had;
+  const { scale, translate, arcs, areas } = JSON.parse(gunzipSync(readFileSync(path.join(process.cwd(), `src/lib/server/data/${country}-areas.json.gz`))).toString()) as File;
+  const lines = arcs.map((steps) => {
     let [x, y] = [0, 0];
     return Array.from({ length: steps.length / 2 }, (_, i): Point => [(x += steps[2 * i]!) * scale[0] + translate[0], (y += steps[2 * i + 1]!) * scale[1] + translate[1]]);
   });
-  file.arcs = [];
-  return file;
+  const all = { areas, lines };
+  kept.set(country, all);
+  return all;
 }
 
-export const nameOf = (code: string): string | null => load().areas[code]?.name ?? null;
+export const nameOf = (country: "irish" | "japan", code: string): string | null => load(country).areas[code]?.name ?? null;
 
 /** On the whole country's map a coast to 300 m is enough, and a third of the size; who is inside goes by the areas as they are here (to 150 m). */
 const TOLERANCE = 0.003;
 
 /** Several areas as one, without the borders between them. `lacking`: some of them we have no outline of. */
-export function together(codes: readonly string[]): { geometry: PolygonalGeometry | null; exact: Exact; lacking: boolean } {
-  const { areas } = load();
+export function together(country: "irish" | "japan", codes: readonly string[]): { geometry: PolygonalGeometry | null; exact: Exact; lacking: boolean } {
+  const { areas, lines } = load(country);
   const known = [...new Set(codes)].filter((c) => areas[c]);
   // A line that two of them share is in one forwards and in the other backwards: it goes.
   const used = new Set<number>();

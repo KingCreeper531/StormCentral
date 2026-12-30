@@ -26,6 +26,8 @@ export interface WorldSource {
   feed: { kind: "zip"; url: string } | { kind: "list"; urls: readonly string[] } | { kind: "jma"; url: string; week: string; files: string } | { /** ./plain */ kind: "plain"; read: "hk" | "my"; urls: readonly string[] };
   /** "in-effect": the list has only what holds now, so what isn't in it any more is over. "sent": it has what was sent lately, over or not. */
   lists: "in-effect" | "sent";
+  /** Where the files of its list are, when that's another host of the same service: from nowhere else is one loaded. */
+  files?: string;
   /** How often it's asked, and from when on what we have counts as old. */
   everyMs: number;
   lateMs: number;
@@ -40,7 +42,7 @@ export interface WorldSource {
   within: Bounds;
   /** Its polygons hold all the places it names beside them. */
   namesWithin?: true;
-  /** The number by which it names areas whose official outlines we have (server/world/german-areas). `apart`: those of them that never lie in a shape beside them. */
+  /** The number by which it names areas whose official outlines we have (server/world/gather, `REGIONS`). `apart`: those of them that never lie in a shape beside them. */
   regionCode?: { name: string; apart: RegExp };
   /** Its heights are in feet, as CAP wants it, and mean "only above". */
   heights?: true;
@@ -229,6 +231,14 @@ export const SOURCES: readonly WorldSource[] = [
   list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord }),
   // What it replaced is gone from its list ("active") at once: an Update there names what isn't in it any more, and puts no doubt on others.
   list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { lists: "in-effect", level: colorWord, clearsFalsely: true }),
+  list("IE", "https://www.met.ie/warningsxml/rss.xml", "Europe/Dublin", "Met Éireann", "https://www.met.ie/warnings", [-16, 49, -3, 57], "2026-12-30", {
+    credit: "Met Éireann; outlines: Ordnance Survey Ireland, through geoBoundaries (edited)",
+    // What ran out or was replaced is gone from it: its own page shows the same (docs/WORLD-WARNINGS.md).
+    lists: "in-effect",
+    quietDays: null,
+    files: "https://cap.met.ie",
+    regionCode: { name: "EMMA_ID", apart: /^EI\d+$/ },
+  }),
   {
     ...list("JP", "", "Asia/Tokyo", "Japan Meteorological Agency", "https://www.jma.go.jp/bosai/warning/", [122, 20, 154, 46], "2026-12-28"),
     // Outlines thinned and put together by us, which its terms want said.
@@ -284,7 +294,6 @@ export const SOURCES: readonly WorldSource[] = [
   meteoalarm("FR", "france", "Europe/Paris", "Météo-France", "https://vigilance.meteofrance.fr/", [-10, 41, 10.5, 52.5]),
   meteoalarm("GR", "greece", "Europe/Athens", "Hellenic National Meteorological Service", "https://www.emy.gr/", [18, 33, 31, 42.5]),
   meteoalarm("HU", "hungary", "Europe/Budapest", "HungaroMet", "https://www.met.hu/idojaras/veszelyjelzes/", [15.5, 45.2, 23.5, 49.2]),
-  meteoalarm("IE", "ireland", "Europe/Dublin", "Met Éireann", "https://www.met.ie/warnings", [-16, 49, -4, 57]),
   meteoalarm("IL", "israel", "Asia/Jerusalem", "Israel Meteorological Service", "https://ims.gov.il/en/IMSWarnings", [32, 28.5, 37, 34.5]),
   meteoalarm("IT", "italy", "Europe/Rome", "Servizio Meteorologico dell'Aeronautica Militare", "https://www.meteoam.it/", [5.5, 34, 21, 48]),
   meteoalarm("LV", "latvia", "Europe/Riga", "Latvian Environment, Geology and Meteorology Centre", "https://bridinajumi.meteo.lv/", [17.5, 55, 29, 59.5]),
