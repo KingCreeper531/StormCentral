@@ -348,6 +348,11 @@ it("a warning sent again under the identifier of a cancelled one is a new one, o
   files = { old, taken: null, again: null };
   expect(await look(reader(list, WRITE_MS), 13)).toEqual([[new Date(at + 10 * MIN).toISOString()], "partial"]);
   await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+  // Here an empty list could be believed: for three hours it isn't, where we had something, and nothing is called whole.
+  files = {};
+  const doubted = reader(list, WRITE_MS);
+  for (const [minutes, says] of [[20, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [199, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [201, [[], "whole"]], [206, [[], "whole"]]] as const) expect(await look(doubted, minutes), String(minutes)).toEqual(says);
+  await new Promise((r) => setTimeout(r, WRITE_MS * 20));
   files = { again };
   expect(await look(answer, 65)).toEqual([[new Date(at + 10 * MIN).toISOString()], "whole"]);
   await new Promise((r) => setTimeout(r, WRITE_MS * 20));
@@ -399,6 +404,11 @@ describe("an archive with a broken file in it", () => {
     expect(await look(3)).toEqual([2, 1, "partial"]);
     all = archive(one);
     expect(await look(6)).toEqual([1, 0, "whole"]);
+    // All of a sudden nothing at all.
+    all = archive();
+    expect(await look(9)).toEqual([1, 1, "partial"]);
+    all = archive(one);
+    expect(await look(12)).toEqual([1, 0, "whole"]);
   });
 });
 

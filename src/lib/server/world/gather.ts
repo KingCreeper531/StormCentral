@@ -245,9 +245,23 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     }
   };
 
+  /** Nothing in it at all, all of a sudden: what we had, in doubt, for a while (EMPTY_MS). The country is quiet, or where a list with nothing in it could be believed, incomplete: never "none". */
+  const emptied = (): Got | null => {
+    if (!before || (source.quietDays == null && source.lists !== "in-effect")) return null;
+    before.emptySince ??= now;
+    if (now - before.emptySince > EMPTY_MS || now - before.at > HAD_MS) return null;
+    const out = before.out.filter((o) => notOver(o, now)).map(inDoubt);
+    return out.length ? { read: { readAt: now, madeAt, unread: source.quietDays == null ? 1 : 0, undrawn: out.filter((o) => !o.warning.area || o.warning.area.lacking).length, newestAt: null }, out, empty: true } : null;
+  };
+
   if (source.feed.kind === "zip") {
     const { url } = source.feed;
-    for (const file of unzip(await get(url, ZIP_MOST), { files: 2_000, bytes: UNZIPPED_MOST })) {
+    const all = unzip(await get(url, ZIP_MOST), { files: 2_000, bytes: UNZIPPED_MOST });
+    if (!all.length) {
+      const had = emptied();
+      if (had) return had;
+    }
+    for (const file of all) {
       const m = file && take(file);
       if (m) have(m, IN_ARCHIVE);
       else gaps.push(IN_ARCHIVE);
@@ -277,10 +291,9 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
         else gaps.push(link);
       }
     }
-    if (!entries && source.quietDays != null && before) before.emptySince ??= now;
-    if (!entries && before?.emptySince != null && now - before.emptySince <= EMPTY_MS && now - before.at <= HAD_MS) {
-      const out = before.out.filter((o) => notOver(o, now)).map(inDoubt);
-      if (out.length) return { read: { readAt: now, madeAt, unread: 0, undrawn: out.filter((o) => !o.warning.area || o.warning.area.lacking).length, newestAt: null }, out, empty: true };
+    if (!entries) {
+      const had = emptied();
+      if (had) return had;
     }
     for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!files.has(url)) known.delete(url);
     const tried = (url: string) => memory.tries.get(url) ?? { at: 0, unusable: 0, none: false };
