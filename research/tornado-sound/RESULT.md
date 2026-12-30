@@ -18,8 +18,8 @@
 
 - On the days to choose on the same measure had 64.7. The best of eight flatters.
 - **The match didn't hold for one thing.** Storms with a tornado still had more storms around them (62.1, range 52.0 to 72.7). By the rule that alone would have forbidden a yes.
-- What little there is points to thunder and big storms, not to tornadoes: the louder half of the matched storms had more water and ice aloft on radar (VIL 50.5 against 36, echo 61 against 59 dBZ). Against storms with hail or wind reports nothing is left. Thunder itself wasn't measured.
-- 0.5 to 5 Hz, where most of the older claims lie, showed nothing (44 to 49). There wind covers everything.
+- What little there is would fit thunder and big storms as well as tornadoes: the louder half of the matched storms had more water and ice aloft on radar (VIL 50.5 against 36, echo 61 against 59 dBZ). Against storms with hail or wind reports the tornado storms weren't louder, though those are few. Thunder itself wasn't measured.
+- 0.5 to 5 Hz, where most of the older claims lie, showed nothing (44 to 49). Wind noise explains about half of it there.
 - No distance and no minute before touchdown stands out. Under 15 km there were too few.
 
 **By mistake** the lines for parts (hail reports, strength, distance, storm near) ran on the narrower limits in the count's own output (`result.txt`). They were run again on the limits of the count (`beside.txt`); the table shows those. The main figure is the same in both.
