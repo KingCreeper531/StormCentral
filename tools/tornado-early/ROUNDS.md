@@ -424,3 +424,7 @@ A safety check before the live proof, no try. On the 232 used days neither versi
 ## 2026-12-30: does the radar contradict the record we learn from? Closed
 
 A count only, no try, on the 244 days of `teach`. By one fixed rule 13 of 100 yes answers would change, 8 of 100 when hail and bad data are taken off; the stop was at 10. Nearly all of it is debris where nothing is recorded; starts and places of recorded tornadoes stand in 308 of 316. The first count was void (my places were 6 km off). The rule hardly sees a wrong minute at the right place, so this closes mending the key by radar and doesn't show that the key is right. All of it: `ANSWER-KEY.md`.
+
+## 2026-12-30: chances on 21 reserve days for version 3's package
+
+Asked for by path 1. Version 4's kept models, own folds, tables made anew without the truth, no outcome looked at: `version-3-days-21/` on tornado-tables (11,723 places of 0.01 or more). These 21 were read long ago and stood in versions 1 and 2 of the table; the 119 stay unread.
