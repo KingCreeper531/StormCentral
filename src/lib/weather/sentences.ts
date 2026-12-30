@@ -574,7 +574,7 @@ function sometime(f: Forecast, now: number, list: readonly Hour[], rain: FirstRa
 }
 
 /** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "70% chance of rain from about 4 PM. 72° by 3 PM." */
-export function quietHeading(f: Forecast, say: Say): string | null {
+export function quietHeading(f: Forecast, say: Say, /** Without the snow behind a danger: there's no room for it. */ bare = false): string | null {
   const { t, now } = say;
   const { reported } = f.current;
   /** "Light snow at Harrisburg airport, 6 mi away, 18 min ago.": what an airport or a station nearby has, where nothing falls by the forecast. */
@@ -614,7 +614,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     // Nor by the clock where an airport's snow goes on for some hours and the forecast has rain after them: it was snow then still in 6 or 7 of 10.
     // Rain now in an hour of snow says when the snow goes on: "Rain now, over by 8 PM" hid it.
     // The graver ones come first, and snow before or behind them is named as well.
-    if (!f.current.snowsOn && !grim && (kind === "rain" || (kind === "snow" && kindOf(f, here) === kind))) turns = turnOf(f, kind, later, dangers);
+    if (!f.current.snowsOn && !grim && (kind === "rain" || (kind === "snow" && kindOf(f, here) === kind)) && !(bare && dangers.length)) turns = turnOf(f, kind, later, dangers);
     if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, now, turns ? [...dangers, turns] : dangers, t, !dangers.length || (kind === "snow" && dangerOf(f, dangers[0]!) === "heavy") || grim || isDangerKind(kindOf(f, here)));
     // Nor is snow over by the end of the rain after it, unless its word has rain too: "Rain and snow".
     else first = over == null || (stop != null && stop !== over) || (kind === "snow" && word !== 68 && word !== 69 && kindOf(f, later.filter((h) => h.falls).slice(-1)) === "rain") ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
@@ -625,6 +625,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const rain = next ?? firstRain(f, now, list, end);
     const ahead = next ? early : list;
     const timed = rain && rain.at > now;
+    // It's the last of them.
+    if (bare && rain?.turn && rain.then.length > 1) rain.turn = void rain.then.pop();
     turns = rain?.turn;
     dangers = dangersIn(f, now, ahead, null);
     // One long rain has its own past the end of the day.
@@ -650,6 +652,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     }
   } else if (there) first = first && (dangers.length || turns || (wet && f.source !== "eccc") || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
   if (first == null) return null;
+  // Nor behind an airport's thunder or ice.
+  if (!bare && turns && dangers.length && (first.length > ROOM || (there && reported?.grave))) return quietHeading(f, say, true);
   // Behind it the dangers of the early morning, and after a night without more rain whatever begins then.
   // Beside a danger of today there's room for the gravest alone, and beside two for none.
   named ??= turns ? [...dangers, turns] : dangers;
