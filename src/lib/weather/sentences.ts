@@ -698,7 +698,9 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     // Nor is snow over by the end of the rain after it, unless its word has rain too: "Rain and snow".
     else first = over == null || (stop != null && stop !== over) || (kind === "snow" && word !== 68 && word !== 69 && kindOf(f, later.filter((h) => h.falls).slice(-1)) === "rain") ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if ((dry = allDry(f, now, list, end))) {
-    first = say.noDry ? "" : flat(f, now, list) ? drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
+    // An hour without a chance where others have one, or with neither that nor a code, isn't known to be dry.
+    const unknown = list.findIndex((h) => h.chance == null && (f.hourly.code[h.i] == null || list.some((x) => x.chance != null)));
+    first = say.noDry || unknown === 0 ? "" : unknown > 0 && flat(f, now, list) ? `${t("Dry until at least {time}", { time: atHour(f.timezone, list[unknown]!.from, t) })}.` : flat(f, now, list) ? drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
   } else {
     const rain = firstRain(f, now, list, end);
     const timed = rain && rain.at > now;

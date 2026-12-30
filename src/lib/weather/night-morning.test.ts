@@ -151,6 +151,14 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(p.head("es")).toMatch(/^Tormentas eléctricas ahora.*, de nuevo desde las 7/);
     expect(page(17, [{ code: ICE, from: 29, to: 32 }]).head()).toMatch(/^Dry [^,]*, freezing rain from 5 AM/);
   });
+  it("isn't dry where nobody knows: hours without a chance, or without a code either", () => {
+    const p = page(20, []);
+    const late = <T,>(list: T[]) => list.map((x, i) => (i > 24 ? null : x));
+    const none = p.f.hourly.precipProb.map(() => null);
+    for (const hourly of [{ precipProb: late(p.f.hourly.precipProb) }, { code: late(p.f.hourly.code), precipProb: none }]) expect(quietHeading({ ...p.f, hourly: { ...p.f.hourly, ...hourly } } as Forecast, p.say("en"))).toMatch(/^Dry until at least midnight CST\./);
+    // A source that has no chances at all goes by its amounts.
+    expect(quietHeading({ ...p.f, hourly: { ...p.f.hourly, precipProb: none } } as Forecast, p.say("en"))).toMatch(/^Dry and cloudy tonight\./);
+  });
   it("tells the risk of thunder in the early morning when it names it", () => {
     const p = page(22, [{ code: 95, from: 31, to: 34 }], { temp: 18 });
     expect(thunderIn(p.head(), p.f, p.say("en"))).toBe(p.now + 9 * H * 1000);
