@@ -2643,6 +2643,14 @@ section[tabindex="-1"]:focus-visible {
   margin: 0;
   accent-color: var(--accent);
 }
+/* A phone held sideways: the whole tornado and the slider are on the screen together. */
+@media (max-height: 500px) {
+  .turn,
+  .turn-slide {
+    max-width: max(280px, calc((100svh - 190px) * 16 / 9));
+    margin-inline: auto;
+  }
+}
 .turn-help {
   margin-top: 8px;
   color: var(--ink-2);

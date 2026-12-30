@@ -25,7 +25,7 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=272fe300" />
+    <link rel="stylesheet" href="styles.css?v=4bb5fe0a" />
     <script src="menu.js?v=5b4805b8" defer></script>
   </head>
 
@@ -1614,6 +1614,64 @@
                 hail, and networks on the ground may see more. We didn't test hail or wind, which the rule was also made for. And a forecaster looks at much
                 more than one sign.
               </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="tornado-sound" aria-labelledby="tornado-sound-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 121 tornadoes</span></p>
+            <h3 id="tornado-sound-t">Can a microphone hear a tornado coming? One alone was hardly better than a guess</h3>
+            <p>
+              Storms make sounds too low for people to hear, and some researchers hope to find tornadoes with them. So we took two storms that turned
+              about equally strongly on radar, equally far from a special microphone. One was about to make a tornado, the other wasn't. The one with
+              more of this low sound was the tornado storm 57 times in 100. Guessing gives 50.
+            </p>
+            <p>
+              With another set of storms it could have been anything from 47 to 66. So we can't even be sure there's a difference, and it's far too
+              little to warn anybody. We won't use it.
+            </p>
+            <p class="find-known">
+              The idea isn't ours: near Perkins, Oklahoma, in 2017, researchers
+              <a href="https://arxiv.org/abs/1809.00038">measured more low sound minutes before a small tornado</a>. We found no earlier count of how
+              often storms without a tornado sound the same.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Of two alike storms, how often was the one with more low sound the tornado storm? Of 100 pairs</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>By the microphone, in the last minutes before the tornado</span> <b>57</b><i style="--w: 57.1%"></i></li>
+              <li><span>By guessing</span> <b>50</b><i style="--w: 50%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: low sound</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The recordings are from research microphones that stood all over the eastern half of the country, from 2010 to 2012 and in 2015 and 2016,
+                up to 31 miles from the tornado. We compared the sound from 12 to 2 minutes before a tornado with the hour before it, and then with up to
+                four other rotating storms. They had to be alike in strength, distance, time of day, season, wind, and the number of storms around. The
+                rules were written down first, the measure was picked on other days, and it was counted once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The sound was between 5 and 15 vibrations a second. The 121 tornadoes were on 59 days, and 246 other storms were compared with them. The
+                95% range is 47 to 66. Without making the wind alike it was 61 of 100 (54 to 67). For tornadoes of EF2 and stronger it was 57, but those
+                were only 27, too few to say anything. Even deeper sound, below 5 vibrations a second, showed nothing.
+              </dd>
+              <dt>Why it's so hard</dt>
+              <dd>
+                Wind and thunder make low sound too, and big storms make more of it. The tornado storms still had a few more storms around them than the
+                others, so even the small difference may not come from the tornado.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Several microphones side by side can tell where a sound comes from. That may work better, and we couldn't test it. We also didn't look at
+                the sound during a tornado.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>They are <a href="https://github.com/KingCreeper531/StormCentral/blob/question-tornado-sound/research/tornado-sound/RESULT.md">in our folder on GitHub</a>. The recordings are from the EarthScope Consortium's archive.</dd>
             </dl>
           </details>
         </article>
