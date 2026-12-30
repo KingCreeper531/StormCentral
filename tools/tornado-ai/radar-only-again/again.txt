@@ -1,0 +1,25 @@
+Storm Events:
+StormEvents_details-ftp_v1.0_d2015_c20260323.csv.gz
+StormEvents_details-ftp_v1.0_d2016_c20261119.csv.gz
+StormEvents_details-ftp_v1.0_d2017_c20261119.csv.gz
+StormEvents_details-ftp_v1.0_d2018_c20261119.csv.gz
+StormEvents_details-ftp_v1.0_d2019_c20261119.csv.gz
+StormEvents_details-ftp_v1.0_d2020_c20261119.csv.gz
+706 days, 2140 tornadoes, 204 EF2 and stronger; three biggest days [54, 52, 46]
+without  level -1.3671: marks, right, to come, found, EF2 found [1906, 394, 196, 425, 102]
+with  level -1.2677: marks, right, to come, found, EF2 found [1906, 492, 282, 555, 123]
+no-networks  level -1.1655: marks, right, to come, found, EF2 found [1906, 466, 270, 517, 114]
+networks-only  level -1.2567: marks, right, to come, found, EF2 found [1906, 481, 276, 536, 119]
+without 150 s later level -1.3665: marks, right, to come, found, EF2 found [1906, 371, 188, 403, 98]
+with 150 s later level -1.2642: marks, right, to come, found, EF2 found [1906, 475, 266, 528, 119]
+with less without, right: +98, 99.7% +47 to +163, without the three biggest days +95
+with less without, to come: +86, 99.7% +36 to +151, without the three biggest days +77
+with less without late, right: +104, 99.7% +50 to +174, without the three biggest days +100
+with less without late, to come: +78, 99.7% +32 to +141, without the three biggest days +72
+no-networks less without, right: +72, 99.7% +28 to +120, without the three biggest days +68
+no-networks less without, to come: +74, 99.7% +31 to +125, without the three biggest days +66
+networks-only less without, right: +87, 99.7% +42 to +147, without the three biggest days +84
+networks-only less without, to come: +80, 99.7% +38 to +134, without the three biggest days +74
+with less networks-only, right: +11, 99.7% -18 to +42, without the three biggest days +11
+with less networks-only, to come: +6, 99.7% -19 to +30, without the three biggest days +3
+by year {'2015': 27, '2016': 13, '2017': 9, '2018': 9, '2019': 30, '2020': 10}
