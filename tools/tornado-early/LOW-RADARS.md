@@ -41,7 +41,7 @@ The keeper's yes came at 06:12 UTC on 2026-12-30, for one count, with the change
 ## Which radars are low on these days (read before the count, no outcome)
 4,308 radar days, 94 of them without an angle. Low: 122 of 1,435 in 2023, 206 of 1,588 in 2024, 208 of 1,191 in 2025. 24 radars in all. On all their days: BUF, CLX, DGX, DLH, GJX, GSP, HDC, ICX, LGX, MBX, MTX, MUX, PDT, RAX, RGX, SHV. On some: BMX, CLE, CRP, DOX, EVX, MOB, PAH, SGF.
 
-## Result (counted once, 2026-12-30, 06:20 UTC)
+## Result (counted once, 2026-12-30, 06:13 UTC)
 **Neither version is shown to be worse at the low radars.** What could have been missed: for version 1 a fall of up to 6 of 100 in right marks and 11 in found tornadoes, for version 2 none in right marks and up to 16 in found tornadoes. So nothing goes into the notes for the proof.
 
 | | low | same region | difference [99%] | as low in … of 100 dealings |
