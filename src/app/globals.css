@@ -813,6 +813,8 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   animation: fade-in 0.16s ease-out;
 }
 .swap[data-leaving] {
+  /* Out of the page's flow at once, so that the new one is measured where it stands, not under the old one. */
+  position: absolute;
   animation: fade-out 0.16s ease-out forwards;
 }
 @keyframes fade-in {
