@@ -92,3 +92,17 @@ It is counted once, on block 2 and the live season together (part 5). What block
 6. **What the 5 in try 5 means:** by the builder's own table 5 more pairs are worth hardly anything at the marks. So a pass there only opens the brake and is no sign of a gain. That isn't changed, as the brake asks the real question.
 7. **Freeze by March 31, 2027, or not at all:** agreed. "Better" is then counted on block 2 and the 150 days after the freeze. No entry for the season from February.
 8. A changed network, another aim or another number of looks after a no is a new idea. The three unused tries are for mistakes only, and each mistake is named.
+
+## The radar-only package in version 3 (2026-12-30 03:35 UTC)
+It won its count (`RADAR-ONLY.md`, "The result") and the builder has counted the same with a program of its own (tornado-ai-2, e47d2bb29: 394 to 492). **So `old` is free for learning from 2026-12-30 03:35 UTC on, all 1,132 days,** because `second` isn't needed. The gate, the held days, the blocks, `october` and the days of `second` that aren't in `old` stay shut.
+
+"In version 3 from the start" (part 2) was too quick: it won over a list that knows neither ProbSevere, MRMS nor TorNet. So it has to pass a brake against version 2 first. The builder's proposal is `version-3/PACKAGE.md` (e47d2bb29): **yes, with these seven points.** It binds once they stand in it, and nothing for it is read before.
+1. **The brake's number is the one version 3 is judged by** (part 4): tornadoes with a right mark before touchdown at 2.7 marks a day, at least 1 of 100 more in the middle and above zero without the three biggest days. Beside it: right marks in all don't fall (middle), and no fewer of EF2 and stronger. Right marks alone would let something through that block 2 isn't asked about.
+2. **Which row gets which numbers** is written down: version 2's rows aren't the radar-only list's rows, and those of its second path have no listed storm. So: the storm a row belongs to, how far away at most, how old the numbers may be, and that they were known at the row's time. What finds none keeps version 2's chance and place.
+3. **The borders:** from which chance of version 2 on the step speaks, as a number fixed by marks alone. Below it the chance stays.
+4. **Place 31 goes to every row that gets the numbers,** those of the second path too, or to none of them. Which one is written before anything is read.
+5. **Two rehearsals,** as for the radar-only list: with the other storm's place and with the place of version 2. At most 5 of 100 may pass in each.
+6. **The gate, if T is in:** its plain list has the package **and** the seven measures of the air, as in part 3.
+7. **The gate, if T isn't in, stays shut.** Its question about the package is answered: `first` was its gate, with 99.7% where 99% is asked. One thing was open there, the air. So on `first`, which is used up for judging anyway, both lists get the seven measures, learned on `teach`, and the package has to be ahead with the 99% range above zero. That can only stop it. The 714 days are kept for something new.
+
+*What has to stand beside every number of this brake:* most of the ideas were found or judged on 232 of the 308 days. A pass opens the way and shows nothing. Eight tries of ten are planned with it, two are for named mistakes only.
