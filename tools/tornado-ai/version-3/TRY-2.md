@@ -47,5 +47,14 @@ Pictures that hold a weak sign known to us, and pictures without any: the count 
 - The 90% ranges of "all" (-1.1 to +6.1) and of the line (-1.0 to +9.2) hold zero. A small real lead is possible too: these networks still get km to the radar, the beam's direction and the first chance, which a larger number of days teaches better.
 - Single draws of one point lie up to 10 apart. A difference of 2 between two points means little by itself.
 
+**With a sign in half of the yes rows, counted 04:31 and 04:42 UTC** (419 days, "all" only, one seed):
+- *A clear one* (a bright patch of 14 x 14 points in one layer of the newest look), 6 parts: the network wins **89.7 of 100 pairs** near the marks, the old chance 55.3. Among the yes rows it tells those with the sign from those without in 97 to 100 of 100 pairs. So rows, pictures, learning and count work together.
+- *A faint one* (8 x 8 points, one width of the noise), 10 parts: 57.8, no more than without any sign. It noticed the patch weakly (52 to 64 of 100). **So from some 400 examples this network misses a sign that weak,** and a no in try 2 doesn't say that the pictures hold nothing.
+
 ## The pictures of 244 days are read again
 Another machine has read them, and they are too large to hand over. So only the pictures of rows that teach or are judged are read here again, by the frozen reader's own parts (`try2_again.py`). Each has to have the same checksum as the first one. If one hasn't, nothing is put in and nothing is learned before that is settled. Tried on three days that are here in full: 155 of 155 pictures the same.
+
+**Done 04:31 UTC: 13,496 pictures of 152 days, all 13,496 the same.** On the other 92 of the 244 days no row that teaches or is judged has a look.
+
+## What goes in (04:32 UTC)
+663 days; 8,159 examples, 1,339 of them with a tornado to come; near the marks 23,834 rows are judged, 1,816 of them with a tornado to come (377 tornadoes).

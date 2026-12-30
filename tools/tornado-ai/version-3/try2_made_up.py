@@ -14,6 +14,7 @@ import pandas as pd
 import try2_count as C
 
 what, folder, *to = sys.argv[1:]
+CLEAR = bool(os.environ.get("CLEAR"))  # a sign that can't be missed, to try the machinery
 m = pd.read_parquet(f"{folder}/rows.parquet")
 r = np.random.default_rng(5)
 if what == "count":
@@ -29,14 +30,15 @@ else:
     os.makedirs(to, exist_ok=True)
     for f in ("rows.parquet", "share.json", "days.txt"):
         shutil.copy(f"{folder}/{f}", to)
-    n = int(m[["l0", "l1", "l2"]].max().max()) + 1
-    on = np.zeros(n, bool)
+    many = int(m[["l0", "l1", "l2"]].max().max()) + 1
+    on = np.zeros(many, bool)
     on[m.l0[(m.y == 1) & (r.random(len(m)) < float(os.environ.get("SIGN", 0.5)))]] = True
     with open(f"{to}/looks.bin", "wb") as o:
-        for i in range(n):
+        for i in range(many):
             x = r.integers(60, 197, (5, 72, 72), np.uint8)
             if on[i]:
                 a, b = r.integers(24, 40, 2)
-                x[3, a : a + 8, b : b + 8] = np.minimum(x[3, a : a + 8, b : b + 8] + 40, 255)
+                n = 14 if CLEAR else 8
+                x[3, a : a + n, b : b + n] = np.minimum(x[3, a : a + n, b : b + n].astype(int) + (100 if CLEAR else 40), 255)
             o.write(x.tobytes())
-    print(n, "pictures,", on.sum(), "with a sign")
+    print(many, "pictures,", on.sum(), "with a sign")

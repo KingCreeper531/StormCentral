@@ -5,6 +5,7 @@ One line before the result is known, finished afterwards. Times from the clock (
 | Begun | Try | Days | What is asked | Number | What was done with it |
 |---|---|---|---|---|---|
 | 2026-12-29 03:09 | 1 | the 232 | Do path 2, network A and network W find tornadoes that the paths miss, more than a noisy twin? (`RULE.md`, "Try 1, exactly") | Of 100 missed tornadoes, more than the twin: **A +0.8** [90% 0.0 to 1.5], **W +0.5** [-0.1 to 1.1]; 5 were asked. Path 2 +8.4 [6.2 to 10.4] | **No.** Models side by side aren't built again. Version 3 goes on with tries 2 to 4 once they are allowed |
+| 2026-12-30 04:43 | 2 | the 663 of `teach` | Does network A get better with more days? An eighth, a quarter, half, all, three draws each (`TRY-2.md`) | *(learning, about 18 hours)* | |
 
 **Known before the first look,** from work on versions 1 and 2, as it can't be unknown: `where-lost.md`, the joining session's and tornado-early's maps of lost tornadoes (232 days), network A's gate and rehearsal, the totals of both exams and of block 1. No list of block 1's days or marks was opened.
 
