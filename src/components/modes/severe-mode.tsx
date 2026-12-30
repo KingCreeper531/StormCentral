@@ -409,7 +409,7 @@ export function SevereMode() {
       >
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
-          <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame safe-x opacity-[0.999]">
+          <div ref={slabRef} data-slab className="absolute inset-x-0 top-0 z-10 bg-frame safe-x opacity-[0.999]">
             <PhoneLead model={opening} mapped={mapped} />
           </div>
         )}
@@ -433,7 +433,7 @@ export function SevereMode() {
           <div
             className={cn("relative isolate min-w-0 flex-1 overflow-hidden", !small ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
             // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
-            style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
+            style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px`, "--sheet-over": `${sheetOver}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
             <MapStage
               data={data}
