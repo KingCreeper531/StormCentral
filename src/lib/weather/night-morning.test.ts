@@ -61,6 +61,12 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head()).toMatch(/^Dry for the rest of the day, freezing rain from 1 AM CST Wednesday\./);
     expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head("es")).toMatch(/, lluvia helada desde la 1 .*del miércoles\./);
   });
+  it("by day the likely rain before a danger that's added, but no rain alone or after it", () => {
+    const rain = { code: 63, from: 29, to: 32 };
+    expect(page(14, [rain, { code: 95, from: 32, to: 34, p: 80 }], { temp: 18 }).head()).toMatch(/^Dry [^,]*for the rest of the day, rain from 5 AM CST Wednesday, thunderstorms from 8 AM CST\./);
+    expect(page(14, [rain], { temp: 6 }).head()).not.toMatch(/rain/);
+    expect(page(14, [{ code: 95, from: 27, to: 29 }, rain], { temp: 18 }).head()).not.toMatch(/ rain/);
+  });
   it("in the order of their hours, the day once", () => {
     expect(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]).head()).toMatch(/, thunderstorms from 1 AM CST Wednesday, freezing rain from 6 AM CST\./);
     // Midnight is today's end: the day stands with the next.
@@ -69,7 +75,7 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
   it("a danger behind a chance of rain or snow, which doesn't say it", () => {
     const rain = [...each(63, 27, [25, 40, 60, 65]), { code: ICE, from: 31, to: 35, p: 85 }];
     for (const at of [18.1, 20, 23.5, 25]) expect(page(at, rain).head(), `${at}`).toMatch(/freezing rain from 7 AM CST/i);
-    expect(page(17.9, rain).head()).toMatch(/freezing rain from 7 AM CST Wednesday/i);
+    expect(page(17.9, rain).head()).toMatch(/rain from 5 AM CST Wednesday, freezing rain from 7 AM CST/i);
     expect(page(14, [...each(73, 22, [35, 60]), { code: ICE, from: 24, to: 28 }]).head()).toMatch(/freezing rain from midnight CST/i);
   });
   it("no danger twice: not one it has in any form, in one spell however small the chance between", () => {
@@ -82,13 +88,63 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
       [20, [{ code: 75, from: 17, to: 33 }], "mix"],
     ] as [number, Falls[], "mix"][]) for (const what of ["freezing rain", "heavy snow"]) expect(page(at, falls, { place }).head()!.toLowerCase().split(what).length - 1, `${what} ${at} ${JSON.stringify(falls)}: ${page(at, falls, { place }).head()}`).toBeLessThanOrEqual(1);
     // After a real pause it comes again.
-    expect(page(20, [{ code: ICE, from: 19, to: 21 }, { code: ICE, from: 31, to: 34 }]).head()).toMatch(/^Freezing rain now.*, freezing rain from 7 AM CST\./);
+    expect(page(20, [{ code: ICE, from: 19, to: 21 }, { code: ICE, from: 31, to: 34 }]).head()).toMatch(/^Freezing rain now, over by 9 PM CST, again from 7 AM CST\./);
   });
   it("behind an airport's report as a sentence of its own, the first likely hour and the gravest alone", () => {
     expect(reported(page(15.5, [{ code: 95, from: 25, to: 28 }], { temp: 18 }), "Rain").head()).toMatch(/16 mi away, 25 min ago\. (.*, t|T)hunderstorms from 1 AM CST Wednesday\./);
     const canada = reported(page(16, [{ code: ICE, from: 18, to: 23, p: 85 }, { code: ICE, from: 25, to: 28, p: 85 }], { place: "Canada" }), "Rain").head()!;
     expect(canada).toMatch(/freezing rain from (about )?6 PM/i);
-    expect(reported(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]), "Rain").head()).not.toMatch(/thunder/i);
+// The one that begins more than an hour before the gravest too, but no third.
+    expect(reported(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]), "Rain").head()).toMatch(/ago\. Thunderstorms from 1 AM CST Wednesday, freezing rain from 6 AM CST\.$/);
+    expect(reported(page(17, [{ code: 95, from: 29, to: 30 }, { code: ICE, from: 30, to: 33 }]), "Rain").head()).not.toMatch(/thunder/i);
+  });
+  it("two likely dangers both, and the temperature never where one was dropped", () => {
+    for (const lang of ["en", "es"] as const) {
+      const two = page(17, [{ code: 73, from: 20, to: 22, p: 12 }, { code: 75, from: 25, to: 32, p: 92 }, { code: ICE, from: 32, to: 34, p: 54 }], { place: "Berlin" }).head(lang)!;
+      expect(two).toMatch(lang === "en" ? /heavy snow from 1 AM \S+ Wednesday, freezing rain from 8 AM \S+\.$/ : /nieve fuerte desde la 1 .*lluvia helada desde las 8/);
+    }
+    expect(page(15, [{ code: 73, from: 16, to: 20, p: 70 }, { code: 95, from: 25, to: 27 }, { code: 75, from: 27, to: 30, p: 70 }, { code: ICE, from: 30, to: 34, p: 70 }]).head()).not.toMatch(/°/);
+  });
+  it("what falls now is live's own word: nothing \"now\" or \"possible\" is added for this hour", () => {
+    const nowIs = (p: ReturnType<typeof page>, code: number, falls = true) => {
+      p.f.current = { ...p.f.current, code, falls };
+      return p;
+    };
+    // Freezing drizzle is the ice, in both languages; the morning's comes again.
+    const drizzle = (rest: Falls[]) => nowIs(page(20, [{ code: 56, from: 18, to: 23 }, ...rest]), 56);
+    expect(drizzle([]).head()).toMatch(/^Freezing drizzle now, over by 11 PM CST\.(?!.*freezing)/);
+    expect(drizzle([]).head("es")).not.toMatch(/lluvia helada/i);
+    const back = drizzle([{ code: ICE, from: 31, to: 35 }]);
+    expect(back.head()).toMatch(/^Freezing drizzle now, over by 11 PM CST, freezing rain again from 7 AM CST\./);
+    expect(back.head("es")).toMatch(/^Llovizna helada ahora.*, lluvia helada de nuevo desde las 7/);
+    // Unlikely drizzle, and then likely ice without a pause: that has its hour.
+    expect(nowIs(page(20, [{ code: 56, from: 19, to: 28, p: 40 }, { code: ICE, from: 28, to: 33, p: 95 }]), 63).head()).toMatch(/^Freezing drizzle now, freezing rain from 4 AM CST\./);
+    // An hour of heavy snow that ends, while the sky's word is light snow.
+    const light = nowIs(page(20, [{ code: 75, from: 18, to: 21 }]), 71);
+    expect(light.head()).toMatch(/^Light snow now(?!.*heavy)/);
+    expect(light.head("es")).not.toMatch(/fuerte/);
+    // An airport with nothing beside a heavy hour.
+    const none = page(20, [{ code: 75, from: 18, to: 24 }]);
+    none.f.current.reported = { what: "", say: () => "Nothing was falling at Millbrook airport, 9 mi away, 20 min ago.", named: none.now + 1, grave: false } as unknown as typeof none.f.current.reported;
+    expect(none.head()).not.toMatch(/heavy snow now/i);
+    // Canada behind a report: the likely danger with its hour, no "possible" in its place.
+    const canada = reported(page(20, [{ code: ICE, from: 19, to: 21, p: 60 }, { code: 75, from: 23, to: 28, p: 95 }], { place: "Canada", quarters: false }), "Rain");
+    expect(canada.head()).toMatch(/heavy snow from 11 PM EST/i);
+    expect(canada.head()).not.toMatch(/possible/);
+    // The forecast's own "Snow" in an hour of heavy snow.
+    expect(page(20, [{ code: 75, from: 17, to: 28, p: 70 }, { code: 63, from: 28, to: 33 }]).head()).toMatch(/^Heavy snow now(?!.*heavy)/);
+  });
+  it("a danger said with a small chance, where a later hour has far more; but not one spell about 50%", () => {
+    expect(page(20, [...each(ICE, 29, [40, 90, 90, 90])]).head()).toMatch(/^\d+% chance of freezing rain tonight, likely from 6 AM CST\./);
+    expect(page(20, [...each(95, 29, [36, 90, 90])], { temp: 18 }).head()).toMatch(/^\d+% chance of thunderstorms tonight, likely from 6 AM CST\./);
+    expect(page(20, each(ICE, 26, [49, 39, 47, 40, 40, 50]), { place: "Berlin" }).head()!.match(/freezing/gi)).toHaveLength(1);
+  });
+  it("a danger the word for now has comes again in the morning; nothing comes again that wasn't told", () => {
+    const p = page(20, [{ code: 63, from: 19, to: 22 }, { code: 95, from: 31, to: 34, p: 85 }], { temp: 18 });
+    p.f.current = { ...p.f.current, code: 95, falls: true };
+    expect(p.head()).toMatch(/^Thunderstorms now(, over by \d+ PM CST)?, again from 7 AM CST\./);
+    expect(p.head("es")).toMatch(/^Tormentas eléctricas ahora.*, de nuevo desde las 7/);
+    expect(page(17, [{ code: ICE, from: 29, to: 32 }]).head()).toMatch(/^Dry [^,]*, freezing rain from 5 AM/);
   });
   it("tells the risk of thunder in the early morning when it names it", () => {
     const p = page(22, [{ code: 95, from: 31, to: 34 }], { temp: 18 });
