@@ -27,7 +27,7 @@ const AGAIN_MS = 15_000;
 const ROOM = 256;
 
 type Read = Exclude<Answered, { failed: string }>;
-export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept"> {
+export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed"> {
   /** From before this server started, and its source hasn't answered since: told as an old list however new it is. */
   kept?: true;
   pack: string | null;

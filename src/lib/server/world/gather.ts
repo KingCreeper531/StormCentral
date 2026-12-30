@@ -12,11 +12,14 @@ import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
 import { fetchStraight } from "../fetch-straight";
 import { germanAreas } from "./german-areas";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
+import { staying, type Before } from "./stay";
 import { unzip } from "./zip";
 
 export interface Got {
   read: CountryRead;
   out: Out[];
+  /** Of those that only stay (./stay): when a list was last read that had them. */
+  stayed?: Record<string, number>;
 }
 /** What is remembered of a source from one time to the next. */
 export interface Memory {
@@ -28,6 +31,8 @@ export interface Memory {
   lists: Map<string, { body: Buffer; tag: string | null }>;
   /** Epoch ms: until then its server wants to be left alone after an answer nobody could read. */
   notBefore?: number;
+  /** What the last answer had, from before a restart too. */
+  before?: Before;
   /** Japan's alone. */
   japan?: JapanMemory;
 }
@@ -116,6 +121,7 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
   try {
     const got = await read(source, memory, now, heard, fresh);
     for (const [url, list] of fresh) memory.lists.set(url, list);
+    memory.before = { out: got.out, at: now, stayed: got.stayed ?? {} };
     return limited(got);
   } catch (err) {
     if (goodMs) memory.notBefore = now + goodMs;
@@ -124,7 +130,7 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
 }
 
 /** What's over the limits has no shape: listed, and counted as one that can't be drawn. The gravest come first. */
-export function limited({ read, out }: Got, one = CORNERS_MOST, all = CORNERS_ALL): Got {
+export function limited({ read, out, stayed }: Got, one = CORNERS_MOST, all = CORNERS_ALL): Got {
   let [sum, undrawn] = [0, read.undrawn];
   const kept = out.map((o): Out => {
     const corners = o.exact.reduce((n, rings) => rings.reduce((m, r) => m + r.length / 2, n), 0);
@@ -135,11 +141,11 @@ export function limited({ read, out }: Got, one = CORNERS_MOST, all = CORNERS_AL
     if (o.warning.area && !o.warning.area.lacking) undrawn++;
     return { ...o, exact: [], warning: { ...o.warning, area: null } };
   });
-  return { read: { ...read, undrawn }, out: kept };
+  return { read: { ...read, undrawn }, out: kept, ...(stayed && { stayed }) };
 }
 
 async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"]): Promise<Got> {
-  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan()), now, how);
+  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how);
   const get = async (url: string, most: number): Promise<Buffer> => {
     const before = memory.lists.get(url);
     const got = await how(url, most, before?.tag ?? null);
@@ -219,6 +225,11 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
       else unread++;
     }
   }
-  const { out, undrawn, lapsed } = inEffect(messages, source, now);
-  return { read: { readAt: now, madeAt, unread: unread + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null }, out };
+  const { undrawn, lapsed, ...is } = inEffect(messages, source, now);
+  const read: CountryRead = { readAt: now, madeAt, unread: unread + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null };
+  // Only a list with a gap leaves room for what it doesn't show: one that lapsed was read like all the others.
+  if (!unread || !memory.before) return { read, out: is.out };
+  const { out, stayed } = staying(memory.before, now, source, { ...is, messages });
+  const lacking = out.filter((o) => stayed[o.warning.id] && (!o.warning.area || o.warning.area.lacking)).length;
+  return { read: { ...read, undrawn: undrawn + lacking }, out, ...(Object.keys(stayed).length && { stayed }) };
 }

@@ -15,14 +15,17 @@ export interface Out {
  * One without an end that can be used, from a list that also keeps what's over: so long after it was sent, or began, it
  * still shows, with its "end time unclear". Longer and Guyana's of Dec 8 would stand there for as long as the list has it. From then on the list counts as one we don't know all of, unless the service spoke of the same again (`spokeAgain`).
  */
-const UNCLEAR_MS = 48 * 3_600_000;
+export const UNCLEAR_MS = 48 * 3_600_000;
 /** So much of an area is "part of it". Less can be two outlines of the same border that don't quite meet. */
 const SHARED = 0.05;
+
+/** Its own order (./order), then what was said last: never by a danger we would have to weigh. */
+export const inOrder = (a: Out, b: Out): number => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1);
 
 const low = (m: Message) => m.id.toLowerCase();
 
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
-export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number } {
+export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number; /** Taken back or replaced, and put in doubt: identifiers, in lower case. */ gone: Set<string>; doubted: Set<string> } {
   const gone = new Set<string>();
   const doubted = new Set<string>();
   for (const m of messages) {
@@ -60,7 +63,6 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
       out.push({ warning: doubted.has(low(m)) ? { ...w.warning, maybeWithdrawn: true } : w.warning, exact: w.exact, words: w.words });
     }
   }
-  // Its own order (./order), then what was said last: never by a danger we would have to weigh.
-  out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
-  return { out, undrawn, lapsed };
+  out.sort(inOrder);
+  return { out, undrawn, lapsed, gone, doubted };
 }

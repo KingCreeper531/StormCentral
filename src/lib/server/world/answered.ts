@@ -23,6 +23,8 @@ export type Answered =
       boxes: Record<string, readonly [number, number, number, number]>;
       /** By the warning's id. */
       words: Record<string, IssuerWords[]>;
+      /** Of those that only stay (./stay): when a list was last read that had them. An older version of the app passes over it. */
+      stayed?: Record<string, number>;
       /** Why it couldn't be kept for the next start. */
       unkept?: string;
     };
@@ -36,7 +38,7 @@ function around(shape: Exact): [number, number, number, number] {
   return box;
 }
 
-export function answered(id: string, { read, out }: Got): Exclude<Answered, { failed: string }> {
+export function answered(id: string, { read, out, stayed }: Got): Exclude<Answered, { failed: string }> {
   const kept = out.slice(0, WARNINGS_MOST);
   // By the shapes as they came: a splinter that the map leaves out can lie far from all that is drawn.
   const boxes = kept.filter((o) => o.exact.length).map((o) => around(o.exact));
@@ -51,5 +53,6 @@ export function answered(id: string, { read, out }: Got): Exclude<Answered, { fa
     exact: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, o.exact])),
     boxes: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, around(o.exact)])),
     words: Object.fromEntries(kept.map((o) => [o.warning.id, o.words])),
+    ...(stayed && { stayed }),
   };
 }

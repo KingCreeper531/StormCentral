@@ -195,10 +195,12 @@ export const SOURCES: readonly WorldSource[] = [
   hub("EC", ["ec-inamhi-es"], "America/Guayaquil", "INAMHI", "https://www.inamhi.gob.ec/", [-93, -6, -74, 3], "2026-12-28", { lang: "es" }),
   hub("GY", ["gy-hms-en"], "America/Guyana", "Hydrometeorological Service of Guyana", "https://hydromet.gov.gy/", [-62.5, 0.5, -55.5, 10], null),
   hub("CR", ["cr-imn-es"], "America/Costa_Rica", "Instituto Meteorológico Nacional", "https://www.imn.ac.cr/", [-88.5, 4.5, -81, 12], "2026-12-28"),
+  // Not to be shown before this is settled: two real-looking ones of Dec 16 and 18, 2026 are marked "Test", with the note "No se colocó el estatus" (it wasn't set).
   hub("PA", ["pa-imhpa-es"], "America/Panama", "IMHPA", "https://www.imhpa.gob.pa/", [-84.5, 5.5, -76, 12], null),
   hub("BZ", ["bz-nms-en"], "America/Belize", "National Meteorological Service of Belize", "https://nms.gov.bz/", [-90, 15, -86.5, 19], null),
   hub("DO", ["do-indomet-es"], "America/Santo_Domingo", "INDOMET", "https://www.onamet.gov.do/", [-73, 16.5, -67, 21], null),
   hub("TC", ["tc-gov-en"], "America/Grand_Turk", "Government of the Turks and Caicos Islands", "https://www.gov.tc/", [-74, 20, -70, 23.5], null),
+  // Its "Test" of Dec 14, 2026 (extreme heat) reads like a real one, and no real one follows it. Nobody can tell from here: a test isn't shown.
   hub("BW", ["bw-met-en"], "Africa/Gaborone", "Department of Meteorological Services, Botswana", "https://www.weather.info.bw/", [19, -28, 30, -17], "2026-12-28"),
   hub("MG", ["mg-meteo-en"], "Indian/Antananarivo", "Météo Madagascar", "https://www.meteomadagascar.mg/", [40, -29, 53, -10], null),
   hub("MU", ["mu-mms-en"], "Indian/Mauritius", "Mauritius Meteorological Services", "https://metservice.intnet.mu/", [54, -23, 66, -8], null),

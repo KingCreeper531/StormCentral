@@ -23,7 +23,15 @@ export interface JapanMemory {
   /** The newest file any list named. Empty before the first. */
   seen: string;
 }
-export const newJapan = (): JapanMemory => ({ known: new Map(), waiting: new Map(), seen: "" });
+/** `before`: what we had before a restart. Each stands for its office and danger until a newer file of these is read (./stay). */
+export function newJapan(before: readonly Out[] = []): JapanMemory {
+  const known: JapanMemory["known"] = new Map();
+  for (const o of before) {
+    const [, key, stamp] = /^jp:([A-Z0-9]+_\d+)_(\d{14})#\d+$/.exec(o.warning.id) ?? [];
+    if (key && stamp) known.set(key, { stamp, out: [...(known.get(key)?.out ?? []), o] });
+  }
+  return { known, waiting: new Map(), seen: "" };
+}
 
 /** A week of it had 3.8 MB on a quiet one. Never read as a whole, only looked through for addresses. */
 const LIST_MOST = 25_000_000;
