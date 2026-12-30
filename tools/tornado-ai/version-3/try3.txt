@@ -1,0 +1,19 @@
+NEAR THE MARKS (this decides)
+  T alone: +16.1, each seed [15.5, 17.1, 15.8]
+  try 3: T, R: +15.2, each seed [14.6, 15.5, 15.4]
+  try 4: T, R, H: +15.3, each seed [15.4, 14.7, 15.8]
+  beside: old network A +14.2 on 23834 of 23834 rows
+  beside: old network W +14.8 on 23317 of 23834 rows
+  try 3: T, R less T alone: -0.9, 90% -1.8 to -0.1, 99% -2.3 to +0.4: no (2 asked)
+  try 4: T, R, H less T alone: -0.8, 90% -2.0 to +0.3, 99% -2.8 to +0.9: no (2 asked)
+without the three biggest days
+  T alone: +15.1, each seed [14.5, 16.0, 14.9]
+  try 3: T, R: +14.5, each seed [14.1, 14.4, 14.9]
+  try 4: T, R, H: +14.5, each seed [14.8, 13.9, 14.7]
+  beside: old network A +12.9 on 21788 of 21788 rows
+  beside: old network W +15.4 on 21310 of 21788 rows
+  try 3: T, R less T alone: -0.7, 90% -1.6 to +0.2, 99% -2.2 to +0.7: no (2 asked)
+  try 4: T, R, H less T alone: -0.7, 90% -2.1 to +0.5, 99% -3.0 to +1.1: no (2 asked)
+the aims themselves on left-out rows, rank correlation of said and seen, three seeds together
+  3 {'r1': 0.06, 'r2': 0.1}
+  4 {'r1': 0.05, 'r2': 0.09, 'h': 0.59}

@@ -6,8 +6,8 @@ One line before the result is known, finished afterwards. Times from the clock (
 |---|---|---|---|---|---|
 | 2026-12-29 03:09 | 1 | the 232 | Do path 2, network A and network W find tornadoes that the paths miss, more than a noisy twin? (`RULE.md`, "Try 1, exactly") | Of 100 missed tornadoes, more than the twin: **A +0.8** [90% 0.0 to 1.5], **W +0.5** [-0.1 to 1.1]; 5 were asked. Path 2 +8.4 [6.2 to 10.4] | **No.** Models side by side aren't built again. Version 3 goes on with tries 2 to 4 once they are allowed |
 | 2026-12-30 04:43 | 2 | the 663 of `teach` | Does network A get better with more days? An eighth, a quarter, half, all, three draws each (`TRY-2.md`) | Less the old line's share, near the marks: **+6.4, +8.6, +13.4, +16.1**; line +3.4 a doubling, **+21.3** at 2.8 times (90% +16.8 to +25.0; +14 asked). All less half +2.7 (2 asked), half less a quarter +4.8 | **Goes on, all three conditions** (13:20). Beside it, no try: a second count of the same rows, and the old networks A and W in the same pairs, +14.2 and +14.7 |
-| 2026-12-30 13:28 | 3 | the 663 of `teach` | Does it help network A to foresee rotation as well? T, R1, R2 against T alone (`TRY-3-4.md`), 2 asked | *(learning)* | |
-| 2026-12-30 13:28 | 4 | the 663 of `teach` | And hail? T, R1, R2, H against the better of T alone and try 3, 2 asked | *(learning)* | |
+| 2026-12-30 13:28 | 3 | the 663 of `teach` | Does it help network A to foresee rotation as well? T, R1, R2 against T alone (`TRY-3-4.md`), 2 asked | T with R +15.2 to T alone +16.1: **-0.9** (90% -1.8 to -0.1); A +14.2, W +14.8 beside it | **No,** R stays out (17:47) |
+| 2026-12-30 13:28 | 4 | the 663 of `teach` | And hail? T, R1, R2, H against the better of T alone and try 3, 2 asked | T with R and H +15.3 to T alone +16.1: **-0.8** (90% -2.0 to +0.3) | **No,** H stays out (17:47) |
 
 **Known before the first look,** from work on versions 1 and 2, as it can't be unknown: `where-lost.md`, the joining session's and tornado-early's maps of lost tornadoes (232 days), network A's gate and rehearsal, the totals of both exams and of block 1. No list of block 1's days or marks was opened.
 
