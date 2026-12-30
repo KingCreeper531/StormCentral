@@ -98,6 +98,38 @@ Each point holds for all years, those that teach included, and for both lists.
    - Told by path 1 before the count: of 145,981 volumes read 2.2 of 100 gave no rotation (3.0 up to 2018, 0.3 after). Of the rows above the reading border 97.5 of 100 have at least one of the numbers; in 2015 89.
    - The four lists (without 33c787caf84f84d8, with b589931e968877bb, no-networks 1ec561dd80081917, networks-only eb3fa599c281cf3f; radar-only-data 5c171f6b9) were pushed before. The keeper reads three of the days again from the raw files, drawn by lot, before the count.
 
+## The result: it wins (counted once, 2026-12-30 03:28 UTC)
+**"Without" has no network. With all our ideas together this radar-only list has 98 more right marks of 1,906 on 706 days of 2015 to 2020, and without networks A and W still 72 more.**
+
+| 2.7 marks a day, 1,906 marks, 2,140 tornadoes | without | with | difference | 99.7% range |
+|---|---|---|---|---|
+| **right marks** | 394 (20.7 of 100) | 492 (25.8 of 100) | **+98** | **+48 to +158** |
+| of them still to come | 196 | 281 | +85 | +35 to +147 |
+| tornadoes found | 425 | 554 | +129 | +60 to +210 |
+| with a right mark before touchdown | 220 | 333 | +113 | |
+| EF2 and stronger found, of 204 | 102 | 123 | +21 | |
+
+- **All the other limits hold:** +95 without the three biggest days; still to come +76 without them; +104 with the lists after 10 minutes (371 to 475).
+- In all six years (+27, +13, +9, +9, +30, +10). 64 days are better, 15 worse, 627 the same. At 5 marks a day 512 to 635 of 3,530, at 1 a day 234 to 282 of 706.
+- **Counted again** by the keeper with other code: 394 and 492. With the tornadoes moved to other counted days both lists have 0 right. Three days drawn by lot and read again from the raw files: every number the same. Everything the program said is in `radar-only-count.txt`.
+
+**Beside it, deciding nothing** (right marks against "without")
+| | | 99.7% range |
+|---|---|---|
+| the package without networks A and W | +72 | +30 to +122 |
+| networks A and W alone | +87 | +42 to +139 |
+| the package against the two networks alone | +11 | 90%: -5 to +28, so not shown |
+| only the place (the chance of "without" at place 31) | +17 | -3 to +38 |
+| only the chance (at today's place) | +82 | +35 to +139 |
+
+**What it says and what not**
+- Many small ideas, most of which fell short alone, help together, on days on which none of them was found or tuned. Each half of the package does most of it alone; what the 28 other numbers add to the networks isn't shown.
+- **It doesn't say that a version 3 is better than version 2.** Version 2 knows ProbSevere, MRMS and TorNet, and "without" knows none of them. In version 2's surroundings networks A and W had brought nothing.
+- The days are a random third of all days of these years, so 25.8 of 100 is no number from stormy days only. It isn't the proof of a version either: the four limits weren't asked, and these lists run nowhere.
+- *2,140 tornadoes, not 2,208 as in the table above:* the judge joins the pieces of one tornado in its own way, on `teach` too (2,077, not 2,151). One of them lay on the day that fell out.
+
+**What follows,** by the rules above and `VERSION-3.md`: `second` isn't read. The package may go into version 3, all of it or nothing. `first` is used up for judging.
+
 ## The one number
 **Right marks at 2.7 a day, "with" minus "without",** days not weighted, by `gain.py` and the common judge, 10,000 draws of blocks of 5 days.
 

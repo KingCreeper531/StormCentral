@@ -1,0 +1,44 @@
+706 days, 2140 tornadoes, 204 of them EF2 and stronger; the three biggest days [54, 52, 46]; 2.7 marks a day
+without: level -1.3671, marks 1906, right 394 (20.7 of 100), still to come 196, tornadoes found 425
+with: level -1.2677, marks 1906, right 492 (25.8 of 100), still to come 281, tornadoes found 554
+no-networks: level -1.1655, marks 1906, right 466 (24.4 of 100), still to come 269, tornadoes found 516
+networks-only: level -1.2567, marks 1906, right 481 (25.2 of 100), still to come 275, tornadoes found 535
+the chance of without, the place of with: level -1.3945, marks 1906, right 411 (21.6 of 100), still to come 222, tornadoes found 463
+the chance of with, the place of without: level -1.2316, marks 1906, right 476 (25.0 of 100), still to come 256, tornadoes found 512
+
+THE NUMBER, with less without:
+  right: +98, 99.7% [+48.0 to +158.0], 95% [+62.0 to +137.0], 90% [+67.0 to +131.0]; without the three biggest days +95, 90% [+65.0 to +127.0]
+  to come: +85, 99.7% [+35.0 to +147.0], 95% [+50.0 to +124.0], 90% [+55.0 to +118.0]; without the three biggest days +76, 90% [+50.0 to +104.0]
+  found: +129, 99.7% [+60.0 to +210.0], 95% [+81.0 to +182.0], 90% [+88.0 to +173.0]; without the three biggest days +120, 90% [+83.0 to +161.0]
+without, lists after 10 minutes: level -1.3665, marks 1906, right 371 (19.5 of 100), still to come 188, tornadoes found 403
+with, lists after 10 minutes: level -1.2642, marks 1906, right 475 (24.9 of 100), still to come 265, tornadoes found 527
+  yes 99.7% range above zero
+  yes above zero without the three biggest days
+  yes still to come doesn't fall, all days
+  yes nor without the three biggest
+  yes above zero with lists after 10 minutes (+104)
+RESULT: it wins
+
+Beside it, deciding nothing
+no-networks less without:
+  right: +72, 99.7% [+30.0 to +122.0], 95% [+42.0 to +104.0], 90% [+47.0 to +98.0]; without the three biggest days +68, 90% [+43.0 to +94.0]
+  to come: +73, 99.7% [+31.0 to +122.0], 95% [+44.0 to +105.0], 90% [+49.0 to +99.0]; without the three biggest days +65, 90% [+43.0 to +88.0]
+  found: +91, 99.7% [+35.0 to +154.0], 95% [+53.0 to +133.0], 90% [+59.0 to +126.0]; without the three biggest days +83, 90% [+52.0 to +116.0]
+networks-only less without:
+  right: +87, 99.7% [+42.0 to +139.0], 95% [+56.0 to +121.0], 90% [+61.0 to +115.0]; without the three biggest days +84, 90% [+58.0 to +111.0]
+  to come: +79, 99.7% [+37.0 to +134.0], 95% [+48.0 to +113.0], 90% [+53.0 to +107.0]; without the three biggest days +73, 90% [+50.0 to +98.0]
+  found: +110, 99.7% [+53.0 to +174.0], 95% [+71.0 to +153.0], 90% [+77.0 to +146.0]; without the three biggest days +104, 90% [+73.0 to +138.0]
+with less networks-only:
+  right: +11, 99.7% [-20.0 to +41.0], 95% [-8.0 to +31.0], 90% [-5.0 to +28.0]; without the three biggest days +11, 90% [-5.0 to +28.0]
+  to come: +6, 99.7% [-19.0 to +30.0], 95% [-10.0 to +22.0], 90% [-7.0 to +19.0]; without the three biggest days +3, 90% [-10.0 to +16.0]
+  found: +19, 99.7% [-13.0 to +52.0], 95% [-1.0 to +41.0], 90% [+2.0 to +37.0]; without the three biggest days +16, 90% [+0.0 to +33.0]
+the chance of without, the place of with less without:
+  right: +17, 99.7% [-3.0 to +38.0], 95% [+4.0 to +31.0], 90% [+6.0 to +28.0]; without the three biggest days +16, 90% [+5.0 to +27.0]
+  to come: +26, 99.7% [+6.0 to +52.0], 95% [+11.0 to +42.0], 90% [+13.0 to +39.0]; without the three biggest days +23, 90% [+11.0 to +36.0]
+  found: +38, 99.7% [+14.0 to +67.0], 95% [+21.0 to +57.0], 90% [+23.0 to +54.0]; without the three biggest days +34, 90% [+20.0 to +49.0]
+the chance of with, the place of without less without:
+  right: +82, 99.7% [+35.0 to +139.0], 95% [+49.0 to +118.0], 90% [+54.0 to +113.0]; without the three biggest days +78, 90% [+50.0 to +108.0]
+  to come: +60, 99.7% [+22.0 to +105.0], 95% [+34.0 to +89.0], 90% [+38.0 to +85.0]; without the three biggest days +55, 90% [+35.0 to +77.0]
+  found: +87, 99.7% [+33.0 to +154.0], 95% [+49.0 to +129.0], 90% [+55.0 to +122.0]; without the three biggest days +83, 90% [+52.0 to +116.0]
+by year: {'2015': 27, '2016': 13, '2017': 9, '2018': 9, '2019': 30, '2020': 10}
+days better 64 worse 15 the same 627
