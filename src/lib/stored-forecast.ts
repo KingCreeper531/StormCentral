@@ -92,7 +92,8 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
     const date = new Date((d.time[i]! + utcOffsetSeconds + 43_200) * 1000).toISOString().slice(0, 10);
     const { kind } = dayFalls(f, i, now);
     const course = dayCourse(f, i, now);
-    const next = lang && tomorrowSays(f, new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), lang);
+    // It isn't kept for longer than that.
+    const next = lang && days.length < 2 && tomorrowSays(f, new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), lang);
     days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...runsOf(d.code[i], course), ...(next && { next }) });
   }
   const hours: StoredForecast["hours"] = [];

@@ -79,6 +79,33 @@ describe("a briefing sent from noon on", () => {
     for (const spans of [[[63, 27, 30, 40]], [[63, 17, 19, 90], [63, 27, 30, 90]], [[63, 22, 30, 90]]] as Span[][]) expect(next({ hour: 15, spans }), JSON.stringify(spans)).toBeNull();
     expect(next({ hour: 15, spans: [[63, 25, 28, 90], [ICE, 28, 30, 70]] })).toBe("Tomorrow: freezing rain from 4 AM.");
   });
+  it("no snow where none falls, whatever comes after 9 AM", () => {
+    const july = (spans: Span[]) => next({ hour: 15, spans, day: "2026-07-10" });
+    expect(july([[63, 29, 34, 80], [95, 34, 37, 80]])).toBe("Tomorrow: rain from 5 AM.");
+    expect(july([[63, 29, 33, 80], [ICE, 33, 36, 80]])).toBe("Tomorrow: rain from 5 AM.");
+    expect(july([[73, 29, 37, 80], [86, 37, 39, 80]])).toBe("Tomorrow: snow from 5 AM.");
+    expect(july([[63, 29, 31, 80], [95, 31, 32, 15], [63, 32, 34, 80]])).toBe("Tomorrow: rain from 5 AM.");
+    expect(july([[63, 29, 31, 80], [ICE, 31, 32, 12], [63, 32, 34, 80]])).toBe("Tomorrow: rain from 5 AM.");
+    expect(july([[68, 29, 31, 80]])).toBe("Tomorrow: rain or snow from 5 AM.");
+    expect(july([[85, 29, 31, 80]])).toBe("Tomorrow: snow from 5 AM.");
+  });
+  it("the hour a danger begins, and the one it gets worse", () => {
+    expect(next({ hour: 15, spans: [[ICE, 25, 29, 90], [67, 29, 32, 90]] })).toBe("Tomorrow: freezing rain from 1 AM, heavy from 5 AM.");
+    expect(next({ hour: 15, spans: [[95, 25, 29, 90], [96, 29, 32, 90]] })).toBe("Tomorrow: thunderstorms from 1 AM, with hail from 5 AM.");
+    expect(next({ hour: 15, spans: [[95, 25, 29, 90], [96, 29, 32, 90]], lang: "es" })).toBe("Mañana: tormentas eléctricas desde la 1 a. m., con granizo desde las 5 a. m.");
+    expect(next({ hour: 15, spans: [[95, 24, 27, 90], [ICE, 27, 30, 90]] })).toBe("Tomorrow: thunderstorms from 12 AM, freezing rain from 3 AM.");
+  });
+  it("nothing where Android's background script can't tell the hour: no Intl, outside the US, a day that hasn't 24 hours", () => {
+    const { f } = forecast({ hour: 20, spans: NIGHT, place: "berlin", day: "2026-10-24" });
+    const time = f.daily.time.map((t, i) => (i > 1 ? t + H : t));
+    const longer = { ...f, daily: { ...f.daily, time } } as Forecast;
+    expect(tomorrowSays(longer, "2026-10-25", "en")).not.toBeNull();
+    vi.stubGlobal("Intl", undefined);
+    const [changed, usual] = [longer, f].map((x) => tomorrowSays(x, "2026-10-25", "en"));
+    vi.unstubAllGlobals();
+    expect(changed).toBeNull();
+    expect(usual).not.toBeNull();
+  });
   it("is by the place's own clock, in the nights it changes and where it's half an hour off", () => {
     for (const [place, day] of [["chicago", "2026-10-31"], ["chicago", "2027-03-13"], ["berlin", "2026-10-24"], ["berlin", "2027-03-27"], ["johns", "2026-10-31"], ["johns", "2027-03-13"], ["delhi", "2026-12-29"]] as const)
       for (const from of [28, 29, 30, 31]) {
@@ -134,10 +161,10 @@ it("tells every likely danger that begins then as far as there's room, none that
     const text = next({ ...c, lang: "en", clock: undefined });
     const es = next({ ...c, lang: "es", clock: undefined });
     const oops = (what: string) => wrong.push(`${what}: ${JSON.stringify(c)}\n   ${say({ ...c, lang: "en", clock: undefined })}\n   ${es}`);
-    if ((text?.length ?? 0) > 60 || (es?.length ?? 0) > 75) oops("long");
+    if ((text?.length ?? 0) > 62 || (es?.length ?? 0) > 81) oops("long");
     const p = (h: number, list: number[]) => c.spans.find(([code, from, to]) => h >= from && h < to && list.includes(code))?.[3] ?? 0;
     const sure = (h: number, list: number[]) => p(h, list) >= 50 || (list.includes(48) && c.spans.some(([code, from, to]) => code === 48 && h >= from && h < to));
-    const items = [...(text ?? "").matchAll(/(heavy freezing rain|freezing rain|thunderstorms with hail|heavy snow|thunderstorms|freezing fog|rain or snow|rain|snow)( possible)?( again)? from (\d+) AM/g)].map((m) => ({ what: m[1]!, possible: !!m[2], hour: 24 + (Number(m[4]) % 12) }));
+    const items = [...(text ?? "").replace(/(freezing rain)( again)? from (\d+ AM), heavy from/, "$1$2 from $3, heavy freezing rain from").replace(/(thunderstorms)( again)? from (\d+ AM), with hail from/, "$1$2 from $3, thunderstorms with hail from").matchAll(/(heavy freezing rain|freezing rain|thunderstorms with hail|heavy snow|thunderstorms|freezing fog|rain or snow|rain|snow)( possible)?( again)? from (\d+) AM/g)].map((m) => ({ what: m[1]!, possible: !!m[2], hour: 24 + (Number(m[4]) % 12) }));
     for (const x of items) {
       told++;
       const list = codes.find(([k]) => k === x.what)![1];

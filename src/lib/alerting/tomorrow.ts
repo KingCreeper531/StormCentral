@@ -12,7 +12,7 @@ const LIKELY = 50;
 /** So many hours without it, and it comes again. */
 const PAUSE = 2;
 /** A notification has little room: with a second danger only as long as this. */
-const ROOM: Record<string, number> = { en: 60, es: 75 };
+const ROOM: Record<string, number> = { en: 62, es: 81 };
 
 /** The gravest first. A name with the milder one's hour stands for both. */
 const DANGERS: readonly [what: string, is: (code: number) => boolean, milder?: string][] = [
@@ -23,12 +23,13 @@ const DANGERS: readonly [what: string, is: (code: number) => boolean, milder?: s
   ["thunderstorms", isStorm],
   ["freezing fog", (c) => c === 48],
 ];
-const rains = (c: number) => (c >= 51 && c <= 65) || (c >= 80 && c <= 82);
-const snows = (c: number) => (c >= 71 && c <= 77) || c === 85;
+const snows = (c: number) => (c >= 68 && c <= 77) || c === 85 || c === 86;
+/** 68 and 69 are both; what freezes and thunder come as rain. */
+const rains = (c: number) => c < 70 || !snows(c);
 const isWet = (c: number) => c >= 51;
 
-/** The place's offset from UTC (seconds): in the US by where it lies, elsewhere by its zone, and without Intl (Android's background script) by the forecast's own. */
-function offsetAt(f: Forecast): (at: number) => number {
+/** The place's offset from UTC (seconds): in the US by where it lies, elsewhere by its zone, and without Intl (Android's background script) by the forecast's own: null for a day its clocks change on. */
+function offsetAt(f: Forecast, date: string): ((at: number) => number) | null {
   const zone = f.us ? zoneInUS(f) : undefined;
   if (zone) return (at) => clockInZone(zone, at * 1000).off;
   try {
@@ -38,7 +39,9 @@ function offsetAt(f: Forecast): (at: number) => number {
       return Date.UTC(p.year!, p.month! - 1, p.day, p.hour, p.minute) / 1000 - Math.floor(at / 60) * 60;
     };
   } catch {
-    return () => f.utcOffsetSeconds;
+    const { time } = f.daily;
+    const k = time.findIndex((x) => dayKeyAt((x + 43_200) * 1000, f.utcOffsetSeconds) === date);
+    return time[k + 1] != null && time[k + 1]! - time[k]! !== 86_400 ? null : () => f.utcOffsetSeconds;
   }
 }
 
@@ -56,7 +59,8 @@ export interface Tomorrow {
  */
 export function tomorrowSays(f: Forecast, date: string, lang: Lang): Tomorrow | null {
   const { time, code, precipProb } = f.hourly;
-  const off = offsetAt(f);
+  const off = offsetAt(f, date);
+  if (!off) return null;
   // An hour's weather stands at its end.
   const hours = time.slice(0, -1).map((at, i) => {
     const there = at + off(at);
@@ -81,34 +85,42 @@ export function tomorrowSays(f: Forecast, date: string, lang: Lang): Tomorrow | 
     const h = list.find(isSure) ?? (since ? undefined : list.find((x) => x.p >= someChance(f)));
     return h && { hour: h.hour, sure: isSure(h), again: isSure(h) && (going || (!!last && last.hour >= 18 && last.i >= midnight - 6)), code: h.code, i: h.i };
   };
-  const say = (what: string, x: { hour: number; sure: boolean; again: boolean }) => {
+  type Told = { what: string; hour: number; sure: boolean; again: boolean; worse?: { what: string; hour: number } };
+  const say = ({ what, worse, ...x }: Told): string => {
+    // As today's own words have it: "freezing rain from 1 AM, heavy from 5 AM".
+    if (worse) return translate(lang, worse.what === "heavy freezing rain" ? "{first}, heavy from {time}" : "{first}, with hail from {time}", { first: say({ what, ...x }), time: `{${worse.hour}}` });
     const words = x.again ? "{what} again from {time}" : x.sure ? "{what} from {time}" : what.startsWith("thunderstorms") ? `${what} possible from {time}` : "{what} possible from {time}";
     return translate(lang, words, { what: translate(lang, what), time: `{${x.hour}}` });
   };
   const whole = (list: string[]) => translate(lang, "Tomorrow: {what}.", { what: list.join(", ") });
 
-  let found = DANGERS.flatMap(([what, is, milder]) => {
+  let found = DANGERS.flatMap(([what, is, milder]): (Told & { milder?: string; i: number })[] => {
     const x = begins(is);
     return x ? [{ what, milder, ...x }] : [];
   });
-  // Of one hour the graver name, unless only the milder one is likely.
+  // Of one hour the graver name, unless only the milder one is likely; and likely later than the milder one, both in one.
   for (const x of found) {
-    const y = found.find((o) => o.what === x.milder && o.hour === x.hour);
-    if (y) found = found.filter((o) => o !== (y.sure && !x.sure ? x : y));
+    const y = found.find((o) => o.what === x.milder);
+    if (y && y.i === x.i) found = found.filter((o) => o !== (y.sure && !x.sure ? x : y));
+    else if (y?.sure && x.sure && y.i < x.i) found = found.map((o) => (o === x ? { ...y, worse: x } : o)).filter((o) => o !== y);
   }
   // Likely ones first, the gravest of them before the others.
   const [first, second] = [...found.filter((x) => x.sure), ...found.filter((x) => !x.sure)];
   if (first) {
-    const both = second && whole([first, second].sort((a, b) => a.i - b.i).map((x) => say(x.what, x)));
     // The hours as they're longest.
-    const long = both?.replace(/\{\d+\}/g, lang === "es" ? "las 12 a. m." : "12 AM");
-    return { text: long && long.length <= ROOM[lang]! ? both! : whole([say(first.what, first)]) };
+    const fits = (text: string) => text.replace(/\{\d+\}/g, lang === "es" ? "las 12 a. m." : "12 AM").length <= ROOM[lang]!;
+    const both = second && whole([first, second].sort((a, b) => a.i - b.i).map(say));
+    const one = whole([say(first)]);
+    return { text: both && fits(both) ? both : fits(one) ? one : whole([say({ ...first, again: false })]) };
   }
   const wet = begins(isWet);
   if (!wet?.sure || wet.again) return null;
-  const spell = hours.slice(wet.i).filter((h, k, all) => isWet(h.code) && all.slice(0, k).every((x) => isWet(x.code)));
-  const what = spell.every((h) => rains(h.code)) ? "rain" : spell.every((h) => snows(h.code)) ? "snow" : "rain or snow";
-  return { text: whole([say(what, wet)]), dry: true };
+  // Only its hours before 9 AM: thunder at 10 made "rain or snow" of a July rain.
+  const rest = hours.slice(wet.i);
+  const end = rest.findIndex((h) => !ahead(h) || !isWet(h.code));
+  const spell = end < 0 ? rest : rest.slice(0, end);
+  const what = !spell.some((h) => snows(h.code)) ? "rain" : spell.some((h) => rains(h.code)) ? "rain or snow" : "snow";
+  return { text: whole([say({ ...wet, what })]), dry: true };
 }
 
 /** The same behind a briefing at this time: from noon on, by today's day of the place. */
