@@ -5,7 +5,7 @@
  */
 import { decodePack } from "../../hazard-packs";
 import { speaksOf, type Message } from "../../world/cap";
-import { endsWith, inOrder, means, newestOf, UNCLEAR_MS, until as meantUntil, type Meant, type Out } from "../../world/in-effect";
+import { inOrder, means, newestOf, UNCLEAR_MS, until as meantUntil, type Meant, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
 import type { WorldWarning } from "../../world/types";
 import type { PolygonalGeometry } from "../../geo";
@@ -153,8 +153,7 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
     const ids = idsOf(source.id, w);
     // Its own message was read again, not only an older one under the same identifier: what that says counts, also that it's over.
     const sent = Date.parse(w.sent);
-    const last = ids.map((id) => read.get(id)).find((m) => m && sent <= m.sent);
-    if (sent <= (shown.get(w.id) ?? -Infinity) || (last && endsWith(last, w) !== "in part") || ids.some((id) => means(gone, id, sent))) continue;
+    if (sent <= (shown.get(w.id) ?? -Infinity) || ids.some((id) => sent <= (read.get(id)?.sent ?? -Infinity) || means(gone, id, sent))) continue;
     const came = before.trail?.from[w.id];
     const still = !!came && named.has(came.address);
     const lastNamed = still ? at : (before.stayed[w.id] ?? before.at);
@@ -168,7 +167,7 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
     if (shown.has(w.id)) older.add(w.id);
     if (came) from[w.id] = came;
     // Worked out anew each time: once the list names it again, or what put the doubt on it is gone, it's as sure as before.
-    const doubt = left || !!last || (came ? came.doubt : w.maybeWithdrawn) || ids.some((id) => means(doubted, id, sent)) || (between.get(speaksOf(w)) ?? 0) > sent;
+    const doubt = left || (came ? came.doubt : w.maybeWithdrawn) || ids.some((id) => means(doubted, id, sent)) || (between.get(speaksOf(w)) ?? 0) > sent;
     more.push(doubt ? inDoubt(o) : sure(o));
   }
   return { out: more.length ? [...out.filter((o) => !older.has(o.warning.id)), ...more].sort(inOrder) : [...out], stayed, from };
@@ -211,8 +210,8 @@ export function sentOf(sourceId: string, before: Before | undefined, taken: Trai
   return out;
 }
 
-/** And with those that the new messages take back. `everyone`: also whom we never had, where the list keeps what's over. */
-export function takenBy(before: Trail["taken"], addressOf: ReadonlyMap<Message, string>, named: ReadonlyMap<string, number>, at: number, everyone: boolean): Trail["taken"] {
+/** And with those that the new messages take back. `everyone`: also whom we never had, where the list keeps what's over. `had`: when those we had were sent (`sentOf`). */
+export function takenBy(before: Trail["taken"], addressOf: ReadonlyMap<Message, string>, named: ReadonlyMap<string, number>, at: number, everyone: boolean, had: ReadonlyMap<string, ReadonlySet<number>> = new Map()): Trail["taken"] {
   const own = new Map<string, Message[]>();
   for (const m of addressOf.keys()) own.set(m.id.toLowerCase(), [...(own.get(m.id.toLowerCase()) ?? []), m]);
   const out = { ...before };
@@ -224,10 +223,13 @@ export function takenBy(before: Trail["taken"], addressOf: ReadonlyMap<Message, 
       const all = own.get(id);
       const sent = meantUntil(m, id);
       const it = all?.find((x) => x.sent <= sent);
-      if (id === who || (all ? !it : !everyone && !(id in before)) || (anew.has(id) && out[id]!.sent >= sent)) continue;
+      // It names the time of one that we had, and only a newer one is there under that identifier: it means the old one, also the next time.
+      const time = m.times?.get(id);
+      const old = time != null && had.get(id)?.has(time) ? time : undefined;
+      if (id === who || (all ? !it && old == null : !everyone && !(id in before)) || (anew.has(id) && out[id]!.sent >= sent)) continue;
       const address = (it && addressOf.get(it)) ?? before[id]?.address ?? by;
       anew.add(id);
-      const itself = it?.sent ?? before[id]?.own;
+      const itself = it?.sent ?? old ?? before[id]?.own;
       out[id] = { sent, ...(itself != null && { own: itself }), address, named: named.has(address) ? at : (before[id]?.named ?? at), by, seen: at, who, cancels: m.type === "Cancel", until: m.until };
     }
   }

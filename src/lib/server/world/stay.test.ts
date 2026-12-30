@@ -316,6 +316,20 @@ it("empty right after more than a day without a list, or with nothing remembered
     expect(await look(answer, T + 31 * HOUR)).toEqual([0, "whole"]);
     dir = mkdtempSync(path.join(tmpdir(), "stay-"));
   }
+  // The three hours don't begin anew with every start: a calm country is called calm, however often the reader has slept meanwhile.
+  for (const [h, says] of [[40, "partial"], [42, "partial"], [44, "whole"], [46, "whole"], [80, "whole"]] as const) {
+    // (Only after a day without anybody they do.)
+    if (h === 80) for (const more of [60, 78]) {
+      expect(await look(reader(how, WRITE_MS), T + more * HOUR)).toEqual([0, "whole"]);
+      await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+    }
+    expect(await look(reader(how, WRITE_MS), T + h * HOUR), String(h)).toEqual([0, says]);
+    await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+    // What stands in the file is no list, for this version and for older ones, which only know `at` and `list`.
+    const l = JSON.parse(readFileSync(path.join(dir, NAME), "utf8")).lists.no as { at: number; list: string };
+    if (says === "partial") expect([l.at, l.list]).toEqual([T + 40 * HOUR, ""]);
+    expect("failed" in (await reader(how)({ source: "no", now: T + h * HOUR, dir, kept: true }))).toBe(says === "partial");
+  }
 });
 
 it("in a list of what holds now one that's named without its cancellation holds, in doubt, though that one had ended meanwhile", async () => {
@@ -381,8 +395,7 @@ it("a warning sent again under the identifier of a cancelled one is a new one, o
   for (const [minutes, says] of [[20, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [199, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [201, [[], "whole"]], [206, [[], "whole"]]] as const) expect(await look(doubted, minutes), String(minutes)).toEqual(says);
   // The last one we had runs out meanwhile: some may be missing all the same. But with all of them over an empty list is what it is.
   const short = { again: again.replaceAll(/<expires>[^<]*/g, "<expires>2026-12-28T21:30:00+00:00") };
-  // Or about to be over when it was gone.
-  for (const [before, minutes, says] of [[60, 85, "partial"], [60, 95, "partial"], [80, 84, "whole"], [89, 95, "whole"]] as const) {
+  for (const [before, minutes, says] of [[60, 85, "partial"], [60, 95, "partial"], [89, 95, "whole"]] as const) {
     dir = mkdtempSync(path.join(tmpdir(), "stay-"));
     const one = reader(list, WRITE_MS);
     files = short;
@@ -390,6 +403,21 @@ it("a warning sent again under the identifier of a cancelled one is a new one, o
     files = {};
     if (says === "partial") await look(one, 65);
     expect((await look(one, minutes))[1], `${before} ${minutes}`).toBe(says);
+  }
+  // About to be over when the list was empty: it stays till its end, in doubt, and then the empty list is believed. Over a restart too.
+  for (const restarts of [false, true]) {
+    dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+    let one = reader(list, WRITE_MS);
+    files = short;
+    await look(one, 78);
+    files = {};
+    for (const [minutes, says] of [[80, "partial"], [81, "partial"], [89, "partial"], [91, "whole"], [96, "whole"]] as const) {
+      if (restarts) {
+        await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+        one = reader(list, WRITE_MS);
+      }
+      expect(await look(one, minutes), `${restarts} ${minutes}`).toEqual([says === "partial" ? [new Date(at + 10 * MIN).toISOString()] : [], says]);
+    }
   }
   dir = mkdtempSync(path.join(tmpdir(), "stay-"));
   files = { again };
@@ -605,24 +633,10 @@ describe("a list of what was sent", () => {
     const look = begin();
     await look(at);
     files = { b: next("b", "Cancel", "IT", 0).replace(/<cap:sent>[^<]*/, `<cap:sent>${iso(own + 5 * MIN)}`).replace(/<cap:references>[^<]*/, `<cap:references>x,${ID},${iso(own)}`), again: real.replace(/<cap:sent>[^<]*/, `<cap:sent>${iso(own + 6 * MIN)}`) };
-    expect(await look(at + 5 * MIN)).toEqual({ ids: [ID], doubt: [] });
-  });
-
-  it("a last word under the same identifier that warns of nothing ends only the places it names; elsewhere it puts a doubt on it", async () => {
-    const place = /<cap:areaDesc>([^<]*)/.exec(real)![1]!;
-    const last = next(ID, "Cancel", "nobody", 30);
-    for (const [places, says] of [[place, { ids: [], doubt: [] }], ["Elsewhere", { ids: [ID], doubt: [ID] }]] as const) {
-      dir = mkdtempSync(path.join(tmpdir(), "stay-"));
-      const file = last.replaceAll(/<cap:areaDesc>[^<]*/g, `<cap:areaDesc>${places}`);
-      files = { a: real };
-      const look = begin();
-      await look(at);
-      files = { a: real, b: file };
-      expect(await look(at + MIN), places).toEqual(says);
-      await written();
-      files = { a: null, b: file };
-      expect(await begin()(at + 2 * MIN), places).toEqual(says);
-    }
+    // And it stays so for as long as the cancellation is listed, over a restart too.
+    for (const minutes of [5, 10, 15]) expect(await look(at + minutes * MIN), `${minutes}`).toEqual({ ids: [ID], doubt: [] });
+    await written();
+    for (const again = begin(), minutes = [20, 25]; minutes.length; ) expect(await again(at + minutes.shift()! * MIN)).toEqual({ ids: [ID], doubt: [] });
   });
 
   it("remembers only so many", () => {

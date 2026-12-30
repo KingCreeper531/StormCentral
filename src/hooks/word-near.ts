@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
-import { heatNear, withHeat } from "@/lib/aviation/heat";
+import { heatNear, levelNear, withHeat } from "@/lib/aviation/heat";
 import { FREEZES_C } from "@/lib/aviation/now";
 import { DRY_KM, dryNear, goodFor, isPast, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
@@ -47,8 +47,9 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const beside = (f: Forecast, at: number) => (far && at <= far.until && f.current.falls && !f.current.reported && !isIce(f.current.code ?? 0) ? { ...f, current: { ...f.current, reported: far } } : f);
   const sky = skyNear(airports, here, now);
   const heat = heatNear(all, here, now);
+  const level = source === "nws" ? levelNear(all, here, now) : null;
   // How long that's good, for who isn't there to ask again (the widget).
-  const until = Math.min(word?.code != null ? word.at + goodFor(word.code) : Infinity, heat ? heat.airport.at + 4_500_000 : Infinity);
+  const until = Math.min(word?.code != null ? word.at + goodFor(word.code) : Infinity, heat ? heat.airport.at + 4_500_000 : Infinity, level ? level.airport.at + 4_500_000 : Infinity);
   // The words go by the forecast's own heat, as they were counted: the airport's comes last, after the radar's word too, and is held to them all.
-  return { until, onto: (f: Forecast, at: number, radar = (named: Forecast) => named) => withHeat(radar(withIceThere(withSkyNear(beside(withReported(withAirport(f, at, word), f, at, reported, dry), at), at, sky))), at, heat) };
+  return { until, onto: (f: Forecast, at: number, radar = (named: Forecast) => named) => withHeat(radar(withIceThere(withSkyNear(beside(withReported(withAirport(f, at, word), f, at, reported, dry), at), at, sky))), at, heat, level) };
 }
