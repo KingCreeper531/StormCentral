@@ -37,6 +37,10 @@ it("of very many, the rest by their number and their own places, however few the
   expect(html.match(/<article/g)).toHaveLength(30);
   expect(html).toContain("And 2 more without a place on the map. Their places: Coast N30, Bank N30, Coast N31, Bank N31.");
   expect(shown(all.slice(0, 31), [])).toContain("And 1 more without a place on the map. Their places: Coast N30, Bank N30.");
+  // Mexico's name no places.
+  const nameless = shown(all.map((w) => ({ ...w, where: [] })), []);
+  expect(nameless).toContain("And 2 more without a place on the map.");
+  expect(nameless).not.toContain("Their places");
 });
 
 it("by a device's clock that nobody has checked nothing is taken off", () => {

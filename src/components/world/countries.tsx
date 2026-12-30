@@ -24,6 +24,7 @@ function Country({ s, name, now }: { s: WorldMapNow["sources"][number]; name: st
   // No map and no place's page has these whole: here each is told, with its name, level and times.
   const all = s.warnings.filter((w) => (!w.area || w.area.lacking) && (!w.ends || !isPast(Date.parse(w.ends), now)));
   const rest = all.slice(TOLD_MOST);
+  const places = [...new Set(rest.flatMap((w) => w.where))].slice(0, PLACES_MOST);
   return (
     <li ref={ref} id={s.id} tabIndex={-1} className="space-y-1 py-3 text-sm text-ink-2 outline-none">
       <h2 className="font-semibold text-ink">{name}</h2>
@@ -34,7 +35,8 @@ function Country({ s, name, now }: { s: WorldMapNow["sources"][number]; name: st
       ))}
       {rest.length > 0 && (
         <p>
-          {t.plural(rest.length, "And {n} more without a place on the map.", "And {n} more without a place on the map.")} {t("Their places: {places}.", { places: [...new Set(rest.flatMap((w) => w.where))].slice(0, PLACES_MOST).join(", ") })}
+          {t.plural(rest.length, "And {n} more without a place on the map.", "And {n} more without a place on the map.")}
+          {places.length > 0 && ` ${t("Their places: {places}.", { places: places.join(", ") })}`}
         </p>
       )}
       {s.leavesOut && <p>{t(s.leavesOut)}</p>}

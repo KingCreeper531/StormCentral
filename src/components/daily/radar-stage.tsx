@@ -217,7 +217,7 @@ export default function RadarStage({
               <b className={cn("font-[650] tabular", !words.none && "whitespace-nowrap")}>{words.time}</b> <span className={cn("text-ink-2", !loop.holes?.size && "whitespace-nowrap")}>{words.age}</span>
               {words.source && <span className="sr-only">, {words.source}</span>}
             </p>
-            <div {...MAP_OVERLAY} className="on-frame flex gap-2 bg-transparent!">
+            <div {...MAP_OVERLAY} className="on-frame flex flex-wrap gap-2 bg-transparent!">
               <PlayButton loop={loop} className="size-11 border border-frame-line bg-frame! text-frame-ink!" iconClass="size-5" />
               <OpenRadar onOpen={open} className="h-11 border-frame-line bg-frame! hover:bg-frame-2!" />
             </div>
