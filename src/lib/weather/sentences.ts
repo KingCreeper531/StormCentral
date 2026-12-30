@@ -415,17 +415,24 @@ const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
  * "4 AM", or "4 AM Tuesday" where the hour alone would be taken for today's: one long rain counts as a whole, also past
  * midnight, and at 6 AM "heavy snow from 4 AM" was read as over already. In the evening the night's own hours need no day.
  */
-const hourAhead = (f: Forecast, now: number, at: number, t: Translator): string =>
-  atHour(f.timezone, at, t) + (at <= nextMidnight(f, now) || (period(f, now).night && at <= period(f, now).until) ? "" : `${t.lang === "es" ? " del" : ""} ${fmtIn(f.timezone, { weekday: "long" }, t.locale).format(at)}`);
+const hourAhead = (f: Forecast, now: number, at: number, t: Translator, bare = false): string =>
+  atHour(f.timezone, at, t) + (bare || at <= nextMidnight(f, now) || (period(f, now).night && at <= period(f, now).until) ? "" : `${t.lang === "es" ? " del" : ""} ${fmtIn(f.timezone, { weekday: "long" }, t.locale).format(at)}`);
 
-function fromThen(f: Forecast, now: number, h: Hour, t: Translator): string {
+/** Whether ice falls now, by the sky's word or by the hour we're in. */
+function iceNow(f: Forecast, now: number): boolean {
+  const here = hours(f, now, now + 1) ?? [];
+  return isIce((f.current.falls && f.current.code) || (wetNow(f, now, here) && wordNow(f, now, here)) || 0);
+}
+
+/** `bare`: without its day, which stands before it. */
+function fromThen(f: Forecast, now: number, h: Hour, t: Translator, bare = false): string {
   const kind = dangerOf(f, h);
   // In the hour we're in, while the sky and the 15 minutes don't have it: no time that's past, and nothing certain.
   if (h.from <= now) return t(kind === "storm" ? "thunderstorms possible" : kind === "heavy" ? "heavy snow possible" : "freezing rain possible");
-  const time = hourAhead(f, now, h.from, t);
+  const time = hourAhead(f, now, h.from, t, bare);
   // Behind "Freezing rain at Millbrook airport, 40 min ago." it comes again.
   const { reported } = f.current;
-  const again = kind === "freezing" && ((!!f.current.falls && isIce(f.current.code ?? 0)) || (!!reported && now <= reported.named && /^Freezing rain/.test(reported.what)));
+  const again = kind === "freezing" && (iceNow(f, now) || (!!reported && now <= reported.named && /^Freezing rain/.test(reported.what)));
   if (isLikely(h)) return t(again ? "{what} again from {time}" : "{what} from {time}", { what: t(NOUN[kind]), time });
   // No hour of it is likely, all of them together are: "80% chance of freezing rain" is neither certain nor just "possible".
   if ((h.own ?? 0) >= LIKELY) return t("{p}% chance of {what} from {time}", { p: Math.round(h.own!), what: t(NOUN[kind]), time });
@@ -454,6 +461,8 @@ interface FirstRain {
   then: Hour[];
   /** That is only the hour from which the rain is snow; behind dangers it's the last of them. */
   turn?: Hour;
+  /** The chance (%) of what is named, where no hour of it is likely by itself: then it's always said. */
+  p?: number;
 }
 
 /**
@@ -500,28 +509,50 @@ function firstRain(f: Forecast, now: number, list: readonly Hour[], end: number)
   return { at: over.length ? q!.from : hour!.from, kind, then, turn };
 }
 
-/** After a dry night: what begins from 6 to 9 AM, or is likelier than not to fall then. */
+/**
+ * After a dry night: what begins from 6 to 9 AM, or is likelier than not to fall then. Where the first hour with a chance
+ * worth naming isn't likely by itself, what falls in it has its own chance, and a danger that isn't it its own hour:
+ * "Freezing rain from about 6 AM" stood for 45% of rain at 6 and 25% of ice at 8.
+ */
 function earlyRain(f: Forecast, now: number, early: readonly Hour[], until: number): FirstRain | null {
   const rain = firstRain(f, now, early, until);
-  const first = early.find((h) => h.state !== "dry");
-  return rain ?? (first && (chanceFrom(f, now, early) ?? 0) >= LIKELY ? { at: first.from, kind: kindOf(f, riskyOf(early)), then: [] } : null);
+  const k = early.findIndex((h) => h.state !== "dry" && (h.chance ?? 100) >= someChance(f));
+  const first = early[k];
+  if (rain && !(first && first.from < rain.at)) return rain;
+  if (!first || early.slice(0, k + 1).some((h) => h.state === "unknown") || (chanceFrom(f, now, early) ?? 0) < LIKELY) return null;
+  const grave = (h: Hour) => ["storm", "freezing"].includes(kindOf(f, [h]));
+  const like = early.slice(k).filter((h) => h.state !== "dry" && (grave(first) ? kindOf(f, [h]) === kindOf(f, [first]) : !grave(h)));
+  const kind = kindOf(f, like);
+  return { at: first.from, kind, then: dangersIn(f, now, early.slice(k), kind).filter((h) => h.own! >= someChance(f)), p: chanceFrom(f, now, like)! };
 }
 
-/** The dangers that begin after this part of the day, up to 9 AM, the gravest first: with this chance (%) at least, and of one that it has itself only when it's likely from then on. */
-const earlyDangers = (f: Forecast, now: number, list: readonly Hour[], early: readonly Hour[], least: number): Hour[] =>
+/** The dangers that begin after this part of the day, up to 9 AM, the gravest first: with this chance (%) at least, none that is named already (`named`), and of one that today's own words (`said`) have as a small chance only a likely hour. */
+const earlyDangers = (f: Forecast, now: number, list: readonly Hour[], early: readonly Hour[], named: readonly Hour[], least: number, said: string, t: Translator): Hour[] =>
   dangersIn(f, now, early, null)
     .filter((h) => {
-      const had = chanceFrom(f, now, list.filter((x) => dangerOf(f, x) === dangerOf(f, h)));
-      return had ? had < LIKELY && h.own! >= LIKELY : h.own! >= least;
+      const kind = dangerOf(f, h);
+      const same = (x: Hour) => dangerOf(f, x) === kind;
+      // Nor what goes on from the hour before: it began already.
+      if (named.some((x) => x.from >= early[0]!.from && same(x)) || list.some((x) => x.to === h.from && same(x) && isLikely(x))) return false;
+      return said.toLowerCase().includes(t(NOUN[kind])) ? isLikely(h) && (chanceFrom(f, now, list.filter(same)) ?? 0) < LIKELY : h.own! >= least;
     })
     // Freezing, heavy, storm: the alphabet has them in that order.
     .sort((a, b) => (dangerOf(f, a) < dangerOf(f, b) ? -1 : 1));
+
+/** 6 AM, where the evening's sentence says no more than "Dry until at least": after it comes a chance worth naming. */
+function dryTo(f: Forecast, now: number): number | null {
+  if (hourNow(f, now) < 0) return null;
+  const { night, end, until } = period(f, now);
+  const list = night && hours(f, now, end);
+  const early = hours(f, end, until);
+  return list && early && !wetNow(f, now, list) && allDry(f, now, list, end) && flat(f, now, list) && !earlyRain(f, now, early, until) && (chanceFrom(f, now, early) ?? 0) >= someChance(f) ? end : null;
+}
 
 /** Whether hours before this rain add this much (%) to the chance: "92% from about 11 PM" was 54% from then on. */
 const SOONER = 10;
 function maySooner(f: Forecast, now: number, at: number, list: readonly Hour[]): boolean {
   const [all, then] = [chanceFrom(f, now, list), chanceFrom(f, at, list)];
-  return all != null && then != null && all - then >= SOONER;
+  return !byQuarters(f, now, at) && all != null && all - (then ?? 0) >= SOONER;
 }
 
 /** Whether 15-minute figures have this rain: they come without a chance. */
@@ -535,8 +566,8 @@ const byQuarters = (f: Forecast, now: number, at: number) => quarters(f, now).so
  * when a good part of it belongs to what else falls.
  */
 function startsAbout(f: Forecast, { t, now }: Say, rain: FirstRain, list: readonly Hour[]): string | null {
-  const p = byQuarters(f, now, rain.at) ? null : chanceFrom(f, rain.at, list);
-  const own = isDangerKind(rain.kind) ? chanceFrom(f, rain.at, list.filter((h) => kindOf(f, [h]) === (rain.kind === "heavy" ? "snow" : rain.kind))) : p;
+  const p = rain.p ?? (byQuarters(f, now, rain.at) ? null : chanceFrom(f, rain.at, list));
+  const own = !rain.p && isDangerKind(rain.kind) ? chanceFrom(f, rain.at, list.filter((h) => kindOf(f, [h]) === (rain.kind === "heavy" ? "snow" : rain.kind))) : p;
   return p == null || p - (own ?? 0) >= SOONER ? null : withDangers(t("{p}% chance of {what} from about {time}.", { p: Math.round(p), what: t(NOUN[rain.kind]), time: atHour(f.timezone, rain.at, t) }), f, now, rain.then, t, leads(rain));
 }
 
@@ -590,7 +621,10 @@ export function quietHeading(f: Forecast, say: Say, /** Without the snow behind 
   let dangers: Hour[] = [];
   /** Without them, the hour in which rain turns to snow or back. */
   let turns: Hour | undefined;
-  let named: Hour[] | undefined;
+  /** What the rain that's named turns into, past the end of the day too. */
+  let after: readonly Hour[] = [];
+  /** The sentence ends the rain by a time: then what comes before 9 AM is another. */
+  let ended = false;
   const wet = wetNow(f, now, list);
   const dryPeriod = !wet && allDry(f, now, list, end);
   const next = night && dryPeriod ? earlyRain(f, now, early, until) : null;
@@ -617,22 +651,21 @@ export function quietHeading(f: Forecast, say: Say, /** Without the snow behind 
     if (!f.current.snowsOn && !grim && (kind === "rain" || (kind === "snow" && kindOf(f, here) === kind)) && !(bare && dangers.length)) turns = turnOf(f, kind, later, dangers);
     if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, now, turns ? [...dangers, turns] : dangers, t, !dangers.length || (kind === "snow" && dangerOf(f, dangers[0]!) === "heavy") || grim || isDangerKind(kindOf(f, here)));
     // Nor is snow over by the end of the rain after it, unless its word has rain too: "Rain and snow".
-    else first = over == null || (stop != null && stop !== over) || (kind === "snow" && word !== 68 && word !== 69 && kindOf(f, later.filter((h) => h.falls).slice(-1)) === "rain") ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
+    else first = !(ended = !(over == null || (stop != null && stop !== over) || (kind === "snow" && word !== 68 && word !== 69 && kindOf(f, later.filter((h) => h.falls).slice(-1)) === "rain"))) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over!, t) });
   } else if (dryPeriod && !next) {
-    // Nothing is claimed of a small chance after it, but nor is the night dry without an end.
-    first = say.noDry ? "" : flat(f, now, list) ? night && !flat(f, now, early) ? `${t("Dry until at least {time}", { time: atHour(f.timezone, end, t) })}.` : drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
+    // Nothing is claimed of a smaller chance after it, but nor is the night dry without an end.
+    first = say.noDry ? "" : flat(f, now, list) ? dryTo(f, now) ? `${t("Dry until at least {time}", { time: atHour(f.timezone, end, t) })}.` : drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
   } else {
     const rain = next ?? firstRain(f, now, list, end);
+    after = rain?.then ?? [];
     const ahead = next ? early : list;
     const timed = rain && rain.at > now;
     // It's the last of them.
     if (bare && rain?.turn && rain.then.length > 1) rain.turn = void rain.then.pop();
     turns = rain?.turn;
     dangers = dangersIn(f, now, ahead, null);
-    // One long rain has its own past the end of the day.
-    if (rain && rain.then.length > dangers.length) named = rain.then;
     if (!next && rain && mayFallNow(f)) first = sometime(f, now, list, rain, night, morning, t);
-    else if (timed && (next || byQuarters(f, now, rain.at) || !maySooner(f, now, rain.at, list))) {
+    else if (timed && (next || !maySooner(f, now, rain.at, list))) {
       first = startsAbout(f, say, rain, ahead) ?? withDangers(t("{what} from about {time}.", { what: upper(t(NOUN[rain.kind])), time: atHour(f.timezone, rain.at, t) }), f, now, rain.then, t, leads(rain));
     } else if (timed || list.every((h) => h.state !== "unknown")) {
       const chance = chanceFrom(f, now, list) ?? 0;
@@ -654,12 +687,22 @@ export function quietHeading(f: Forecast, say: Say, /** Without the snow behind 
   if (first == null) return null;
   // Nor behind an airport's thunder or ice.
   if (!bare && turns && dangers.length && (first.length > ROOM || (there && reported?.grave))) return quietHeading(f, say, true);
-  // Behind it the dangers of the early morning, and after a night without more rain whatever begins then.
-  // Beside a danger of today there's room for the gravest alone, and beside two for none.
-  named ??= turns ? [...dangers, turns] : dangers;
-  const more = next || named.length > 1 ? [] : earlyDangers(f, now, [...new Set([...list, ...named])], early, night ? someChance(f) : LIKELY).slice(0, named.length ? 1 : 3);
-  if (night && !next && !more.length && named.length < 2 && !list.some((h) => h.from > now && h.state === "wet") && !quarters(f, now).some((x) => x.from > now && x.mm >= WET_MM)) more.push(...early.filter((h) => h.state === "wet").slice(0, 1));
-  if (more.length) first = first ? withDangers(first, f, now, more, t, true) : `${upper(more.map((h) => fromThen(f, now, h, t)).join(", "))}.`;
+  // Behind it the dangers of the early morning, in the order of their hours, and after a night without more rain whatever begins then.
+  // One long rain has dangers of its own past the end of the day. Beside a danger of today there's room for the gravest alone, and beside two for none.
+  const all = [...dangers, ...after, ...(turns ? [turns] : [])];
+  const named = new Set(all.map((h) => dangerOf(f, h))).size;
+  let more = next || named > 1 || !early.length ? [] : earlyDangers(f, now, list, early, all, night ? someChance(f) : LIKELY, first, t).slice(0, named ? 1 : 3);
+  if (night && !next && !more.length && named < 2 && (ended || (!list.some((h) => h.from > now && h.state === "wet") && !wetQuarter(f, now + SLOT_MS, until)))) more = early.filter((h) => h.state === "wet" && !isDangerKind(dangerOf(f, h))).slice(0, 1);
+  const [gravest] = more;
+  const behind = (list: Hour[], before: string) => {
+    const text = list.sort((a, b) => a.from - b.from).map((h, i) => fromThen(f, now, h, t, i > 0)).join(", ");
+    // An airport's report is a sentence of its own.
+    return before && before !== there ? `${before.replace(/\.$/, "")}, ${text}.` : `${before} ${upper(text)}.`.trim();
+  };
+  if (gravest) {
+    const whole = behind([...more], first);
+    first = more.length > 1 && whole.length > ROOM ? behind([gravest], first) : whole;
+  }
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   const said = [oneStop(first), temp].filter(Boolean).join(" ");
@@ -667,9 +710,11 @@ export function quietHeading(f: Forecast, say: Say, /** Without the snow behind 
   return ((dangers.length || turns || more.length) && said.length > ROOM ? oneStop(first) : said) || null;
 }
 
-/** "Freezing rain from 3 AM.": for under a storm that leads, where no other line has it. Up to 9 AM. */
+/** "Freezing rain from 3 AM.": for under a storm that leads, where no other line has it. Up to 9 AM; not what falls already and goes on: the word above says that. */
 export function iceAhead(f: Forecast, { t, now }: Say): string | null {
-  const ice = hourNow(f, now) < 0 ? null : dangersIn(f, now, hours(f, now, period(f, now).until) ?? [], null).find((h) => dangerOf(f, h) === "freezing");
+  const list = hourNow(f, now) < 0 ? null : hours(f, now, period(f, now).until);
+  if (!list) return null;
+  const ice = dangersIn(f, now, iceNow(f, now) ? pastIce(f, now, list) : list, null).find((h) => dangerOf(f, h) === "freezing");
   return ice && ice.from > now && ice.own! >= LIKELY ? oneStop(`${upper(fromThen(f, now, ice, t))}.`) : null;
 }
 
@@ -799,7 +844,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
     const chance = Math.max(chanceFrom(f, now, list) ?? 0, ...list.map((h) => h.chance ?? 0));
     const thunder = list.some((h) => isStorm(f, h));
     const vars = { ...until, p: Math.round(chance), what: t(NOUN[chance < NO_CHANCE || (thunder && chance < someChance(f)) ? "rain" : kindOf(f, riskyOf(list))]) };
-    const title = chance < NO_CHANCE && !thunder ? t("Dry until at least {time}", until) : chance < someChance(f) ? t("Little chance of {what} until {time}", vars) : t("{p}% chance of {what} until {time}", vars);
+    const title = chance < NO_CHANCE && !thunder ? t("Dry until at least {time}", { time: atHour(tz, Math.max(end, dryTo(f, now) ?? 0), t) }) : chance < someChance(f) ? t("Little chance of {what} until {time}", vars) : t("{p}% chance of {what} until {time}", vars);
     return { title, starts: null, over: null, overSentence: null };
   }
 
@@ -1024,40 +1069,36 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
   if (today < 0 || !rest || wetNow(f, now, rest)) return null;
   const tz = f.timezone;
 
+  // What begins from 6 to 9 AM after a dry night: with the heading's words, before midnight and after it.
+  const { night, morning, end: last, until } = period(f, now);
+  const list = night && hours(f, now, last);
+  const early = list && allDry(f, now, list, last) ? earlyRain(f, now, hours(f, last, until) ?? [], until) : null;
+  const next = (rain: FirstRain) => withDangers(t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time: atHour(tz, rain.at, t) }) + ".", f, now, rain.then, t, leads(rain));
+  const only = (said: string): NextRain => {
+    const title = said.replace(/\.$/, "");
+    return { title, detail: null, line: title };
+  };
+  if (early) return only((early.p && startsAbout(f, say, early, [])) || next(early));
+
   if (!allDry(f, now, rest, end)) {
     const rain = firstRain(f, now, rest, end);
     const timed = rain && rain.at > now;
-    const { night, morning, end: last } = period(f, now);
     const ahead = hours(f, now, last) ?? rest;
-    if (rain && mayFallNow(f)) {
-      const title = sometime(f, now, ahead, rain, night, morning, t).replace(/\.$/, "");
-      return { title, detail: null, line: title };
-    }
-    if (timed && (byQuarters(f, now, rain.at) || !maySooner(f, now, rain.at, ahead))) {
+    if (rain && mayFallNow(f)) return only(sometime(f, now, ahead, rain, night, morning, t));
+    if (timed && !maySooner(f, now, rain.at, ahead)) {
       // The heading's own words: into the night it looks further than midnight, and one rain has one chance.
-      const said = startsAbout(f, say, rain, ahead) ?? withDangers(t("Next {what} about {time}", { what: t(NOUN[rain.kind]), time: atHour(tz, rain.at, t) }) + ".", f, now, rain.then, t, leads(rain));
-      const title = said.replace(/\.$/, "");
-      return { title, detail: null, line: title };
+      return only(startsAbout(f, say, rain, ahead) ?? next(rain));
     }
     const chance = chanceFrom(f, now, rest) ?? 0;
     if (!timed && rest.some((h) => h.state === "unknown")) return null;
     if (chance >= someChance(f)) {
-      const title = chanceOfAll(f, now, rest, chance, t, (what) => t("{p}% chance of {what} later today", { p: Math.round(chance), what })).replace(/\.$/, "");
-      return { title, detail: null, line: title };
+      return only(chanceOfAll(f, now, rest, chance, t, (what) => t("{p}% chance of {what} later today", { p: Math.round(chance), what })));
     }
   }
 
   // After midnight: at the hour the heading has, without its chance again.
-  const { night, end: six, until } = period(f, now);
-  const list = night && hours(f, now, six);
-  if (list) {
-    const rain = firstRain(f, now, list, six);
-    const next = rain ?? (allDry(f, now, list, six) ? earlyRain(f, now, hours(f, six, until) ?? [], until) : null);
-    if (next && next.at >= end && (next !== rain || byQuarters(f, now, next.at) || !maySooner(f, now, next.at, list))) {
-      const title = withDangers(t("Next {what} about {time}", { what: t(NOUN[next.kind]), time: atHour(tz, next.at, t) }), f, now, next.then, t, leads(next)).replace(/\.$/, "");
-      return { title, detail: null, line: title };
-    }
-  }
+  const rain = list && firstRain(f, now, list, last);
+  if (rain && rain.at >= end && !maySooner(f, now, rain.at, list)) return only(next(rain));
 
   // All that follows says that today is dry, or most likely is, and days after it.
   if (say.noDry || say.noAhead) return null;
@@ -1065,11 +1106,12 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
   const cold = (from: number, to: number) => f.hourly.time.some((x, i) => x * 1000 >= from && x * 1000 <= to && (f.hourly.temp[i] ?? 99) <= 2);
   const midnight = lastMidnight(f, now);
   const sofar = hours(f, midnight, now);
+  const quiet = sofar?.every((h) => h.state === "dry");
   const snowy = cold(midnight, end);
   const what = t(NOUN[snowy ? "mix" : "rain"]);
   const dryToday = !none
-    ? sofar?.every((h) => h.state === "dry") ? t("Little chance of {what} today.", { what }) : t("Little chance of {what} for the rest of the day.", { what })
-    : sofar?.every((h) => h.state === "dry") === true
+    ? quiet ? t("Little chance of {what} today.", { what }) : t("Little chance of {what} for the rest of the day.", { what })
+    : quiet
       ? snowy
         ? t("No rain or snow today.")
         : t("No rain today.")

@@ -58,16 +58,16 @@ export function SavedNote({ f, now, className }: Props) {
 
 /** The word for now where nothing beside it says that an airport nearby has nothing of it: then it's the forecast's, above all under a warning. And never a dry one beside rain that an airport or the radar tells of (`alone`). */
 const wordAlone = ({ code, reported }: Forecast["current"], say: Say) => reported?.alone?.(say) ?? say.t(describeCode(reported?.instead ?? code).label);
-/** Thunder or freezing rain at an airport nearby, with its place, or the ice to come with its hour: nothing else says it under a storm that leads. */
-const graveNear = (f: Forecast, say: Say) => {
+/** Thunder or freezing rain at an airport nearby, with its place, or the ice to come with its hour: nothing else says it under a storm that leads. Not the hour where the page has its own heading (`led` false). */
+const graveNear = (f: Forecast, say: Say, led: boolean) => {
   const { reported } = f.current;
-  return reported?.grave && say.now <= reported.named ? reported.say(say) : iceAhead(f, say);
+  return reported?.grave && say.now <= reported.named ? reported.say(say) : led ? iceAhead(f, say) : null;
 };
 
 const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-ink tabular">{children}</b>;
 
-/** Now, beside the hours under a storm map: the temperature, what it's like, and the figures of the day. */
-export function NowBlock({ f, now, className }: Props) {
+/** Now, beside the hours under a storm map (`led`): the temperature, what it's like, and the figures of the day. */
+export function NowBlock({ f, now, led = false, className }: Props & { led?: boolean }) {
   const t = useT();
   const fmt = useFormat();
   const say = useSay(now);
@@ -78,7 +78,7 @@ export function NowBlock({ f, now, className }: Props) {
   const sun = nextSun(f, now);
   const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   const high = <B>{fmt.temp(f.daily.tMax[d])}</B>;
-  const grave = graveNear(f, say);
+  const grave = graveNear(f, say, led);
   return (
     <section aria-label={t("Current conditions")} className={cn("min-w-0 text-[0.90625rem] leading-[1.4375rem] text-ink-2", className)}>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -116,7 +116,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const c = f.current;
   const d = todayIndex(f, now);
   const sky = wordAlone(c, say);
-  const grave = graveNear(f, say);
+  const grave = graveNear(f, say, true);
   const feels = c.feelsLike == null ? null : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
   const low = fmt.temp(f.daily.tMin[d]);
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);

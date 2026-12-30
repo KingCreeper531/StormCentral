@@ -53,8 +53,10 @@ describe("the evening's sentence names the early morning", () => {
     expect(page(22, [{ code: ICE, from: 33, to: 36 }]).head()).toMatch(/^Dry and cloudy tonight\./);
   });
   it("a small chance after 6 isn't told, but nor is the night dry without an end; hours that are likely only together have their chance", () => {
-    expect(page(22, [{ code: ICE, from: 31, to: 33, p: 12 }]).head()).toMatch(/^Dry until at least 6 AM CST\./);
-    expect(page(22, [{ code: 63, from: 31, to: 33, p: 12 }], { temp: 6 }).head("es")).toMatch(/^Seco al menos hasta las 6 a\. ?m\. CST\. ?|^Seco al menos hasta las 6/);
+    expect(page(22, [{ code: 63, from: 31, to: 32, p: 25 }], { temp: 6 }).head()).toMatch(/^Dry until at least 6 AM CST\./);
+    // Too small to be named anywhere: the night is dry, as it always was.
+    expect(page(22, [{ code: 63, from: 31, to: 32, p: 12 }], { temp: 6 }).head()).toMatch(/^Dry and cloudy tonight\./);
+    expect(page(22, [{ code: 63, from: 31, to: 32, p: 25 }], { temp: 6 }).head("es")).toMatch(/^Seco al menos hasta las 6 a\. ?m\. CST\. ?|^Seco al menos hasta las 6/);
     expect(page(22, [{ code: ICE, from: 30, to: 34, p: 45 }]).head()).toMatch(/^[5-9]\d% chance of freezing rain from about 6 AM/);
   });
   it("names a danger that's only possible as that, and ice that goes on past 6 only once", () => {
@@ -94,8 +96,8 @@ describe("the afternoon's sentence names only the dangers of the night", () => {
     expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head("es")).toMatch(/, lluvia helada desde la 1 .*del miércoles\./);
     expect(page(13, [{ code: 75, from: 30, to: 34 }], { temp: -3 }).head()).toMatch(/, heavy snow from 6 AM CST Wednesday\./);
     expect(page(13, [{ code: 95, from: 26, to: 28 }], { temp: 18 }).head()).toMatch(/, thunderstorms from 2 AM CST Wednesday\./);
-    // The gravest first, whatever comes sooner.
-    expect(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]).head()).toMatch(/, freezing rain from 6 AM CST Wednesday, thunderstorms from 1 AM CST Wednesday\./);
+    // In the order of their hours, the day once.
+    expect(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]).head()).toMatch(/, thunderstorms from 1 AM CST Wednesday, freezing rain from 6 AM CST\./);
   });
   it("not plain rain or light snow, not a small chance, not after 9 AM, and not yet in the morning", () => {
     for (const [at, falls, temp] of [[17.5, { code: 63, from: 25, to: 30 }, 6], [17.5, { code: 73, from: 25, to: 30 }, -3], [17.5, { code: ICE, from: 25, to: 27, p: 20 }, -0.5], [17.5, { code: ICE, from: 33, to: 36 }, -0.5], [9, { code: ICE, from: 25, to: 30 }, -0.5]] as const) expect(page(at, [falls], { temp }).head(), JSON.stringify(falls)).not.toMatch(/ from /);
@@ -118,5 +120,89 @@ describe("the line about the next rain, and the one under a storm that leads", (
     expect(page(20, [{ code: ICE, from: 27, to: 30 }]).ice()).toBe("Freezing rain from 3 AM CST.");
     expect(page(20, [{ code: ICE, from: 31, to: 34 }]).ice("es")).toMatch(/^Lluvia helada desde las 7/);
     for (const falls of [{ code: ICE, from: 34, to: 36 }, { code: ICE, from: 27, to: 28, p: 20 }, { code: 63, from: 27, to: 30 }]) expect(page(20, [falls]).ice()).toBeNull();
+  });
+});
+
+describe("what two readers found", () => {
+  it("no danger twice behind another danger, in a long winter storm", () => {
+    const p = page(14, [{ code: 75, from: 18, to: 24 }, { code: ICE, from: 24, to: 29 }]);
+    expect(p.head()!.match(/freezing rain/gi)).toHaveLength(1);
+    expect(p.head()).toMatch(/heavy snow from about 6 PM CST, freezing rain from midnight/i);
+  });
+  it("the line under a storm doesn't say that ice comes while it falls, only after a pause", () => {
+    expect(page(20, [{ code: ICE, from: 17, to: 31 }]).ice()).toBeNull();
+    expect(page(20, [{ code: ICE, from: 17, to: 22 }, { code: ICE, from: 28, to: 31 }]).ice()).toBe("Freezing rain again from 4 AM CST.");
+  });
+  it("between 6 and 9 AM a chance is told as one, with what falls in that hour, and the line has the same", () => {
+    const two = page(22, [{ code: 63, from: 30, to: 32, p: 45 }, { code: ICE, from: 32, to: 34, p: 25 }], { temp: 6 });
+    expect(two.head()).toMatch(/^Freezing rain possible from 8 AM CST, \d+% chance of rain from about 6 AM CST\.|^\d+% chance of rain from about 6 AM CST, freezing rain possible from 8 AM CST\./);
+    const mixed = page(22, [{ code: 73, from: 31, to: 32, p: 40 }, { code: ICE, from: 32, to: 33, p: 40 }]);
+    expect(mixed.head()).toMatch(/40% chance of snow from about 7 AM CST/);
+    expect(mixed.head()).toMatch(/freezing rain possible from 8 AM CST/i);
+    const one = page(22, [{ code: 73, from: 30, to: 33, p: 30 }]);
+    for (const p of [two, mixed, one]) expect(p.head()!.startsWith(p.line()!)).toBe(true);
+    expect(one.line()).toMatch(/^\d+% chance of snow from about 6 AM CST$/);
+  });
+  it("an airport's report is a sentence of its own, and the danger another", () => {
+    const p = page(15.5, [{ code: 95, from: 25, to: 28 }], { temp: 18 });
+    p.f.current.reported = { say: () => "Nothing was falling at Kansas City airport, 16 mi away, 25 min ago.", named: p.now + 1, what: "", grave: false } as unknown as typeof p.f.current.reported;
+    expect(p.head()).toMatch(/16 mi away, 25 min ago\. Thunderstorms from 1 AM CST Wednesday\./);
+  });
+  it("rain that ends has the snow of the morning behind it", () => {
+    expect(page(22, [{ code: 63, from: 20, to: 24 }, { code: 73, from: 31, to: 35 }]).head()).toMatch(/^Rain now, over by midnight CST, snow from 7 AM CST\./);
+  });
+});
+
+describe("four questions to every sentence, over odd evenings", () => {
+  const KINDS = { "freezing rain": [ICE], "heavy snow": [75], thunderstorms: [95], "rain or snow": [63, 73, 75], snow: [73, 75], rain: [63] } as const;
+  type Name = keyof typeof KINDS;
+  const NAMES = /freezing rain|heavy snow|thunderstorms|rain or snow|snow|rain/gi;
+  const SEEDS = Number(process.env.SEEDS ?? 3000);
+  it("no kind twice, no \"from\" for what falls already, nothing certain that isn't likely in that hour, and the line as the heading", () => {
+    const wrong: string[] = [];
+    let named = 0;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      let x = seed * 2654435761;
+      const rnd = () => ((x = (Math.imul(x ^ (x >>> 15), 2246822519) + 0x9e3779b9) >>> 0) / 2 ** 32);
+      const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)]!;
+      const at = 12 + Math.floor(rnd() * 64) / 4;
+      const falls: Falls[] = [];
+      for (let from = Math.floor(at) + Math.floor(rnd() * 14) - 2; from < 36 && falls.length < 4; ) {
+        const to = from + 1 + Math.floor(rnd() * 6);
+        falls.push({ code: pick([ICE, 63, 73, 75, 95]), from, to, p: pick([25, 40, 45, 55, 70, 90]) });
+        from = to + pick([0, 0, 0, 1, 4]);
+      }
+      const p = page(at, falls, { place: pick(["mix", "nws", "Canada", "Berlin"] as const), quarters: rnd() < 0.5, temp: falls.some((x) => ![63, 95].includes(x.code)) ? -0.5 : 6 });
+      // The 15-minute amounts have no chance: what they have is said as it is.
+      const sure = (hour: number) => !!p.f.minutely15 && hour < at + 4;
+      const hourAt = (text: string) => {
+        const [, h, half] = /^(\d+) ([AP]M)/.exec(text)!;
+        const clock = (Number(h) % 12) + (half === "PM" ? 12 : 0);
+        return [clock, clock + 24].find((h) => h >= Math.floor(at))!;
+      };
+      const has = (hour: number, name: Name, now = sure(hour)) => falls.some((f) => hour >= f.from && hour < f.to && ((f.p ?? 90) >= 50 || now) && (KINDS[name] as readonly number[]).includes(f.code));
+      const [head, line, ice] = [p.head(), p.line(), p.ice()];
+      const say = (what: string) => wrong.push(`${seed} ${what}: now ${at}, ${JSON.stringify(falls)}\n   ${head} | ${line} | ${ice}`);
+      for (const text of [head, line, ice]) {
+        const all: string[] = text?.toLowerCase().match(NAMES) ?? [];
+        if (/no rain|little chance|dry today/i.test(text ?? "")) continue;
+        // A small chance first and a likely hour later are two things: "25% chance of rain tonight, rain from 6 AM".
+        const [once, twice] = all.filter((x, i) => all.indexOf(x) !== i || all.lastIndexOf(x) !== i);
+        if (twice && !(all.filter((x) => x === once).length === 2 && new RegExp(`(chance of ${once}|${once} possible).*, ${once} (again )?from|${once} now`, "i").test(text!))) say("twice");
+        for (const [, chance, name, possible, , time] of (text ?? "").matchAll(/(\d+% chance of )?(freezing rain|heavy snow|thunderstorms|rain or snow|snow|rain)( possible)?( again)? from (?:about )?(\d+ [AP]M)/gi)) {
+          named++;
+          const [k, hour] = [name!.toLowerCase() as Name, hourAt(time!)];
+          if (!chance && !possible && !has(hour, k)) say(`${k} at ${time} isn't likely`);
+          if (!chance && !possible && hour > at && has(hour - 1, k, false)) say(`${k} falls before ${time}`);
+        }
+      }
+      const next = /^Next (.+?) about (\d+ [AP]M)/.exec(line ?? "");
+      if (next && !has(hourAt(next[2]!), next[1] as Name)) say("the line is certain");
+      if (next && hourAt(next[2]!) < 33 && !new RegExp(`${next[1]} from (about )?${next[2]}`, "i").test(head!)) say("the line isn't the heading");
+      const until = [head, line].map((t) => /Dry until at least (\d+ [AP]M)/.exec(t ?? "")?.[1]);
+      if (until[0] && until[1] && until[0] !== until[1]) say("dry until two times");
+    }
+    expect(named).toBeGreaterThan(SEEDS / 2);
+    expect(wrong.length, wrong.slice(0, 40).join("\n")).toBe(0);
   });
 });

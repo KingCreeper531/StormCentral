@@ -954,7 +954,7 @@ describe("a few hundred odd forecasts", () => {
           if (!google && !night) expect(said, `${where}: the day says something else`).toBe(ofToday);
           expect(said).toBeGreaterThanOrEqual(someChance(f));
         } else {
-          expect(head, where).toMatch(/ now(\.|, over by |, (?:\d+% chance of )?(thunderstorms|freezing rain|heavy snow|snow|rain) (possible )?from )/);
+          expect(head, where).toMatch(/ now(\.|, over by |, (?:\d+% chance of )?(thunderstorms|freezing rain|heavy snow|snow|rain) (possible |again )?from )/);
           // The danger it names is in one of the hours to come.
           const danger = / now, (?:\d+% chance of )?(thunderstorms|freezing rain|heavy snow|snow|rain) /.exec(head!)?.[1];
           if (danger) expect(H.code.some((c, i) => H.time[i]! * 1000 > now && (danger === "thunderstorms" ? c! >= 95 : danger === "freezing rain" ? [56, 57, 66, 67].includes(c!) : danger === "heavy snow" ? c === 75 || c === 86 : danger === "snow" ? (c! >= 71 && c! <= 77) || (H.snowfall[i] ?? 0) > 0 || H.temp[i]! <= 0 : c! < 71 || c! >= 80)), where).toBe(true);
