@@ -88,6 +88,7 @@ None. The settings say so for each saved place abroad. A country gets them after
 
 - A place in the US near Mexico: the US pages stay as they are, so Mexico's warnings show on the map there and not on the page.
 - Germany's terms: a changed warning must not carry the DWD's name. Its text is shown unchanged; its shapes lose the corners a map can't show (up to 100 m), and the credit says "modified".
+- New Zealand wants a sentence of its own beside its warnings and in the list of sources, for commercial or professional use (https://about.metservice.com/our-data-access-policy; its feed itself is CC BY 4.0). It's there word for word (`notice` in `sources.ts`), as is Costa Rica's credit (https://www.imn.ac.cr/web/imn/terminos).
 - The three services that send practice alarms marked as real (Barbados, Antigua, Anguilla) stay out.
 
 ## Compared
