@@ -9,7 +9,7 @@ for i,r in c1.iterrows():                       # one case per microphone and 30
     keep.append(i);last[r.mic]=r.t
 C=pd.concat([C.loc[keep],C[C.case==0]]).reset_index(drop=True)
 R=[]
-for y in range(2010,2017):
+for y in (2010,2011,2012,2015,2016):
     for k in('hail','wind'):
         q=pd.read_csv(f'{D}r-{k}-{y}.csv',header=None,dtype=str);q=q.set_axis([*'om yr mo dy date time tz st stf stn mag inj fat loss closs slat slon'.split(),*range(len(q.columns)-17)],axis=1);q=q[q.om!='om'];q[['tz','mag','slat','slon']]=q[['tz','mag','slat','slon']].apply(pd.to_numeric,errors='coerce');q=q[(q.tz==3)&((q.mag>=1)|(k=='wind'))];q['k']=k
         R.append(pd.DataFrame(dict(t=pd.to_datetime(q.date.astype(str)+' '+q.time.astype(str),errors='coerce',format='mixed')+pd.Timedelta('6h'),lat=q.slat,lon=q.slon,k=k)))
@@ -18,7 +18,8 @@ def rep(r):
     t=np.datetime64(r.t);a,b=np.searchsorted(rt,[t-30*m1,t+30*m1]);w=R.iloc[a:b]
     return bool(len(w) and (dist(w.lat.values,w.lon.values,r.lat,r.lon)<=20).any())
 C['rep']=[rep(r) for r in C.itertuples()]
-C['h']=(C.t.dt.hour+C.lon.map(lambda _:0))%24
+C['h']=(C.t.dt.hour+C.t.dt.minute/60+C.lon/15)%24   # sun time
+C['doy']=C.t.dt.dayofyear
 def X(d):
     cl=lambda s:np.minimum(s,75)/15
     ang=2*np.pi*d.h/24
@@ -26,13 +27,13 @@ def X(d):
 C['pick']='';C.loc[C.case==1,'pick']='case';C['of']=-1
 for op in(True,False):
     A=C[(C.case==1)&(C.open==op)];used=set()
-    for kind,n in(('plain',4),('report',2)):
+    for kind,n in(('plain',6),('report',2)):
         B=C[(C.case==0)&(C.open==op)&((C.rep)|(kind=='plain'))];xb=X(B);ix=B.index.values;xa=X(A)
         for rd in range(n):
             for i,x in zip(A.index,xa):
-                d=((xb-x)**2).sum(1);d[[j in used for j in ix]]=1e9;d[B['dist'].values-C.dist[i]>8]=1e9;j=d.argmin()
+                d=((xb-x)**2).sum(1);d[[j in used for j in ix]]=1e9;dh=abs(B.h.values-C.h[i]);ds=abs(B.doy.values-C.doy[i]);d[(abs(B['dist'].values-C.dist[i])>6)|(np.minimum(dh,24-dh)>4)|(np.minimum(ds,365-ds)>60)]=1e9;j=d.argmin()
                 if d[j]<16: used.add(ix[j]);C.loc[ix[j],'pick']=kind;C.loc[ix[j],'of']=i
 Q=C[C.pick!=''].copy();Q.to_pickle('Q.pkl')
 print(Q.groupby(['open','pick']).agg(n=('t','size'),days=('day','nunique'),weeks=('block','nunique'),rep=('rep','mean')))
 print(Q.groupby(['open','case'])[['dist','rank','rv','llrot','rrange','d1','d3']].median())
-print(Q[Q.case==1].mag.value_counts().to_dict(), Q[Q.case==1].groupby(pd.cut(Q.dist,[0,10,25,50])).size().to_dict())
+print(Q[Q.case==1].groupby('open').mag.value_counts().unstack(), Q[Q.case==1].groupby(pd.cut(Q[Q.case==1].dist,[0,10,25,50])).size().to_dict())

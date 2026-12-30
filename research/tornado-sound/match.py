@@ -36,11 +36,14 @@ def year(Y):
         q=rot(t,r.lat,r.lon);tk.append((0,r.t,r.mic,r.dist,r.lat,r.lon,-1,True,*q,*approach(t,s.Latitude,s.Longitude)))
     return rows,tk,why
 from multiprocessing import Pool
-with Pool(4) as p: R=p.map(year,[2011,2012,2013,2014,2015,2016,2010],chunksize=1)
+with Pool(4) as p: R=p.map(year,[2011,2012,2015,2016,2010],chunksize=1)
 rows=sum((r[0] for r in R),[]);tk=sum((r[1] for r in R),[]);why=sum(r[2].get('no rotation listed',0) for r in R)
 C=pd.DataFrame(rows+tk,columns='case t mic dist lat lon mag first rank rv llrot rrange d1 d2 d3'.split())
+free=set(open('../d/free1516.txt').read().split())          # the free days of 2015 and 2016
+def isfree(t):
+    d=(t-pd.Timedelta('12h')).dt.strftime('%Y-%m-%d');return d.str[:4].isin(['2010','2011','2012'])|d.isin(free)
+C=C[isfree(C.t-pd.Timedelta('95min'))&isfree(C.t+pd.Timedelta('65min'))].reset_index(drop=True)   # nothing may reach into a shut day
 C['block']=((C.t-pd.Timedelta('12h')-pd.Timestamp('2010-01-01')).dt.days//7);C['open']=C.block%3==0
 C['day']=(C.t-pd.Timedelta('12h')).dt.date
 C.to_pickle('C.pkl');print(why)
 print(C.groupby(['case','first','open']).agg(n=('t','size'),days=('day','nunique')))
-print(C[(C.case==1)&C['first']][['dist','rank','rv','llrot','rrange','d1','d2','d3']].quantile([.1,.25,.5,.75,.9]).round(0));print(C[C.case==0][['dist','rank','rv','llrot','rrange','d1','d2','d3']].quantile([.1,.25,.5,.75,.9]).round(0))

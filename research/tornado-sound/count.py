@@ -17,13 +17,14 @@ for k,v in M.items(): A[k]=v
 c75=lambda s:np.minimum(s,75)
 A['c1']=c75(A.d1);A['c3']=c75(A.d3)
 RADAR=dict(dist=6,rank=2,rv=8,llrot=12,rrange=25,c1=25,c3=15)
+cyc=lambda x,y,n:np.minimum(abs(x-y),n-abs(x-y))
 def pairs(A,wind=True,ctl=None,cas=None,wide=1.):
     cal=dict(RADAR);
     if wind: cal|=dict(h_w=3,r_w=5)
     a=A[(A.case==1)&(cas if cas is not None else True)];b=A[(A.case==0)&(ctl if ctl is not None else True)]
     cols=list(cal);w=np.array([cal[c]*wide for c in cols]);X=b[cols].values/w;out=[]
     for i,x in zip(a.index,a[cols].values/w):
-        d=abs(X-x);ok=np.flatnonzero((d<=1).all(1));ok=ok[np.argsort((d[ok]**2).sum(1))][:4]
+        d=abs(X-x);ok=np.flatnonzero((d<=1).all(1)&(cyc(b.h.values,a.h[i],24)<=4)&(cyc(b.doy.values,a.doy[i],365)<=60));ok=ok[np.argsort((d[ok]**2).sum(1))][:4]
         out+=[(i,b.index[j],1/len(ok)) for j in ok]
     return pd.DataFrame(out,columns=['i','j','w'])
 def auc(A,P,m,n=2000,seed=1):
@@ -33,6 +34,13 @@ def auc(A,P,m,n=2000,seed=1):
     for _ in range(n):
         c=np.bincount(r.integers(0,len(u),len(u)),minlength=len(u));q=w*c[bi]*np.where(bi==bj,1,c[bj]);o.append((q*s).sum()/q.sum())
     return 100*(w*s).sum()/w.sum(),*(100*np.percentile(o,[2.5,97.5]))
+def shuffled(A,P,m,n=1000,seed=2):
+    # the labels dealt out by chance within every group of a case and its controls
+    r=np.random.default_rng(seed);v=A[m];W=[]
+    for i,g in P.groupby('i'):
+        x=v.loc[[i,*g.j]].values;w=(x[:,None]>x[None])+.5*(x[:,None]==x[None]);W.append((w.sum(1)-.5)/(len(x)-1))
+    o=100*np.array([np.mean([w[r.integers(len(w))] for w in W]) for _ in range(n)])
+    print(f'labels by chance: {m} middle {o.mean():.1f}, 95 of 100 within [{np.percentile(o,2.5):.1f},{np.percentile(o,97.5):.1f}]')
 def show(t,A,P,m,**k):
     if len(P)<20: print(f'{t:46s} too few');return
     print(f'{t:46s} {m:14s} %5.1f [%.1f,%.1f]'%auc(A,P,m,**k),'cases',P.i.nunique(),'days',A.day.loc[P.i].nunique(),'controls',P.j.nunique())
@@ -42,6 +50,7 @@ if __name__=='__main__':
     ms=list(M) if which=='open' else [sys.argv[2]]
     for m in ms:
         show('matched on radar only',A,N,m);show('matched on radar and wind',A,P,m)
+    for m in ms: shuffled(A,P,m)
     print('-- the match itself (should be near 50)')
     for m in list(RADAR)+['h_w','r_w']: show('balance',A,P,m,n=300)
     if which=='count':
@@ -52,8 +61,8 @@ if __name__=='__main__':
         show('controls with a hail or wind report',A,pairs(A,ctl=A.rep),m)
         show('EF1 and stronger',A,pairs(A,cas=A.mag>=1),m);show('EF2 and stronger',A,pairs(A,cas=A.mag>=2),m)
         for l,h in((0,15),(15,30),(30,50)): show(f'{l} to {h} km',A,pairs(A,cas=(A.dist>=l)&(A.dist<h)),m)
-        for q,t in(('p1','30 to 20'),('p2','20 to 10'),('p3','10 to 0')):
+        for q,t in(('p1','32 to 22'),('p2','22 to 12'),('p3','12 to 2')):
             A['x']=A[f'{q}_{z}q']-(A[f'r_{z}q'] if k=='change' else 0);show(f'{t} minutes before',A,P,'x')
-        A['x']=A[f'u{p}_{z}q']-(A[f'ur_{z}q'] if k=='change' else 0);show('by arrival, no travel time',A,P,'x')
+        A['x']=A[f's{p}_{z}q']-(A[f'sr_{z}q'] if k=='change' else 0);show('by when the sound set out',A,P,'x')
         for m2 in M:
             if m2!=m: show('the other measures',A,P,m2)

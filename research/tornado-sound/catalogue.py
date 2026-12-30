@@ -36,6 +36,6 @@ def mda(y):
 if __name__=='__main__':
     S=stations();T=tors();i,d=near(T.slat.values,T.slon.values,T.utc.values,S,75);T['mic']=i;T['dist']=d
     print(len(S),len(T),[(r,int((T.dist<=r).sum())) for r in(10,25,50,75)])
-    with Pool(4) as p: M=pd.concat(p.map(mda,range(2010,2017)))
+    with Pool(4) as p: M=pd.concat(p.map(mda,(2010,2011,2012,2015,2016)))
     S.to_pickle('S.pkl');T.to_pickle('T.pkl');M.sort_values('t').reset_index(drop=True).to_pickle('M.pkl')
     print(len(M),(M.dist<=50).sum());print(M[['rank','llrot','rv','msi','range','mkts']].describe())
