@@ -5,19 +5,27 @@
  * old): 0.76 °C off instead of 1.05, in every month less. In dry weather an airport was no better than the forecast, not
  * even one under 10 km away, so nothing is moved there: only up to two hours after the last rain or snow it was as good as
  * during it, and from then on less, until the sixth. That way the number doesn't jump back when the rain stops, either.
+ *
+ * And where the National Weather Service's forecast stands in for Open-Meteo's (`halfway`): its grid is further off than the
+ * mix, so in dry weather now is half its and half the airport's. Counted on December 29 and 30, 2026, five hours with about
+ * 140 places each in the lower 48, with an airport 3 to 20 km away and less than 150 m higher or lower: 1.02, 1.21, 1.38,
+ * 1.35 and 1.47 °C off by the grid, 0.71, 0.98, 1.10, 1.11 and 1.13 by half and half. The airport alone was in between.
  */
 import type { Forecast } from "../api/forecast-shape";
 import { haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import { isIce as isIceCode } from "../day-chance";
 import { heldTo } from "../held-to";
-import { todayIndex } from "../weather/day-view";
+import { measuredNow, todayIndex } from "../weather/day-view";
 import { snowsNow } from "../snow";
 import { convertDistanceKm, formatters, type UnitPrefs } from "../weather/units";
 import { AHEAD_MS, FREEZES_C, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
 
 const HOUR = 3_600_000;
 const HEAT_KM = 20;
+/** So much higher or lower an airport was counted for the stand-in, by its thermometer as it is. */
+const LEVEL_M = 150;
+const asLevel = (a: AirportNow, elevM: number | null | undefined) => a.elevM != null && elevM != null && Math.abs(a.elevM - elevM) < LEVEL_M;
 /** As old as a report may be here: they come once an hour. Up to there it was still better than the forecast alone. */
 const OLDEST_MS = 1.25 * HOUR;
 /** So long after the last rain or snow all of it counts, and so long some of it. */
@@ -38,13 +46,20 @@ const wet = (a: AirportNow) => a.falls.split(" ").some((token) => isWetThere(fal
 /** When rain or snow last fell there by its reports; null when that isn't known. */
 const lastWet = (a: AirportNow): number | null => (wet(a) ? a.at : (a.wetAt ?? null));
 
-/** The nearest airport that can tell how warm it is here, when rain or snow falls there or did a while ago. */
-export function heatNear(airports: readonly AirportNow[] | undefined, place: LatLon & { elevM?: number | null }, now: number): AirportHeat | null {
+/** The nearest of the airports that can tell how warm it is here. */
+function nearest(airports: readonly AirportNow[] | undefined, place: LatLon & { elevM?: number | null }, now: number, atHeight: (near: AirportNow[]) => AirportNow[]): AirportHeat | null {
   const near = (airports ?? []).map((airport) => ({ airport, km: haversineKm(place, airport) })).filter(({ airport: a, km }) => km < HEAT_KM && a.tempC != null && now - a.at <= OLDEST_MS && a.at - now <= AHEAD_MS);
-  const level = new Set(atItsHeight(near.map((r) => r.airport), place.elevM));
-  const nearest = near.filter((r) => level.has(r.airport)).sort((a, b) => a.km - b.km)[0];
-  return nearest && lastWet(nearest.airport) != null ? { ...nearest, air: airAt(nearest.airport, place.elevM)! } : null;
+  const level = new Set(atHeight(near.map((r) => r.airport)));
+  const first = near.filter((r) => level.has(r.airport)).sort((a, b) => a.km - b.km)[0];
+  return first ? { ...first, air: airAt(first.airport, place.elevM)! } : null;
 }
+/** The nearest one, when rain or snow falls there or did a while ago. */
+export function heatNear(airports: readonly AirportNow[] | undefined, place: LatLon & { elevM?: number | null }, now: number): AirportHeat | null {
+  const heat = nearest(airports, place, now, (near) => atItsHeight(near, place.elevM));
+  return heat && lastWet(heat.airport) != null ? heat : null;
+}
+/** The nearest one for the stand-in's forecast (`halfway`), whatever the weather there. */
+export const levelNear = (airports: readonly AirportNow[] | undefined, place: LatLon & { elevM?: number | null }, now: number): AirportHeat | null => nearest(airports, place, now, (near) => near.filter((a) => asLevel(a, place.elevM)));
 
 /** Between points on a line. */
 function along(points: readonly (readonly [number, number])[], x: number): number {
@@ -55,15 +70,25 @@ function along(points: readonly (readonly [number, number])[], x: number): numbe
 }
 
 const vapour = (c: number) => Math.exp((17.625 * c) / (243.04 + c));
+const whose = ({ airport: { town, station }, km }: AirportHeat, units: UnitPrefs) => ({ town: town ?? "", station: station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(km, units.distance)))}\u00a0${units.distance}` });
 /** Whose it is; and where it was held to its word (`heldTo`), what the airport itself has: "30° at Burlington airport, 3 mi away." */
-const says = ({ airport: { town, station, tempC }, km }: AirportHeat, held: boolean) => ({ t, units }: { t: Translator; units: UnitPrefs }) => {
-  const v = { town: town ?? "", station: station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(km, units.distance)))}\u00a0${units.distance}` };
+const says = (heat: AirportHeat, held: boolean) => ({ t, units }: { t: Translator; units: UnitPrefs }) => {
+  const { town, station, tempC } = heat.airport;
+  const v = whose(heat, units);
   if (held) {
     const w = { ...v, temp: formatters(units).temp(tempC!) };
     return station ? t("{temp} at the weather station at {station}, {distance} away.", w) : town && station == null ? t("{temp} at {town} airport, {distance} away.", w) : t("{temp} at a weather station {distance} away.", w);
   }
   if (station) return t("Temperature by the weather station at {station}, {distance} away.", v);
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
+};
+
+/** Whose it is where it's half the forecast's. */
+const saysHalf = (heat: AirportHeat) => ({ t, units }: { t: Translator; units: UnitPrefs }) => {
+  const { town, station } = heat.airport;
+  const v = whose(heat, units);
+  if (station) return t("Temperature: halfway between the forecast and the weather station at {station}, {distance} away.", v);
+  return town && station == null ? t("Temperature: halfway between the forecast and {town} airport, {distance} away.", v) : t("Temperature: halfway between the forecast and a weather station {distance} away.", v);
 };
 
 /** A lower number alone beside "36° / Freezing rain" doesn't say why it matters. (Not "below freezing": 33° counts, too.) */
@@ -83,13 +108,35 @@ function snowsOn(f: Forecast, now: number, { airport }: AirportHeat, moved: (k: 
   return on.some((c, k) => c !== code[k]) ? on : code;
 }
 
+/** What of the air's dampness is left at another temperature, %. */
+const damp = (rh: number | null, was: number, is: number) => (rh == null ? null : Math.min(100, Math.round((rh * vapour(was)) / vapour(is))));
+/** The day's figures with what the number and its hours say in them. */
+function covered(f: Forecast, now: number, said: readonly number[]): Forecast["daily"] {
+  const d = todayIndex(f, now);
+  const cover = (s: Forecast["daily"]["tMin"], best: (...v: number[]) => number) => s.map((v, k) => (k === d && v != null ? best(v, ...said) : v));
+  return { ...f.daily, tMin: cover(f.daily.tMin, Math.min), tMax: cover(f.daily.tMax, Math.max) };
+}
+
+const isFalling = (code: number | null | undefined) => (code ?? 0) >= 51;
+/** The stand-in's forecast with half the airport's temperature in it, now alone, while nothing falls or is said to fall here, there or near by: rain and snow weren't counted. */
+function halfway(f: Forecast, now: number, heat: AirportHeat): Forecast {
+  const { temp, feelsLike, rh, falls, reported, time } = f.current;
+  const { airport } = heat;
+  const hour = f.hourly.code[f.hourly.time.findIndex((s) => s * 1000 > now)];
+  const off = (airport.tempC! - temp!) / 2;
+  if (falls || reported || isFalling(hour) || !measuredNow(time, now) || wet(airport) || !asLevel(airport, f.elevation) || Math.abs(off) > MOST_C / 2) return f;
+  const is = temp! + off;
+  return { ...f, current: { ...f.current, temp: is, feelsLike: feelsLike == null ? null : feelsLike + off, rh: damp(rh, temp!, is), heat: saysHalf(heat) }, daily: covered(f, now, [is]) };
+}
+
 /**
  * The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with.
- * Elsewhere (Canada) the number stays, but "36° / Freezing rain" sounds harmless: what the airport has is told of beside it.
+ * The stand-in's has half of `level`'s. Elsewhere (Canada) the number stays, but "36° / Freezing rain" sounds harmless: what the airport has is told of beside it.
  */
-export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Forecast {
+export function withHeat(f: Forecast, now: number, heat: AirportHeat | null, level: AirportHeat | null = null): Forecast {
   const { temp } = f.current;
   const { time } = f.hourly;
+  if (level && temp != null && f.source === "nws" && !isFalling(f.current.code) && now - level.airport.at <= OLDEST_MS) return halfway(f, now, level);
   if (!heat || temp == null || now - heat.airport.at > OLDEST_MS) return f;
   if (!f.mixed) return isIceCode(f.current.code ?? 0) && temp > FREEZES_C && heat.airport.tempC! <= FREEZES_C ? { ...f, current: { ...f.current, heat: icy(heat) } } : f;
   const at = heat.airport.at / 1000;
@@ -110,16 +157,13 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   const by = time.map((_, k) => heldTo([code[k], code[Math.min(k + 1, time.length - 1)]], f.hourly.temp[k] ?? 0, left(k)));
   const moved = (s: Forecast["hourly"]["temp"]) => s.map((v, k) => (v == null ? v : v + by[k]!));
   const hours = moved(f.hourly.temp);
-  // The day's figures hold what the number and its hours say.
-  const d = todayIndex(f, now);
-  const end = f.daily.time[d + 1] ?? Infinity;
+  const end = f.daily.time[todayIndex(f, now) + 1] ?? Infinity;
   const ahead = [temp + off, ...hours.filter((v, k): v is number => v != null && by[k] !== 0 && time[k]! < end)];
-  const cover = (s: Forecast["daily"]["tMin"], best: (...v: number[]) => number) => s.map((v, k) => (k === d && v != null ? best(v, ...ahead) : v));
   const { feelsLike, rh } = f.current;
   return {
     ...f,
-    current: { ...f.current, temp: temp + off, feelsLike: feelsLike == null ? null : feelsLike + off, rh: rh == null ? null : Math.min(100, Math.round((rh * vapour(temp)) / vapour(temp + off))), heat: says(heat, off !== all), ...(code !== f.hourly.code && { snowsOn: true as const }) },
+    current: { ...f.current, temp: temp + off, feelsLike: feelsLike == null ? null : feelsLike + off, rh: damp(rh, temp, temp + off), heat: says(heat, off !== all), ...(code !== f.hourly.code && { snowsOn: true as const }) },
     hourly: { ...f.hourly, code, temp: hours, feelsLike: moved(f.hourly.feelsLike), dewPoint: f.hourly.dewPoint.map((v, k) => (v == null || hours[k] == null || !by[k] ? v : Math.min(v, hours[k]))) },
-    daily: { ...f.daily, tMin: cover(f.daily.tMin, Math.min), tMax: cover(f.daily.tMax, Math.max) },
+    daily: covered(f, now, ahead),
   };
 }

@@ -102,3 +102,16 @@ it("tells of a station's freezing rain with its place where it's too far off to 
   // Where it freezes here too, and from near by, it's the place's own.
   expect([(await said(26, 0.5))[0], (await said(15, 1.7))[0]]).toEqual([66, 66]);
 });
+
+it("moves the big number of the National Weather Service's forecast halfway to a dry airport, not where the radar has rain", async () => {
+  const [report, was] = [airports[0]!, { ...airports[0]! }];
+  Object.assign(report, { falls: "", tempC: 4, elevM: 190 });
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  const base = forecast("nws");
+  const f = { ...base, timezone: "America/Detroit", current: { time: NOW / 1000 - 300, code: 3, temp: 8, feelsLike: 6 }, hourly: { time: base.hourly.time, code: [3], temp: [8] }, daily: { time: [NOW / 1000 - 40_000], tMin: [5], tMax: [9] } } as unknown as Forecast;
+  const near = await wordNear(new QueryClient(), { lat: 42.33, lon: -83.05 }, f);
+  expect(near.onto(f, NOW).current).toMatchObject({ temp: 6, feelsLike: 4 });
+  expect(near.onto(f, NOW, (g) => ({ ...g, current: { ...g.current, falls: true, code: 61 } })).current.temp).toBe(8);
+  expect(near.onto({ ...f, source: undefined, mixed: true } as Forecast, NOW).current.temp).toBe(8);
+  Object.assign(report, { tempC: undefined, elevM: undefined }, was);
+});
