@@ -1,0 +1,40 @@
+import { W, run, settle } from "./clock";
+import * as keep from "@v/server/world/keep"; import { SOURCES, sourceOf } from "@v/world/sources"; import { tellsOf } from "@v/world/tells"; import { reader } from "@reader";
+import { crc32, deflateRawSync } from "node:zlib"; import { writeFileSync, readFileSync } from "node:fs";
+import { SCENES, type Msg, type World } from "./scenes";
+declare const VERSION: string; const MIN = 60_000;
+process.env.KEEP_DIR = "/d"; delete process.env.VERCEL; delete process.env.WORLD_WARNINGS;
+(W as any).reader = () => reader();
+const errs: string[] = []; console.error = (...a: any[]) => void errs.push(a.join(" "));
+const iso = (t: number) => new Date(t).toISOString().replace(/\.\d+Z/, "+00:00"); const T0 = W.now;
+export const xmlOf = (id: string, m: Msg) => { const [w, s, e, n] = sourceOf(id)!.within; const [x, y] = [(w + e) / 2 + ((m.region ?? 0) % 10) * 0.6 - 3, (s + n) / 2]; return `<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>${m.id}</identifier><sender>x</sender><sent>${m.sentText ?? iso(m.sent)}</sent><status>${m.status ?? "Actual"}</status><msgType>${m.type}</msgType><scope>Public</scope>${m.about?.length ? `<references>${m.about.map((a) => `x,${a},${iso(m.sent)}`).join(" ")}</references>` : ""}<info><language>en-US</language><category>Met</category><event>Wind</event>${m.clear ? "<responseType>AllClear</responseType>" : ""}<urgency>Expected</urgency><severity>Severe</severity><certainty>Likely</certainty>${m.ends ? `<expires>${iso(m.ends)}</expires>` : ""}<area><areaDesc>R${m.region ?? 0}</areaDesc><polygon>${y},${x} ${y + 0.5},${x} ${y + 0.5},${x + 0.5} ${y},${x}</polygon></area></info></alert>`; };
+function zip(files: Buffer[]) { const parts: Buffer[] = [], table: Buffer[] = []; let at = 0; for (const f of files) { const body = deflateRawSync(f, { level: 1 }), head = Buffer.alloc(31); head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(8, 8); head.writeUInt16LE(1, 26); const row = Buffer.alloc(47); row.writeUInt32LE(0x02014b50, 0); row.writeUInt16LE(8, 10); row.writeUInt32LE(crc32(f), 16); row.writeUInt32LE(body.length, 20); row.writeUInt32LE(f.length, 24); row.writeUInt16LE(1, 28); row.writeUInt32LE(at, 42); parts.push(head, body); table.push(row); at += head.length + body.length; } const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(at, 16); return Buffer.concat([...parts, ...table, end]); }
+const [, , sceneName, seedText = "1", outFile] = process.argv; const world: World = SCENES[sceneName!]!(Number(seedText), T0, sourceOf);
+const shownIds = SOURCES.filter((s) => s.compared).map((s) => s.id); const reqs: Record<string, number[]> = {}; const log: string[] = []; const TRACE = process.env.TRACE;
+const JP = readFileSync(new URL("../../src/lib/world/fixtures/jp-thunder-snow.xml", import.meta.url));
+const stamp = (t: number) => new Date(t).toISOString().replace(/\D/g, "").slice(0, 14);
+(globalThis as any).__net = (url: string) => { const owner = W.who(); return new Promise<Response>((resolve, reject) => {
+  const s = SOURCES.find((x) => x.compared && (x.feed.kind === "list" ? x.feed.urls.some((u) => u === url || url.startsWith(new URL(u).origin + "/sim/" + x.id + "/")) : x.feed.kind === "zip" ? x.feed.url === url : x.feed.kind === "jma" ? url === x.feed.url || url === x.feed.week || url.startsWith(x.feed.files) : false))!; const f = s.feed as any; const t = W.now;
+  const isList = f.kind === "list" ? f.urls.includes(url) : f.kind === "zip" ? true : url === f.url || url === f.week; (reqs[s.id] ??= []).push(t);
+  const name = isList ? "" : url.split("/").at(-1)!; const c = world.answer(s.id, isList ? "list" : "file", name, t);
+  const done = (r: () => void, ms: number) => W.after(owner, ms, r); if (TRACE === s.id) log.push(`${((t - T0) / MIN).toFixed(2)} ask ${isList ? "LIST" : name} -> ${c.kind}${c.status ?? ""}${c.after != null ? " after=" + c.after : ""}`);
+  if (c.kind === "hang") return void done(() => reject(new Error("timeout")), 20_000);
+  if (c.kind === "status") return void done(() => resolve(new Response("x", { status: c.status!, headers: c.after != null ? { "retry-after": c.after } : {} })), c.ms ?? 100);
+  if (c.kind === "page") return void done(() => resolve(new Response("<html><body>busy</body></html>")), c.ms ?? 200);
+  done(() => { const now = W.now; if (f.kind === "jma") { if (!isList) return resolve(new Response(JP)); const all = (world.jp ?? [{ key: "VPWW61_180000", at: T0 - 3 * 3_600_000 }]).filter((w) => w.at <= now && w.at > now - (url === f.url ? 10 : 168) * 3_600_000); return resolve(new Response(`<feed xmlns="x">${all.map((w) => `<entry><id>${f.files}${stamp(w.at)}_0_${w.key}.xml</id></entry>`).join("")}</feed>`)); }
+    const names = c.kind === "empty" ? [] : world.names(s.id, now); if (f.kind === "zip") { const z = zip(names.map((m) => Buffer.from(world.broken?.(s.id, m, now) ? "<html>" : xmlOf(s.id, m)))); return resolve(new Response(z)); }
+    if (isList) return resolve(new Response(`<rss><channel>${names.map((m) => `<item><link>${new URL(url).origin}/sim/${s.id}/${m.file}</link><pubDate>${new Date(m.sent).toUTCString()}</pubDate></item>`).join("")}</channel></rss>`));
+    const m = world.msgs[s.id]?.find((x) => x.file === name); if (!m) return resolve(new Response("", { status: 404 })); resolve(new Response(xmlOf(s.id, m))); }, c.ms ?? 300); }); };
+const g = () => (globalThis as any).__stormcentralWorld; const last: Record<string, unknown> = {};
+export interface Row { t: number; id: string; tells: string; unread: number; ids: string[]; kept?: true } const rows: Row[] = [];
+const see = () => { for (const id of world.watch) { const k = g().known.get(id); if (k === last[id]) continue; last[id] = k; if (!k) continue; const s = sourceOf(id)!; const r: Row = { t: W.now, id, tells: tellsOf(k.read, s, Date.now(), false, !!k.kept).is, unread: k.read.unread, ids: k.warnings.map((w: any) => `${w.id.slice(id.length + 1)}@${Date.parse(w.sent)}${w.maybeWithdrawn ? "?" : ""}`), ...(k.kept && { kept: true as const }) }; rows.push(r); if (TRACE === id) log.push(`${((r.t - T0) / MIN).toFixed(2)} SHOWN ${r.kept ? "(kept) " : ""}${r.tells} unread ${r.unread}: ${r.ids.map((x) => x.replace(/@(\d+)/, (_, a) => "@" + ((Number(a) - T0) / MIN).toFixed(0))).join(" ")}`); } };
+const DISK = (globalThis as any).__disk as Map<string, unknown>; if (process.env.DISK_IN) DISK.set("world-lists.json", { data: readFileSync(process.env.DISK_IN, "utf8"), mtimeMs: W.now });
+const evs = [...(world.events ?? [])].sort((a, b) => a.at - b.at); let nextWant = T0;
+for (let t = T0; t < world.end; ) { const e = evs[0]?.at ?? Infinity; const to = Math.min(nextWant, e, world.end); await run(to, see); t = to; if (t >= world.end) break;
+  if (t === nextWant) { if (!world.away?.(t)) { keep.want(); await settle(); see(); } nextWant = t + MIN; }
+  while (evs[0] && evs[0].at <= t) { const x = evs.shift()!; if (TRACE) log.push(`${((t - T0) / MIN).toFixed(2)} == ${x.what}`); if (x.what === "kill9") W.helper.kill9(); else if (x.what === "restart" || x.what === "restart9") { if (x.what === "restart") W.helper.stop(); W.helper.kill9(); await settle(); const s = g(); clearTimeout(s.timer); s.timer = undefined; s.known.clear(); s.packs.clear(); s.due.clear(); s.first.clear(); s.busy = false; s.restored = undefined; s.since = undefined; for (const k in last) delete last[k]; keep.want(); } else if (x.what === "step") W.step += x.ms!; await settle(); see(); } }
+if (process.env.DISK_OUT) { W.helper.stop(); writeFileSync(process.env.DISK_OUT, (DISK.get("world-lists.json") as any)?.data ?? ""); }
+const per: Record<string, number> = {}; for (const [id, ts] of Object.entries(reqs)) { let [m, j] = [0, 0]; for (let i = 0; i < ts.length; i++) { while (ts[i]! - ts[j]! >= MIN) j++; m = Math.max(m, i - j + 1); } per[id] = m; }
+const out = { version: VERSION, rows, per, total: Object.fromEntries(Object.entries(reqs).map(([k, v]) => [k, v.length])), starts: W.starts, took: W.took, errs };
+if (outFile) writeFileSync(outFile, JSON.stringify(out)); if (TRACE) console.log(log.join("\n"));
+process.exit(0);
