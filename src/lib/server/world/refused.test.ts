@@ -61,7 +61,11 @@ for (const status of [500, 502, 503, 504, 403, 404])
     expect(there).toBeLessThanOrEqual(at[3]! + 2);
   });
 
-it("one that answers 429 only after a round, or as long as it says, and never more than ten minutes", async () => {
-  const { at } = await asked([bad(429), bad(429, "420"), bad(429, "3600"), good], 30 * 60_000);
-  [0, 300, 720, 1_320].forEach((want, i) => expect(Math.abs(at[i]! - want), `${at.join()}`).toBeLessThanOrEqual(12));
+it("one that answers 429 as long as it says, never less than a round nor more than ten minutes; without a word of it once after a minute, then with its rounds", async () => {
+  const near = (at: number[], want: number[]) => want.forEach((w, i) => expect(Math.abs(at[i]! - w), `${at.join()}`).toBeLessThanOrEqual(12));
+  near((await asked([bad(429, "60"), bad(429, "420"), bad(429, "3600"), good], 30 * 60_000)).at, [0, 300, 720, 1_320]);
+});
+it("(without a word of it)", async () => {
+  const { at } = await asked([bad(429), bad(429), bad(429), good, bad(429), good], 30 * 60_000);
+  [0, 60, 360, 660, 960, 1_020].forEach((w, i) => expect(Math.abs(at[i]! - w), `${at.join()}`).toBeLessThanOrEqual(12));
 });

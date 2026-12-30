@@ -117,10 +117,10 @@ export function WorldWarningItem({ warning: w, near, source, now }: { warning: W
 }
 
 const LINK = "underline underline-offset-2 hover:text-ink";
-/** The credit its terms want, and the way to the issuer's own page. */
-export function SourceCredit({ source }: { source: WorldSourceNow }) {
+/** The credit its terms want, and the way to the issuer's own page. `lists`: where it stands for the source, not for a warning. */
+export function SourceCredit({ source, lists }: { source: WorldSourceNow; lists?: boolean }) {
   const t = useT();
-  return (
+  const credit = (
     <p className="text-xs text-ink-3">
       {source.credit},{" "}
       {source.license.url ? (
@@ -135,5 +135,15 @@ export function SourceCredit({ source }: { source: WorldSourceNow }) {
         {t("{issuer}'s page", { issuer: source.issuer })}
       </a>
     </p>
+  );
+  if (!source.notice) return credit;
+  return (
+    <>
+      {/* In its own words, and no smaller than the warnings: so its terms want it. */}
+      <p lang={source.notice.lang} className="text-sm text-ink-2">
+        {lists ? source.notice.lists : source.notice.beside}
+      </p>
+      {credit}
+    </>
   );
 }

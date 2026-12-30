@@ -19,6 +19,8 @@ export interface WorldSource {
   page: string;
   /** Credit line, as its terms want it, and the license. */
   credit: string;
+  /** A sentence its terms want word for word, in the language they give it in: `beside` its warnings, no smaller than these, and where the app `lists` its sources. */
+  notice?: { lang: string; beside: string; lists: string };
   license: { name: string; url: string | null };
   /** One file with all that is in effect, or a list of files, each loaded once; or Japan's own kind (server/world/japan.ts): its lists of the last hours and the last week, and where its files are. */
   feed: { kind: "zip"; url: string } | { kind: "list"; urls: readonly string[] } | { kind: "jma"; url: string; week: string; files: string } | { /** ./plain */ kind: "plain"; read: "hk" | "my"; urls: readonly string[] };
@@ -145,6 +147,13 @@ const meteoalarm = (country: string, slug: string, zone: string, issuer: string,
     ...(!compared && { waitsFor: "terms" }),
   });
 
+/** By https://about.metservice.com/our-data-access-policy, with our name where theirs has a gap for it. */
+const METSERVICE = {
+  lang: "en",
+  beside: "This information is made freely available by MetService. Despite this, MetService is not associated with, and does not endorse, Storm Central or have involvement in how this information is presented.",
+  lists: "This app incorporates information made freely available by MetService. Despite this, MetService is not associated with, and does not endorse, Storm Central or how this app uses MetService information.",
+};
+
 export const SOURCES: readonly WorldSource[] = [
   {
     id: "de",
@@ -194,7 +203,10 @@ export const SOURCES: readonly WorldSource[] = [
   // It says "en" and writes Spanish.
   hub("EC", ["ec-inamhi-es"], "America/Guayaquil", "INAMHI", "https://www.inamhi.gob.ec/", [-93, -6, -74, 3], "2026-12-28", { lang: "es" }),
   hub("GY", ["gy-hms-en"], "America/Guyana", "Hydrometeorological Service of Guyana", "https://hydromet.gov.gy/", [-62.5, 0.5, -55.5, 10], null),
-  hub("CR", ["cr-imn-es"], "America/Costa_Rica", "Instituto Meteorológico Nacional", "https://www.imn.ac.cr/", [-88.5, 4.5, -81, 12], "2026-12-28"),
+  hub("CR", ["cr-imn-es"], "America/Costa_Rica", "Instituto Meteorológico Nacional", "https://www.imn.ac.cr/", [-88.5, 4.5, -81, 12], "2026-12-28", {
+    // Word for word as https://www.imn.ac.cr/web/imn/terminos wants it.
+    credit: "Información elaborada por Instituto Meteorológico Nacional. Ministerio de Ambiente y Energía",
+  }),
   // Not to be shown before this is settled: two real-looking ones of Dec 16 and 18, 2026 are marked "Test", with the note "No se colocó el estatus" (it wasn't set).
   hub("PA", ["pa-imhpa-es"], "America/Panama", "IMHPA", "https://www.imhpa.gob.pa/", [-84.5, 5.5, -76, 12], null),
   hub("BZ", ["bz-nms-en"], "America/Belize", "National Meteorological Service of Belize", "https://nms.gov.bz/", [-90, 15, -86.5, 19], null),
@@ -213,7 +225,7 @@ export const SOURCES: readonly WorldSource[] = [
   list("UY", "https://www.inumet.gub.uy/reportes/riesgo/rss.xml", "America/Montevideo", "INUMET", "https://www.inumet.gub.uy/", [-60, -37, -52, -29], null, { license: PUBLIC }),
   list("JM", "https://alert.metservice.gov.jm/capfeed.php", "America/Jamaica", "Meteorological Service of Jamaica", "https://metservice.gov.jm/", [-80, 16, -74.5, 19.5], null),
   list("DZ", "https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml", "Africa/Algiers", "Office National de la Météorologie", "https://ametvigilance.meteo.dz/", [-9.5, 18, 13, 38.5], "2026-12-28"),
-  list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Not checked here: the same service's warnings for the sea." }),
+  list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Not checked here: the same service's warnings for the sea.", notice: METSERVICE }),
   list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord }),
   // What it replaced is gone from its list ("active") at once: an Update there names what isn't in it any more, and puts no doubt on others.
   list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { lists: "in-effect", level: colorWord, clearsFalsely: true }),

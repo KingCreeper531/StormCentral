@@ -26,13 +26,16 @@ export function reader(how: Ask = ask, writeEveryMs?: number) {
     }
     const source = sourceOf(id)!;
     let memory = memories.get(id);
-    if (!memory) memories.set(id, (memory = { ...newMemory(), before: beforeOf(lists?.of(id, now)) }));
+    if (!memory) memories.set(id, (memory = { ...newMemory(), before: beforeOf(lists?.of(id, now)), emptySince: lists?.emptySince(id, now) }));
     try {
       const { empty, missing, came, anew, waitMs, ...got } = answered(id, await gather(source, memory, now, how, again));
       if (!empty) {
         lists?.got(got, now);
         memory.before = packed(got);
-      } else if (memory.before?.emptySince != null) lists?.empty(id, memory.before.emptySince, now);
+      } else {
+        const since = memory.before?.emptySince ?? memory.emptySince;
+        if (since != null) lists?.empty(id, since, now);
+      }
       const unkept = lists?.trouble();
       return forTheApp({ ...got, empty, missing, came, anew, waitMs, ...(unkept && { unkept }) });
     } catch (err) {

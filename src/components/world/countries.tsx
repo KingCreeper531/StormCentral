@@ -36,7 +36,7 @@ export function WorldCountries() {
             {(s.tells.is === "whole" || s.tells.is === "partial") && <p>{t("Warnings out or announced: {n}", { n: s.count })}</p>}
             {s.undrawn.length > 0 && <p>{t("Their places: {places}.", { places: s.undrawn.join(", ") })}</p>}
             {s.leavesOut && <p>{t(s.leavesOut)}</p>}
-            <SourceCredit source={s} />
+            <SourceCredit source={s} lists />
           </li>
         ))}
       </ul>

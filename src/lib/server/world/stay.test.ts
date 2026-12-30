@@ -291,6 +291,47 @@ describe("without a restart", () => {
   });
 });
 
+it("empty right after more than a day without a list, or with nothing remembered at all: something may be missing until it has been empty for three hours", async () => {
+  const no = sourceOf("no")!;
+  let list = "";
+  const how: Ask = async (url) => {
+    if (!list) throw new Error("timeout");
+    return { body: Buffer.from(url.endsWith("/a") ? fixture("no-blowing-snow") : list), tag: null };
+  };
+  const look = async (answer: ReturnType<typeof reader>, at: number) => {
+    const got = await answer({ source: "no", now: at, dir });
+    return "failed" in got ? "failed" : [got.warnings.length, tellsOf(got.read, no, at).is];
+  };
+  const T = Date.parse("2026-12-28T20:30:00Z");
+  const EMPTY = "<rss><channel><title>x</title></channel></rss>";
+  const one = reader(how, WRITE_MS);
+  list = "<rss><channel><item><link>https://api.met.no/a</link></item></channel></rss>";
+  expect(await look(one, T)).toEqual([1, "whole"]);
+  list = "";
+  expect(await look(one, T + 26 * HOUR)).toBe("failed");
+  list = EMPTY;
+  for (const answer of [one, reader(how, WRITE_MS)]) {
+    for (const h of [27, 28, 30]) expect(await look(answer, T + h * HOUR), String(h)).toEqual([0, "partial"]);
+    expect(await look(answer, T + 30 * HOUR + MIN)).toEqual([0, "whole"]);
+    expect(await look(answer, T + 31 * HOUR)).toEqual([0, "whole"]);
+    dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+  }
+  // The three hours don't begin anew with every start: a calm country is called calm, however often the reader has slept meanwhile.
+  for (const [h, says] of [[40, "partial"], [42, "partial"], [44, "whole"], [46, "whole"], [80, "whole"]] as const) {
+    // (Only after a day without anybody they do.)
+    if (h === 80) for (const more of [60, 78]) {
+      expect(await look(reader(how, WRITE_MS), T + more * HOUR)).toEqual([0, "whole"]);
+      await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+    }
+    expect(await look(reader(how, WRITE_MS), T + h * HOUR), String(h)).toEqual([0, says]);
+    await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+    // What stands in the file is no list, for this version and for older ones, which only know `at` and `list`.
+    const l = JSON.parse(readFileSync(path.join(dir, NAME), "utf8")).lists.no as { at: number; list: string };
+    if (says === "partial") expect([l.at, l.list]).toEqual([T + 40 * HOUR, ""]);
+    expect("failed" in (await reader(how)({ source: "no", now: T + h * HOUR, dir, kept: true }))).toBe(says === "partial");
+  }
+});
+
 it("in a list of what holds now one that's named without its cancellation holds, in doubt, though that one had ended meanwhile", async () => {
   files = { west, east };
   const look = start();
@@ -354,14 +395,29 @@ it("a warning sent again under the identifier of a cancelled one is a new one, o
   for (const [minutes, says] of [[20, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [199, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [201, [[], "whole"]], [206, [[], "whole"]]] as const) expect(await look(doubted, minutes), String(minutes)).toEqual(says);
   // The last one we had runs out meanwhile: some may be missing all the same. But with all of them over an empty list is what it is.
   const short = { again: again.replaceAll(/<expires>[^<]*/g, "<expires>2026-12-28T21:30:00+00:00") };
-  for (const [before, minutes, says] of [[80, 85, "partial"], [80, 95, "partial"], [89, 95, "whole"]] as const) {
+  for (const [before, minutes, says] of [[60, 85, "partial"], [60, 95, "partial"], [89, 95, "whole"]] as const) {
     dir = mkdtempSync(path.join(tmpdir(), "stay-"));
     const one = reader(list, WRITE_MS);
     files = short;
     await look(one, before);
     files = {};
-    if (says === "partial") await look(one, 82);
+    if (says === "partial") await look(one, 65);
     expect((await look(one, minutes))[1], `${before} ${minutes}`).toBe(says);
+  }
+  // About to be over when the list was empty: it stays till its end, in doubt, and then the empty list is believed. Over a restart too.
+  for (const restarts of [false, true]) {
+    dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+    let one = reader(list, WRITE_MS);
+    files = short;
+    await look(one, 78);
+    files = {};
+    for (const [minutes, says] of [[80, "partial"], [81, "partial"], [89, "partial"], [91, "whole"], [96, "whole"]] as const) {
+      if (restarts) {
+        await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+        one = reader(list, WRITE_MS);
+      }
+      expect(await look(one, minutes), `${restarts} ${minutes}`).toEqual([says === "partial" ? [new Date(at + 10 * MIN).toISOString()] : [], says]);
+    }
   }
   dir = mkdtempSync(path.join(tmpdir(), "stay-"));
   files = { again };
@@ -570,6 +626,19 @@ describe("a list of what was sent", () => {
     }
   });
 
+  it("one sent anew in the round in which the old one is cancelled is sure at once", async () => {
+    const own = Date.parse(/<cap:sent>([^<]+)/.exec(real)![1]!);
+    const iso = (t: number) => new Date(t).toISOString().replace(".000Z", "+00:00");
+    files = { a: real };
+    const look = begin();
+    await look(at);
+    files = { b: next("b", "Cancel", "IT", 0).replace(/<cap:sent>[^<]*/, `<cap:sent>${iso(own + 5 * MIN)}`).replace(/<cap:references>[^<]*/, `<cap:references>x,${ID},${iso(own)}`), again: real.replace(/<cap:sent>[^<]*/, `<cap:sent>${iso(own + 6 * MIN)}`) };
+    // And it stays so for as long as the cancellation is listed, over a restart too.
+    for (const minutes of [5, 10, 15]) expect(await look(at + minutes * MIN), `${minutes}`).toEqual({ ids: [ID], doubt: [] });
+    await written();
+    for (const again = begin(), minutes = [20, 25]; minutes.length; ) expect(await again(at + minutes.shift()! * MIN)).toEqual({ ids: [ID], doubt: [] });
+  });
+
   it("remembers only so many", () => {
     const m = (id: string, about: string[]) => ({ id, status: "Actual", type: "Cancel", about, sent: at, subject: "", speaks: [], until: null, warnings: [] });
     const many = takenBy({}, new Map([[m("x", Array.from({ length: 5_000 }, (_, i) => `n${i}`)), "x"]]), new Map([["x", at]]), at, true);
@@ -621,7 +690,7 @@ it("where there are more than can be told, those that were read come before thos
 it("thousands that stay beside thousands that were read, with hundreds of places each: at once", () => {
   const where = Array.from({ length: 200 }, (_, i) => `Kreis ${i}`);
   const warning = (id: string, n: number) => ({ id: `mx:${id}`, danger: "wind", where: [...where, String(n)], sent: "2026-12-29T10:00:00Z", ends: null, begins: null, level: null, severity: "Minor" }) as unknown as WorldWarning;
-  const before = { out: Array.from({ length: 3_000 }, (_, i) => ({ warning: warning(`old${i}`, i), exact: [], words: [] })), at: NOW, stayed: {}, trail: null };
+  const before = { out: Array.from({ length: 3_000 }, (_, i) => ({ warning: warning(`old${i}`, i), exact: [], words: [] })), warnings: Array.from({ length: 3_000 }, (_, i) => warning(`old${i}`, i)), at: NOW, stayed: {}, trail: null };
   const messages = Array.from({ length: 2_000 }, (_, i) => ({ id: `new${i}`, status: "Actual", type: "Update", about: ["nobody"], sent: Date.parse("2026-12-29T11:00:00Z"), subject: "", speaks: [speaksOf(warning("", i))], until: null, warnings: [] }));
   const began = performance.now();
   const { out } = staying(before, Date.parse("2026-12-29T12:00:00Z"), { id: "mx", lists: "sent" }, { out: [], messages, gone: new Map(), doubted: new Map(), at: NOW, named: new Map([["x", NOW]]), gaps: ["x"] });
