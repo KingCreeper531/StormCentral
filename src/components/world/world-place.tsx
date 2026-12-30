@@ -11,7 +11,6 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { Translator } from "@/lib/i18n/core";
-import type { CountryTells } from "@/lib/world/tells";
 import { agoInText } from "@/lib/time";
 import type { WorldPlaceNow, WorldSourceNow } from "@/lib/world/answers";
 import type { WorldWarning } from "@/lib/world/types";
@@ -29,6 +28,7 @@ import { warningsBeside } from "../opening/near-warning";
 import { COVER } from "../opening/parts";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
+import { alreadyOn, isOld, leadWords, useHere } from "./here";
 import { OwnSentence, SourceCredit, WorldWarningItem } from "./warning-item";
 
 /** What is known of a place that no warning holds, in a sentence; null where the list's own age says it (`tellsText`). */
@@ -133,32 +133,7 @@ function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { cla
   );
 }
 
-/** What holds at the place now or soon, as long as our server still says so. */
-function useHere(unanswered: boolean) {
-  const now = useNow(60_000);
-  const loc = useAppStore((s) => s.location);
-  const { data, dataUpdatedAt } = useWorldPlace(loc, !unanswered || nobodyWarns(loc));
-  const fresh = data && now - trueTime(dataUpdatedAt) <= TOO_OLD_MS ? data : undefined;
-  return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && !w.somewhere && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [], data: fresh };
-}
-
 const withdrawnText = ({ issuer }: Pick<WorldSourceNow, "issuer">, t: Translator) => t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer });
-
-/** Under a graver one that is still to come: "Already in effect: Wind warning · Red level. Until 6 PM". Never that for one that may have been withdrawn. `now`: null for the name alone. */
-const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number | null, t: Translator) =>
-  [t(w.maybeWithdrawn ? "Maybe withdrawn: {warning}" : "Already in effect: {warning}", { warning: [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ") }), now != null && whenOf(w, source.zone, now, t)].filter(Boolean).join(". ");
-
-/** The name a line has room for: "Wind warning · Red level", or the issuer's own where that is the title; and the doubt, if there is one. */
-export function leadWords(w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "ownTitle">, t: Translator): string {
-  const { name, own } = leadsWith(w, source, t);
-  const warning = [own ? name : titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ");
-  return w.maybeWithdrawn ? t("Maybe withdrawn: {warning}", { warning }) : warning;
-}
-
-/** While our server has just started, its lists from before are minutes old, and the next ones seconds away: then nothing is said, or it would flash there at every update of ours. */
-const JUST_NOW_MS = 30 * 60_000;
-/** Whether what is told from it has to say how old it is. */
-const isOld = (tells: CountryTells, now: number): tells is Extract<CountryTells, { is: "old" }> => tells.is === "old" && !(tells.looking && now - tells.asOf < JUST_NOW_MS);
 
 /** As radar/radar-phone has it: the browser's text size against a phone's width. */
 const LARGE_REM = 13.5;
@@ -178,7 +153,7 @@ export function ShortLead({ lead, holds, source, from, title, lang, now, style, 
   const t = useT();
   const named = leadWords(lead, source, t);
   return (
-    <section aria-label={title} data-abroad-lead className="on-frame relative flex items-center gap-2 border-b border-line py-2 pr-2 pl-4" style={style}>
+    <section aria-label={title} data-abroad-lead={lead.id} className="on-frame relative flex items-center gap-2 border-b border-line py-2 pr-2 pl-4" style={style}>
       {children}
       <div className="min-w-0 flex-1 text-[0.90625rem] font-semibold break-words">
         <h1 className="text-base leading-[1.25] font-bold">{named}</h1>
@@ -209,7 +184,7 @@ export function ShortLead({ lead, holds, source, from, title, lang, now, style, 
  * First on the page: a warning of a level that its country's entry says leads (the table in docs/WORLD-WARNINGS.md), in the
  * issuer's words. Never "take cover" by a judgment of ours.
  */
-function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
+function WorldLead({ unanswered, bar, onPress }: { unanswered: boolean; bar: boolean; /** Opens Radar, from a page without the whole text. */ onPress?: () => void }) {
   const t = useT();
   const { now, here, sources } = useHere(unanswered);
   const { measure, large } = useOverMap();
@@ -231,7 +206,7 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   );
   if (bar && large) return <ShortLead {...{ lead, holds, source, from, title, lang, now, style }}>{rem}</ShortLead>;
   return (
-    <section aria-label={title} data-abroad-lead className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={style}>
+    <section aria-label={title} data-abroad-lead={lead.id} data-brief={bar || undefined} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4", onPress && "relative border-b-0 pr-11 md:pr-11 [--focus-offset:-3px]")} style={style}>
       {bar && rem}
       <p className="text-[0.90625rem] font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
       <h1 lang={lang} dir="auto" className={cn("font-bold break-words", bar ? "text-base leading-5" : "my-1 text-[1.625rem] leading-[1.15] tracking-[-0.02em]")}>
@@ -255,6 +230,12 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
       )}
       {!bar && text?.partial && <OwnSentence words={words!} />}
       <p className={cn("text-[0.8125rem] text-ink-2", !bar && "mt-1.5")}>{issuedOf(lead, source.issuer, source.zone, now, t)}</p>
+      {onPress && (
+        <button type="button" onClick={onPress} className={cn("block h-0", COVER)}>
+          <ChevronRight className="absolute top-1/2 right-3 size-5 -translate-y-1/2" aria-hidden />
+          <span className="sr-only">{t("Open radar")}</span>
+        </button>
+      )}
     </section>
   );
 }
@@ -338,14 +319,14 @@ function useBefore(model: OpeningModel): boolean {
 }
 
 /** The first on the page: one that leads, and the others too where the NWS has a warning nearby. In a bar over the map there's room for the leading one's name alone. */
-function WorldFirst({ model, bar }: { model: OpeningModel; bar: boolean }) {
+function WorldFirst({ model, bar, onPress }: { model: OpeningModel; bar: boolean; onPress?: () => void }) {
   const t = useT();
   const before = useBefore(model);
   const nws = model.opening.warning;
   if (!nws)
     return (
       <>
-        <WorldLead bar={bar} unanswered={false} />
+        <WorldLead bar={bar} unanswered={false} onPress={onPress} />
         {before && !bar && <WorldPlace className="px-4 md:px-6" unanswered={false} otherwise={null} />}
       </>
     );
@@ -382,7 +363,7 @@ function WorldFoot({ model, bar, className, otherwise }: { model: OpeningModel; 
 
 /** Any of them, for pages that only have this name in their first code (opening/world-part). */
 function Which({ is, model, bar = false, large, className, also, onPress, otherwise }: { is: "first" | "line" | "place"; model: OpeningModel; bar?: boolean; large?: boolean; className?: string; also?: NwsNearby; onPress?: () => void; otherwise?: React.ReactNode }) {
-  if (is === "first") return <WorldFirst model={model} bar={bar} />;
+  if (is === "first") return <WorldFirst model={model} bar={bar} onPress={onPress} />;
   if (is === "line") return <WorldPeek model={model} large={large} also={also} onPress={onPress!} otherwise={otherwise} />;
   return <WorldFoot model={model} bar={bar} className={className} otherwise={otherwise} />;
 }

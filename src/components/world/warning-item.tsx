@@ -64,7 +64,7 @@ export function WorldWarningItem({ warning: w, near, places, source, now }: { wa
   const { lang: nameLang, name, own } = leadsWith(w, source, t);
   const asks = asksOf(w, now, t);
   return (
-    <article className="py-2">
+    <article data-abroad-lead={w.leads && w.id} className="py-2">
       <div className="flex items-start gap-2.5">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: w.level?.color ?? NO_LEVEL }} />
         <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] break-words text-ink-2">
