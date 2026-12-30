@@ -75,7 +75,7 @@ export function clockBy(clock: Clock, epochMs: number, lang: "en" | "es" = "en",
 }
 
 const WEEKDAYS = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } as const;
-const LONG_DAYS = {
+export const LONG_DAYS = {
   en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
 } as const;

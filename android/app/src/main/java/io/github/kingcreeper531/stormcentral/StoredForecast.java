@@ -519,6 +519,14 @@ final class StoredForecast {
         boolean[] runMaybe = {};
         /** Begins more than an hour from now. */
         boolean[] runLater = {};
+        /** From noon on the page's own first sentence for this hour, up to the next morning (hourSentence in lib/weather/hour-sentence.ts); null without one. */
+        String say;
+        /** The same where a warning keeps it from promising dry weather. */
+        String wary;
+        /** The language they're in. */
+        String lang;
+        /** The place's clock hour, or -1. */
+        int hour = -1;
     }
 
     /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
@@ -542,6 +550,8 @@ final class StoredForecast {
         t.what = d.optString("what", "rain");
         t.wet = d.optBoolean("wet");
         t.some = f.optInt("some", SOME_CHANCE);
+        t.lang = f.optString("lang", null);
+        t.hour = clockHour(now, f.optLong("utcOffsetSeconds", 0));
         JSONObject left = left(f, now);
         if (left != null) {
             t.code = left.optInt("code", t.code);
@@ -579,7 +589,11 @@ final class StoredForecast {
             JSONObject h = hours.optJSONObject(i);
             long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
             if (at == IsoTime.NONE || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
-            if (at <= now) rest = number(h, "rest");
+            if (at <= now) {
+                rest = number(h, "rest");
+                t.say = h.optString("say", null);
+                t.wary = h.optString("wary", t.say);
+            }
             double p = number(h, "pop");
             int code = h.optInt("code", -1);
             known &= code >= 0;

@@ -21,6 +21,8 @@ import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { dayFalls, maybeWet, noticeWords } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
+import { EVENING, hourSentence, hourThere, NOON } from "../weather/hour-sentence";
+import { currentHourIndex } from "../weather/view";
 import { dayAhead, isStormWatch, slabLevel, warnsOfWet } from "../warning-advice";
 import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
@@ -215,18 +217,22 @@ export function parseBriefingTime(t: string | undefined): number {
 }
 
 /** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. `warned` (`noDry`): a warning leads the page or is of rain or snow, or a storm watch is in effect, and nothing here promises dry weather. */
-export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned = false): string {
+export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned = false, /** As Android says it where the page's own sentence is missing. */ alone = false): string {
   const d = f.daily;
   const off = f.utcOffsetSeconds;
   // Today's row: the last day starting at or before now.
   let i = 0;
   for (let k = 0; k < d.time.length; k++) if (d.time[k]! * 1000 <= now) i = k;
   const parts: string[] = [];
+  const hour = hourThere(f, now);
+  // From noon on the page's own first sentence, which looks into the night: two sets of rules said two things.
+  const own = hour >= NOON && !alone ? hourSentence(f, currentHourIndex(f, now), lang(cfg), warned) : null;
+  if (own) parts.push(own);
   const pop = d.precipProbMax[i];
   const some = someChance(f);
   const unsaid = warned && pop != null && pop < some;
   const code = d.code[i];
-  if (code != null && !unsaid) parts.push(`${noticeWords(code, dayCourse(f, i, now), tr(cfg, describeCode(code).label), (text, vars) => tr(cfg, text, vars), (ms) => withArticle(clock(cfg, ms, off), { lang: lang(cfg), locale: "" }), now)}.`);
+  if (own == null && code != null && !unsaid) parts.push(`${noticeWords(code, dayCourse(f, i, now), tr(cfg, describeCode(code).label), (text, vars) => tr(cfg, text, vars), (ms) => withArticle(clock(cfg, ms, off), { lang: lang(cfg), locale: "" }), now)}.`);
   const hi = d.tMax[i];
   const lo = d.tMin[i];
   const t = (c: number) => formatTemp(c, cfg.units.temp).replace(/[FC]$/, "");
@@ -234,7 +240,9 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
   const what = tr(cfg, dayFalls(f, i, now).kind);
-  if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
+  if (own != null) {
+    // The sentence has said it.
+  } else if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
   else if (pop >= some) {
     // The likeliest hour still ahead today.
     const end = (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000;
@@ -256,7 +264,9 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
     );
   } else if (!unsaid) {
     // The same line as on the page (`NO_CHANCE`).
-    parts.push(tr(cfg, pop < NO_CHANCE && !maybeWet(f, i, now) ? "No {what} expected." : "Little chance of {what}.", { what }));
+    const none = pop < NO_CHANCE && !maybeWet(f, i, now);
+    // In the evening that would be read as the night's, which isn't known here.
+    if (!none || hour < EVENING) parts.push(tr(cfg, none ? "No {what} expected." : "Little chance of {what}.", { what }));
   }
   const gust = d.gustMax[i];
   if (gust != null && gust >= 11) parts.push(tr(cfg, "Gusts to {wind}.", { wind: formatWind(gust, cfg.units.wind) }));
