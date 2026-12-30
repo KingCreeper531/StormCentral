@@ -37,7 +37,8 @@ Any other season that didn't pass may only be asked again with rules of its own 
 - **The shadow run** starts on February 1, 2027, at the earliest, and keeps nothing for forecast days before that. For forecast days in February only a checksum, whether the run was complete and whether both ways of working it out agreed go on the public branch, not the chances.
 - **28 clean days** before anything of it is shown, in a row from the first day of the job. A day is clean when its run was complete and came out the same the second time.
   A difference that isn't explained: the cause is found first, then the 28 days begin again. A day without its second time isn't clean.
-  A gap is allowed when NOAA's archive doesn't have the run on the next day either. If it's there then, the gap was ours or it came late; that is told, and at most 2 of the 28 may be like that.
+  Always the last 28 days are looked at, and at least 24 of them have to be clean, whatever the reason for the others.
+  A gap is allowed when NOAA's archive doesn't have the run on the next day either, that is, when it answers that a file isn't there (404). Any other reason is ours. If it's there then, the gap was ours or it came late; that is told, and at most 2 of the 28 may be like that.
   February 2027 has 28 days, and the second time of the last one is on March 1: so nothing can be shown on March 1 itself. The public count begins on that day all the same.
 - **Whether NOAA has changed the ensemble:** on the first of each month, beginning in February 2027, somebody reads NOAA's service change notices for the GEFS and writes the date into the table below. The job compares the list of fields as well.
 - **While it is built,** it is tried on runs of March to August 2026. If it has to be a run of these months, it prints only whether it was complete and whether both ways agree: no map, no chance.

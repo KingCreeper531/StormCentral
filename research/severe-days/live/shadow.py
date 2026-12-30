@@ -4,7 +4,7 @@
   shadow.py try DATE ...        runs of March 1 to August 24, 2026, that were counted: whether they come out as in the count. Keeps nothing and prints no chance
 
 What is kept goes by the forecast day (WINTER.md): before February 1, 2027, nothing. In February only a checksum. From March 1 on the chances too."""
-import contextlib, datetime as dt, hashlib, io, json, lzma, os, shutil, sys, tempfile, urllib.request
+import contextlib, datetime as dt, hashlib, io, json, lzma, os, shutil, sys, tempfile, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.dirname(HERE)
 START, OPEN, SHUT = dt.date(2027, 2, 1), (dt.date(2027, 3, 1), dt.date(2027, 8, 31)), 8  # SHUT: from this UTC hour on a run that isn't there is missing, not late
@@ -97,10 +97,22 @@ def attempt(day, J):
     except Exception as e: return None, repr(e)[:200]
 
 
+def there(day):
+    """Whether NOAA's archive has the run: False only when it answers that a file isn't there. True, or None when it doesn't answer, is ours."""
+    try:
+        for m in ("gec00", "gep01", "gep02", "gep03", "gep04"):
+            for p in ("pgrb2sp25/{}.t00z.pgrb2s.0p25", "pgrb2ap5/{}.t00z.pgrb2a.0p50", "pgrb2bp5/{}.t00z.pgrb2b.0p50"):
+                for h in range(42, 181, 6):
+                    if h % 24 != 12: ask(f"https://noaa-gefs-pds.s3.amazonaws.com/gefs.{day:%Y%m%d}/00/atmos/{p.format(m)}.f{h:03}.idx")
+        return True
+    except urllib.error.HTTPError as e: return False if e.code == 404 else None
+    except Exception: return None
+
+
 def again(r, day, J):
     """The run once more from the start. If it differs a third time, as two checksums alone don't say which of them was wrong."""
     p, more = attempt(day, J)
-    if p is None: return dict(complete=False, why=more), None
+    if p is None: return dict(complete=False, why=more, archive=there(day)), None
     if not r["complete"]: return dict(complete=True, broken=more, same=None), None
     second = {str(l): seal(v) for l, v in p.items() if str(l) in r["seal"]}
     out = dict(complete=True, broken=more, same={l: s == r["seal"][l] for l, s in second.items()})
@@ -166,26 +178,25 @@ def daily(data, J, now):
 
 
 def clean(data):
-    """The 28 days of WINTER.md: a day is clean when it was complete and came out the same the second time. One that NOAA's archive didn't have the next day either is allowed, of the others at most two."""
-    n, own, since, told = 0, 0, None, []
-    files = sorted(os.listdir(f"{data}/runs"))
+    """The 28 clean days of WINTER.md, always the last 28: a day is clean when it was complete and came out the same the second time. One that NOAA's archive doesn't have the next day either is allowed,
+    of those that were ours or came late at most two, and at least 24 have to be clean, whatever the reason for the others."""
+    kinds, files = [], sorted(os.listdir(f"{data}/runs"))
     for f in files:
         with open(f"{data}/runs/{f}") as g: r = json.load(g)
         a = r.get("again", {})
-        if r["complete"] and a.get("complete") and all(a["same"].values()): kind = "clean"
-        elif r["complete"] and a.get("complete"): kind = "DIFFERENT"
+        if a.get("complete"): kind = "ours or late" if not r["complete"] else "clean" if all(a["same"].values()) else "DIFFERENT"
+        elif f == files[-1]: continue  # its second time comes tomorrow
         elif r["complete"]: kind = "without its second time"
-        elif a.get("complete"): kind = "ours or late"
-        elif a: kind = "not in the archive"
-        else: kind = "not looked at again yet"
-        if f == files[-1] and not a.get("complete"): continue  # its second time comes tomorrow
-        if kind != "clean": told.append(f"{r['run']} {kind}")
-        if kind in ("DIFFERENT", "without its second time", "not looked at again yet"): n, own, since = 0, 0, None; continue
-        since = since or r["run"]
-        n += 1; own += kind == "ours or late"
-    print(f"{n} days in a row since {since}, {own} of them missing by our fault or late (at most 2)")
-    for t in told: print("  " + t)
-    return 0 if n >= 28 and own <= 2 else 1
+        else: kind = "not in the archive" if a.get("archive") is False else "ours or late"
+        kinds.append((r["run"], kind))
+    last = kinds[-28:]
+    n = lambda k: sum(x == k for _, x in last)
+    whole_row = all((dt.date.fromisoformat(b[0]) - dt.date.fromisoformat(a[0])).days == 1 for a, b in zip(last, last[1:]))
+    good = len(last) == 28 and whole_row and not n("DIFFERENT") and not n("without its second time") and n("ours or late") <= 2 and n("clean") >= 24
+    print(f"the last {len(last)} days" + (f", {last[0][0]} to {last[-1][0]}" if last else "") + f": {n('clean')} clean (at least 24 of 28), {n('ours or late')} ours or late (at most 2), {n('not in the archive')} not in the archive, {n('without its second time')} without a second time, {n('DIFFERENT')} different: {'ENOUGH' if good else 'not enough'}")
+    for d, k in kinds:
+        if k != "clean": print(f"  {d} {k}")
+    return 0 if good else 1
 
 
 def tried(dates, J):

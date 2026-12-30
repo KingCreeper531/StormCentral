@@ -1,5 +1,5 @@
 """What the shadow run keeps, what it never may, and when it says something. No network. usage: python -m unittest test_shadow"""
-import contextlib, datetime as dt, io, json, os, tempfile, unittest
+import contextlib, datetime as dt, io, json, os, shutil, tempfile, unittest
 from unittest import mock
 import numpy as np, shadow
 
@@ -10,11 +10,11 @@ class Daily(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.data = t.name
 
-    def go(self, when, *answers, version=[]):
+    def go(self, when, *answers, version=[], archive=None):
         """One start at that time; `answers`: what each attempt gives, in the order they're made. -> exit code, what was printed, the days attempted"""
         asked, left, said = [], list(answers), io.StringIO()
         def attempt(day, J): asked.append(str(day)); return left.pop(0) if left else (GOOD, 0)
-        with mock.patch.object(shadow, "attempt", attempt), mock.patch.object(shadow, "version", lambda d: version), contextlib.redirect_stdout(said):
+        with mock.patch.object(shadow, "attempt", attempt), mock.patch.object(shadow, "version", lambda d: version), mock.patch.object(shadow, "there", lambda d: archive), contextlib.redirect_stdout(said):
             code = shadow.daily(self.data, {}, when)
         return code, said.getvalue(), asked
 
@@ -93,23 +93,39 @@ class Daily(unittest.TestCase):
         self.assertEqual(kept["7"], [149600, 150000, 150000])
         self.assertEqual({l: shadow.sha(np.array(v, "<i4").tobytes()) for l, v in kept.items()}, self.file("2027-03-01")["seal"])
 
-    def test_clean_days_in_a_row(self):
-        def told():
-            b = io.StringIO()
-            with contextlib.redirect_stdout(b): code = shadow.clean(self.data)
-            return code, b.getvalue()
-        first = self.at(2, 1)
-        for k in range(28): self.go(first + dt.timedelta(k))
-        self.assertEqual(told(), (1, "27 days in a row since 2027-02-01, 0 of them missing by our fault or late (at most 2)\n"))  # the last day's second time is on March 1
-        self.go(first + dt.timedelta(28))
-        self.assertEqual(told()[0], 0)
-        def change(day, **q):
-            r = self.file(day); r.update(q); json.dump(r, open(f"{self.data}/runs/{day}.json", "w"))
-        change("2027-02-04", complete=False, again=dict(complete=False, why="not there"))
-        for d in ("2027-02-06", "2027-02-07"): change(d, complete=False, again=dict(complete=True, same=None))
-        self.assertEqual(told()[0], 0)
-        change("2027-02-08", complete=False, again=dict(complete=True, same=None)); self.assertEqual(told()[0], 1)
-        change("2027-02-08", complete=True, again=dict(complete=True, same={"2": False})); self.assertIn("20 days in a row since 2027-02-09", told()[1])
+    def days(self, *kinds):
+        """Files of one day each from February 1 on, and what clean() says of them: c clean, o ours, n not in the archive, s without a second time, d different"""
+        for f in os.listdir(self.data): shutil.rmtree(f"{self.data}/{f}")
+        os.mkdir(f"{self.data}/runs")
+        good, bad = dict(complete=True, same={"2": True}), dict(complete=False, why="x")
+        what = dict(c=(True, good), o=(False, {**bad, "archive": None}), l=(False, dict(complete=True, same=None)), n=(False, {**bad, "archive": False}), s=(True, {**bad, "archive": True}), d=(True, dict(complete=True, same={"2": False})))
+        for i, k in enumerate("".join(kinds)):
+            d = dt.date(2027, 2, 1) + dt.timedelta(i)
+            with open(f"{self.data}/runs/{d}.json", "w") as f: json.dump(dict(run=str(d), complete=what[k][0], again=what[k][1]), f)
+        b = io.StringIO()
+        with contextlib.redirect_stdout(b): code = shadow.clean(self.data)
+        return code == 0
+
+    def test_28_clean_days(self):
+        yes = ("c" * 28, "c" * 24 + "nnnn"[:3] + "nc", "oo" + "c" * 26, "ol" + "nn" + "c" * 24, "ooo" + "c" * 40, "d" + "c" * 28, "s" + "c" * 28)
+        no = ("", "c" * 27, "o" * 29, "n" * 29, "n" * 5 + "c" * 23, "ooo" + "c" * 25, "olo" + "c" * 25, "d" + "c" * 27, "s" + "c" * 27, "c" * 20 + "d" + "c" * 20)
+        for k in yes: self.assertTrue(self.days(k), k)
+        for k in no: self.assertFalse(self.days(k), k)
+
+    def test_29_days_on_which_nothing_worked_are_not_clean(self):
+        for k in range(29): self.go(self.at(2, 1) + dt.timedelta(k), *[(None, "URLError")] * 12)
+        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(shadow.clean(self.data), 1)
+
+    def test_the_last_days_second_time_is_waited_for(self):
+        for k in range(28): self.go(self.at(2, 1) + dt.timedelta(k))
+        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(shadow.clean(self.data), 1)
+        self.go(self.at(3, 1))
+        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(shadow.clean(self.data), 0)
+
+    def test_whether_the_archive_has_it(self):
+        gone = shadow.urllib.error.HTTPError("u", 404, "", {}, None); refused = shadow.urllib.error.HTTPError("u", 503, "", {}, None)
+        for answer, is_ in ((gone, False), (refused, None), (OSError(), None), (None, True)):
+            with mock.patch.object(shadow, "ask", side_effect=answer, return_value=b""): self.assertIs(shadow.there(dt.date(2027, 2, 1)), is_)
 
     def test_a_new_ensemble_is_said(self):
         code, said, _ = self.go(self.at(2, 1), version=["other fields"])
