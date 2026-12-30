@@ -519,6 +519,9 @@ final class StoredForecast {
         boolean[] runMaybe = {};
         /** Begins more than an hour from now. */
         boolean[] runLater = {};
+        /** What begins between midnight and 9 AM, told in the evening (null without any), and at which clock hour. */
+        String early;
+        int earlyHour;
     }
 
     /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
@@ -600,7 +603,52 @@ final class StoredForecast {
             // Rain that's over goes with its chance (lib/day-chance.ts, withDayChances).
             if (t.pop < t.some && t.code >= WET_CODE && ahead >= 0 && known) t.code = ahead;
         }
+        early(t, f, now);
         return t;
+    }
+
+    private static final String[] GRAVE = {"freezing rain", "heavy snow", "thunderstorms"};
+
+    private static String kind(int code) {
+        if (isIce(code)) return GRAVE[0];
+        if (isHeavySnow(code)) return GRAVE[1];
+        if (code >= 95) return GRAVE[2];
+        if (code == 68 || code == 69) return "rain or snow";
+        return isSnow(code) ? "snow" : code >= WET_CODE ? "rain" : null;
+    }
+
+    /** From 5 PM on, what begins between midnight and 9 AM: the gravest, or else the first (earlyMorning in lib/alerting/early-morning.ts, held to it by early-morning.json). */
+    static void early(Today t, JSONObject f, long now) {
+        long off = f.optLong("utcOffsetSeconds", 0);
+        if (clockHour(now, off) < 17) return;
+        long day = 24 * HOUR;
+        long own = now + off * 1000L;
+        long midnight = (own + day - 1) / day * day - off * 1000L;
+        JSONArray hours = f.optJSONArray("hours");
+        String before = null;
+        String[] what = new String[GRAVE.length + 1];
+        long[] when = new long[what.length];
+        for (int i = 0; hours != null && i < hours.length(); i++) {
+            JSONObject h = hours.optJSONObject(i);
+            long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
+            if (at == IsoTime.NONE || at < midnight - HOUR || at >= midnight + 9 * HOUR) continue;
+            String kind = kind(h.optInt("code", -1));
+            // Written so that an unknown chance counts.
+            if (kind == null || number(h, "pop") < LIKELY) continue;
+            if (at < midnight) {
+                before = kind;
+                continue;
+            }
+            for (int k = 0; k < what.length; k++) {
+                if (what[k] != null || (k < GRAVE.length ? !GRAVE[k].equals(kind) || kind.equals(before) : before != null)) continue;
+                what[k] = kind;
+                when[k] = at;
+            }
+        }
+        for (int k = 0; k < what.length && t.early == null; k++) {
+            t.early = what[k];
+            t.earlyHour = clockHour(when[k], off);
+        }
     }
 
     /** A finite number, or NaN. */

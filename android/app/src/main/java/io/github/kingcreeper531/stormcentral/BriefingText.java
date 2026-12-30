@@ -39,9 +39,12 @@ final class BriefingText {
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of {what}, most likely around {time}.", "{pop}% de probabilidad de {what}, sobre todo cerca de las {time}."), "pop", pop, "what", what, "time", peak)
                     : Lang.fill(Lang.pick(es, "{pop}% chance of {what}.", "{pop}% de probabilidad de {what}."), "pop", pop, "what", what)).append(" ");
-        } else if (!unsaid) {
+        } else if (!unsaid && t.early == null) {
             // Under 5 % "none" is fair, as on the page (NO_CHANCE in lib/day-chance.ts).
             s.append(Lang.fill(pop < 5 && !t.wet ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
+        }
+        if (t.early != null) {
+            s.append(Lang.fill(Lang.pick(es, "{first} from {time}", "{first} desde {time}"), "first", title(es ? earlyEs(t.early) : t.early), "time", fromHour(t.earlyHour, es, h24))).append(". ");
         }
         double gust = t.gustKmh;
         if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", Units.wind(gust, wind))).append(" ");
@@ -51,6 +54,17 @@ final class BriefingText {
         }
         // A Spanish hour ends in a dot of its own.
         return s.toString().trim().replace(". m..", ". m.");
+    }
+
+    private static String earlyEs(String what) {
+        switch (what) {
+            case "freezing rain": return "lluvia helada";
+            case "heavy snow": return "nieve fuerte";
+            case "thunderstorms": return "tormentas eléctricas";
+            case "rain or snow": return "lluvia o nieve";
+            case "snow": return "nieve";
+            default: return "lluvia";
+        }
     }
 
     /** One thing that falls, and the clock hours it begins at and its worst does ({@code -1}: heavy snow, heavy freezing rain and hail never). */

@@ -26,6 +26,7 @@ import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { clockAt, clockAround, clockBy, formatTemp, formatWind, hashId } from "./format";
 import { isOver } from "./told";
+import { earlyMorning } from "./early-morning";
 import { knownList, type WarnedList } from "./known-list";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
@@ -234,6 +235,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
   const what = tr(cfg, dayFalls(f, i, now).kind);
+  // In the evening what the night has: then nothing is promised for the hours before it.
+  const early = earlyMorning(f, now);
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
   else if (pop >= some) {
     // The likeliest hour still ahead today.
@@ -254,10 +257,11 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
         ? tr(cfg, "{pop}% chance of {what}, most likely around {time}.", { pop, what, time: clock(cfg, best, off) })
         : tr(cfg, "{pop}% chance of {what}.", { pop, what }),
     );
-  } else if (!unsaid) {
+  } else if (!unsaid && !early) {
     // The same line as on the page (`NO_CHANCE`).
     parts.push(tr(cfg, pop < NO_CHANCE && !maybeWet(f, i, now) ? "No {what} expected." : "Little chance of {what}.", { what }));
   }
+  if (early) parts.push(`${tr(cfg, "{first} from {time}", { first: tr(cfg, early.what), time: withArticle(clock(cfg, early.at, off), { lang: lang(cfg), locale: "" } as never) })}.`);
   const gust = d.gustMax[i];
   if (gust != null && gust >= 11) parts.push(tr(cfg, "Gusts to {wind}.", { wind: formatWind(gust, cfg.units.wind) }));
   const uv = d.uvMax[i];
