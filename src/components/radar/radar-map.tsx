@@ -195,7 +195,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const abroadNow = intlRadarsInView(view).length > 0;
   return (
     <>
-      <LayerPart load={abroad} on={layers.intlRadar && abroadNow} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
+      <LayerPart load={abroad} on={layers.intlRadar && abroadNow} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, playing: loop.playing, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
       <BesideRadarLayers loop={painted} opacity={opacity} />
       <RadarLayer
         frames={painted.drawn.frames}

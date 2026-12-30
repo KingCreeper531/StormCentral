@@ -35,6 +35,13 @@ class FakeMap {
   takes = 0;
   /** The same for single ones ("a 2/1/1"). */
   slow: Record<string, number> = {};
+  /** So many at once, as in MapLibre's queue: the others wait, and one that is given up on there is dropped without a word. */
+  lanes = Infinity;
+  private busy = 0;
+  private line: (() => void)[] = [];
+  private next() {
+    while (this.busy < this.lanes && this.line.length) this.line.shift()!();
+  }
   moving = false;
   zoom = 2;
   view: [number, number, number, number] = [-180, -80, 180, 80];
@@ -51,9 +58,19 @@ class FakeMap {
       _inViewTiles: { getAllTiles: () => [...all.values()], getTileById: (k: string) => all.get(k) },
       _loadTile: async (tile: TileLike) => {
         const { z, x, y } = tile.tileID.canonical;
+        const stop = (tile.abortController = new AbortController());
+        if (this.lanes < Infinity) {
+          await new Promise<void>((r) => {
+            this.line.push(() => {
+              if (stop.signal.aborted) return;
+              this.busy++;
+              r();
+            });
+            this.next();
+          });
+        }
         this.asked.push(`${source.slice(SRC.length)} ${key(z, x, y)}`);
         let status = this.answer(source.slice(SRC.length), key(z, x, y));
-        const stop = (tile.abortController = new AbortController());
         const takes = this.slow[`${source.slice(SRC.length)} ${key(z, x, y)}`] ?? this.takes;
         await new Promise<void>((r) => {
           stop.signal.addEventListener("abort", () => ((status = 0), r()));
@@ -61,6 +78,10 @@ class FakeMap {
           else if (takes === 0) r();
           else if (takes < Infinity) setTimeout(r, takes);
         });
+        if (this.lanes < Infinity) {
+          this.busy--;
+          this.next();
+        }
         tile.state = status === 200 ? "loaded" : "errored";
         if (status === 200 || status === 404) this.fire("sourcedata", { sourceId: source, tile });
         else this.fire("error", { sourceId: source, tile, error: new Error(`${status}`) });
@@ -185,7 +206,7 @@ describe("a radar tile that failed", () => {
     await start();
     await pass(60_000);
     expect(again()).toEqual([]);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
   });
 
   it("is missing until its answer is there, however long that takes", async () => {
@@ -194,12 +215,12 @@ describe("a radar tile that failed", () => {
     await start();
     map.takes = 9_000;
     const seen: string[] = [];
-    loop["opts"].onStatus = (s) => ((status = s), seen.push(`${s.failed[0] ? "failed" : "ready"} ${s.holed[0]} ${[...s.bare!]}`));
+    loop["opts"].onStatus = (s) => ((status = s), seen.push(`${s.failed[0] ? "failed" : "ready"} ${s.holed[0]} ${[...s.bare!.keys()]}`));
     // Asked at 3 s, and the error comes at 12: the empty frame isn't a whole one in between, and the note stays.
     await pass(6_500);
     seen.length = 0;
     await pass(12_000);
-    expect([...status.bare!]).toEqual(["a"]);
+    expect([...status.bare!.keys()]).toEqual(["a"]);
     expect(status).toMatchObject({ failed: [true], ready: [false], holed: [true] });
     expect(new Set(seen.map((x) => x.replace(/ a$/, "")))).not.toContain("ready false");
     busy = false;
@@ -217,7 +238,7 @@ describe("a radar tile that failed", () => {
       await pass(1_000);
       expect(status).toMatchObject({ failed: [true], ready: [false], holed: [true] });
     }
-    expect([...status.bare!]).toEqual(["a"]);
+    expect([...status.bare!.keys()]).toEqual(["a"]);
     // One question at a time, given up after a quarter of a minute.
     expect(again().length).toBeLessThanOrEqual(2);
     map.takes = 0;
@@ -280,6 +301,59 @@ describe("a radar tile that failed", () => {
     expect(again()).toHaveLength(2);
   });
 
+  it("comes also on a line that takes 50 to 240 seconds for each, no later than the others do by themselves", async () => {
+    for (const [takes, within] of [[50_000, 200_000], [70_000, 260_000], [110_000, 500_000]] as const) {
+      map = new FakeMap();
+      map.answer = (_, t) => (t === "2/1/1" ? 503 : 200);
+      map.slow = { "a 2/1/1": 0 };
+      map.takes = takes;
+      await start();
+      map.answer = () => 200;
+      map.slow = {};
+      // Of the other three one is given up on to see whether the line is dead. The rest come as they would have.
+      await pass(takes + 2_000);
+      const states = map.style.tileManagers[`${SRC}a`]!._inViewTiles.getAllTiles().map((t) => t.state);
+      expect(states.filter((x) => x === "loaded").length).toBeGreaterThanOrEqual(takes < 100_000 ? 2 : 0);
+      await pass(within - takes);
+      expect(status).toMatchObject({ ready: [true], holed: [false] });
+      loop.destroy();
+    }
+  });
+
+  it("is asked for anew also when it was given up on while it waited in MapLibre's queue", async () => {
+    map.lanes = 2;
+    map.answer = (_, t) => (t === "2/1/1" ? 503 : 200);
+    map.takes = Infinity;
+    map.slow = { "a 2/1/1": 0 };
+    await start();
+    // Two hang, and one waits behind them.
+    expect(map.asked).toHaveLength(3);
+    map.answer = () => 200;
+    map.takes = 0;
+    map.slow = {};
+    await pass(200_000);
+    const states = map.style.tileManagers[`${SRC}a`]!._inViewTiles.getAllTiles().map((t) => t.state);
+    expect(states).toEqual(["loaded", "loaded", "loaded", "loaded"]);
+    expect(status).toMatchObject({ ready: [true], holed: [false] });
+  });
+
+  it("is given up on in time also while new scans keep coming in", async () => {
+    map.answer = (f, t) => (f === "a" && t === "2/1/1" ? 503 : 200);
+    map.slow = { "a 2/2/2": Infinity };
+    await start();
+    map.answer = () => 200;
+    map.slow = {};
+    const frames = [frame("a")];
+    for (let i = 0; i < 5; i++) {
+      await pass(20_000);
+      frames.push(frame(`n${i}`));
+      loop.sync(frames);
+      map.fire("render", {});
+    }
+    expect(map.asked.filter((x) => x === "a 2/2/2")).toHaveLength(2);
+    expect(status.holed[0]).toBe(false);
+  });
+
   it("isn't given up on at its first question while others still come in", async () => {
     map.answer = (_, t) => (t === "2/1/1" ? 503 : 200);
     map.slow = { "a 2/2/1": 40_000, "a 2/1/2": 75_000, "a 2/2/2": 110_000 };
@@ -323,13 +397,13 @@ describe("a radar tile that failed", () => {
     map.zoom = 1;
     const coarse = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => map.add(`${SRC}a`, 1, x!, y!));
     await pass(7_000);
-    expect([...status.bare!]).toEqual(["a"]);
+    expect([...status.bare!.keys()]).toEqual(["a"]);
     expect(status.holed).toEqual([true]);
     busy = false;
     await pass(12_000);
     expect(coarse.map((t) => t.state)).toEqual(["loaded", "loaded", "loaded", "loaded"]);
     expect(status.holed).toEqual([false]);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
     expect(all.size).toBe(8);
   });
 
@@ -339,7 +413,7 @@ describe("a radar tile that failed", () => {
     map.view = [-89, 1, -1, 66];
     map.add(`${SRC}a`, 1, 0, 0);
     await pass(9_000);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
     expect(status.holed).toEqual([true]);
   });
 
@@ -432,29 +506,29 @@ describe("an empty square", () => {
     map.answer = (_, t) => (busy && t === "2/1/1" ? 503 : 200);
     await start();
     await pass(3_000);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
     await pass(3_000);
-    expect([...status.bare!]).toEqual(["a"]);
+    expect([...status.bare!.keys()]).toEqual(["a"]);
     busy = false;
     await pass(10_000);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
   });
 
   it("isn't one where a coarser tile stands in, or beyond the view", async () => {
     map.answer = (_, t) => (t === "2/1/1" ? 503 : 200);
     await start();
     await pass(8_000);
-    expect([...status.bare!]).toEqual(["a"]);
+    expect([...status.bare!.keys()]).toEqual(["a"]);
     const coarser = map.add(`${SRC}a`, 1, 0, 0);
     await pass(1_100);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
     map.style.tileManagers[`${SRC}a`]!.all.delete(coarser.tileID.key);
     await pass(8_000);
-    expect([...status.bare!]).toEqual(["a"]);
+    expect([...status.bare!.keys()]).toEqual(["a"]);
     // The map goes east, and the square is out of sight.
     map.view = [10, -80, 180, 80];
     await pass(1_100);
-    expect([...status.bare!]).toEqual([]);
+    expect([...status.bare!.keys()]).toEqual([]);
   });
 
   it("of the next scan is told at once while the trouble lasts", async () => {
@@ -465,7 +539,7 @@ describe("an empty square", () => {
     loop.show(1);
     map.fire("render", {});
     await pass(1_100);
-    expect([...status.bare!].sort()).toEqual(["a", "b"]);
+    expect([...status.bare!.keys()].sort()).toEqual(["a", "b"]);
   });
 
   it("is told in words that don't call it dry", () => {
@@ -473,6 +547,9 @@ describe("an empty square", () => {
     const says = (f: RadarFrame, part: boolean) => renderToStaticMarkup(createElement(LostNote, { frame: f, part })).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
     expect(says(frame("a"), true)).toBe("Part of the radar picture didn't load. An empty area there doesn't mean it's dry.");
     expect(says(frame("a", { forecast: true }), true)).toBe("Part of the forecast picture didn't load. An empty area there doesn't mean it stays dry.");
+    // On a phone under a warning one short line is seen, and all of it read out.
+    const led = renderToStaticMarkup(createElement(LostNote, { frame: frame("a"), part: false, led: true }));
+    expect(led).toContain('<span aria-hidden="true">Radar pictures missing</span><span class="sr-only">The radar pictures couldn');
     expect(says(frame("a"), false)).toContain("The radar pictures couldn't be loaded.");
   });
 });

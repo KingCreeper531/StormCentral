@@ -197,6 +197,8 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
   const { loop, said } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
   const { site, isSite, productCode } = product;
+  // A phone's map under a warning has to show the place (as ./lost-note does). Pictures from before are told with their time.
+  const short = !legends && led && !loop.old;
   const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
   return (
     <>
@@ -226,7 +228,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
           {loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
-      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: !loop.lost }} />}
+      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: loop.part, led: !legends && led }} />}
       {(loop.offline || loop.old) && loop.liveCount > 0 && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
@@ -234,9 +236,10 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
         </p>
       )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
-        <p role="status" className={NOTE}>
+        <p role="status" className={cn(NOTE, short && "-translate-y-(--foot-under,0px) py-1")}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{loop.unavailable === "offline" && loop.old ? loop.old.words(d.now, t) : loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
+          {short && <span aria-hidden>{t("Radar pictures missing")}</span>}
+          <span className={cn(short && "sr-only")}>{loop.unavailable === "offline" && loop.old ? loop.old.words(d.now, t) : loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
         </p>
       ) : loop.error ? (
         <p role="status" className={NOTE}>
