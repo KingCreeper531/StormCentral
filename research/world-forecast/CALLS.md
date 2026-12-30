@@ -4,6 +4,7 @@ The live service (`api.open-meteo.com`) and the public store (`openmeteo` on AWS
 
 | Day | Live service | Public store |
 |---|---|---|
+| 30 December 2026, 00:25 to 03:20 | none | about 76,000 small requests: Turkey's open days, temperature only, paced over three hours |
 | 29 December 2026, until 02:40 | 4: two failed tries for Canada (00:12, 00:13), one answer for Delhi, one cut off | about 190,000 reads of single grid squares, some 380,000 small requests; 200 places in one minute at the fastest test; 17 whole files (0.8 GB) for the cost of the globe |
 | 29 December 2026, 09:10, Europe's planned file check | none | about 43,000 small requests, and some 430 for the files' sizes |
 

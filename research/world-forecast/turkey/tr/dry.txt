@@ -1,0 +1,25 @@
+
+=== Turkey, Cyprus and the Caucasus, 19 kept-away stations
+highs: stations with 80 % of the days 16, days 29 of 34, odd left out 0
+  day 1: best match 1.24, ours 1.16 °C, smaller by 6 % (-0 to 14), 544 cases NOT MET
+  day 3: best match 1.38, ours 1.23 °C, smaller by 11 % (4 to 17), 544 cases ok
+  day 5: best match 1.83, ours 1.47 °C, smaller by 20 % (14 to 25), 544 cases ok
+  day 7: best match 2.36, ours 2.13 °C, smaller by 10 % (-0 to 20), 525 cases ok
+  days 1 to 5: 12.2 % (7 to 18) ok
+  AM, 1 stations: 13 % 
+  AZ, 3 stations: 10 % 
+  TR, 15 stations: 12 % 
+  better at 18 of 19; worse by more than 15 %: 0 ok; by more than 5 %: [(8, 'MUS')]
+  HIGHS NOT WON
+lows: stations with 80 % of the days 16, days 29 of 34, odd left out 1
+  day 1: best match 1.37, ours 1.32 °C, smaller by 4 % (2 to 5), 543 cases ok
+  day 3: best match 1.57, ours 1.49 °C, smaller by 5 % (3 to 7), 543 cases ok
+  day 5: best match 1.81, ours 1.68 °C, smaller by 7 % (5 to 9), 543 cases ok
+  day 7: best match 2.24, ours 2.07 °C, smaller by 7 % (5 to 10), 524 cases ok
+  days 1 to 5: 5.2 % (4 to 6) ok
+  AM, 1 stations: 2 % 
+  AZ, 3 stations: 1 % 
+  TR, 15 stations: 7 % 
+  better at 18 of 19; worse by more than 15 %: 0 ok; by more than 5 %: []
+  LOWS WON
+-> lows won
