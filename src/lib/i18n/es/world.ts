@@ -50,7 +50,7 @@ export const WORLD: Record<string, string> = {
   "Until {when}": "Hasta {when}",
   "The end isn't clear. It may still be on.": "El final no está claro. Puede seguir vigente.",
   "No end time given": "No indica hora de fin",
-  "Issued {when} by {issuer}": "Se emitió {when}. {issuer}",
+  "Issued {when} by {issuer}": "Se emitió {when} ({issuer})",
   "We can't show its area on the map.": "No podemos mostrar su zona en el mapa.",
   "Warned area drawn by {issuer}.": "Zona del aviso, dibujada por {issuer}.",
   "For the whole region: {name}.": "Para toda la región: {name}.",

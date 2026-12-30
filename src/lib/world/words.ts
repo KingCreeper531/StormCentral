@@ -95,6 +95,9 @@ export const issuedOf = (w: Pick<WorldWarning, "sent">, issuer: string, zone: st
 export const areaOf = (w: Pick<WorldWarning, "area" | "where">, issuer: string, t: Translator): string =>
   !w.area ? t("We can't show its area on the map.") : w.area.by === "drawn" ? t("Warned area drawn by {issuer}.", { issuer }) : t("For the whole region: {name}.", { name: w.where.join(", ") });
 
+/** The issuer's headline as a title, without the times that Norway's program writes behind it (", 2026-12-28T00:00:00+00:00, ..."): these stand under it by the clocks of the place. Its own text, one tap away, keeps them. */
+export const headOf = (headline: string): string => headline.replace(/(?:,\s*\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:?\d\d))+[.\s]*$/, "") || headline;
+
 /** What can be said of a source's list as it is now, in a sentence. */
 export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "issuer">, now: number, t: Translator): string {
   switch (tells.is) {
