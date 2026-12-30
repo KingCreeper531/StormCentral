@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Siren } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useHeight } from "@/hooks/use-height";
 import type { OpeningModel } from "@/hooks/use-opening";
@@ -15,6 +15,7 @@ import { isOver, isTest, placeInSentence, untilText, warningName } from "@/lib/o
 import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet-store";
+import { useBriefBar } from "./brief-bar";
 
 /** What the slim bar says of a warning: here and as the red bar of the pages about something else (./red-bar). */
 export interface BarWords {
@@ -23,17 +24,28 @@ export interface BarWords {
   level: SlabLevel | null;
   title: string;
   words: string;
+  /** The same in its two parts, where it has a name to leave out (./brief-bar). */
+  parts?: { name: string; until: string };
 }
 
 export const barSurface = (level: SlabLevel | null) => (level === "red" ? "on-warn" : level ? "on-urgent" : "on-frame border-b border-line");
 
-export function BarButton({ bar, onPress, leads, className }: { bar: BarWords; onPress: () => void; /** Where a press leads, for screen readers. */ leads: string; className?: string }) {
+export function BarButton({ bar, onPress, leads, brief = false, className }: { bar: BarWords; onPress: () => void; /** The name is only for screen readers. */ brief?: boolean; /** Where a press leads, for screen readers. */ leads: string; className?: string }) {
   return (
     <button type="button" onClick={onPress} className={cn("flex min-h-11 w-full items-center gap-2 py-1.5 text-left [--focus-offset:-3px]", className)}>
       <Siren className="size-[1.1875rem] shrink-0 max-[17rem]:hidden" aria-hidden />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 leading-[1.25]">
         <span className="text-[length:var(--bar-title,1rem)] font-bold tracking-[-0.01em]">{bar.title}</span>
-        <span className="text-[length:var(--bar-words,0.875rem)] font-medium">{bar.words}</span>
+        <span className="text-[length:var(--bar-words,0.875rem)] font-medium">
+          {brief && bar.parts ? (
+            <>
+              <span className="sr-only">{bar.parts.name} </span>
+              <span className="inline-block first-letter:uppercase">{bar.parts.until}</span>
+            </>
+          ) : (
+            bar.words
+          )}
+        </span>
       </span>
       <span className="sr-only">. {leads}</span>
       <ChevronRight className="size-[1.125rem] shrink-0 max-[17rem]:hidden" aria-hidden />
@@ -58,7 +70,7 @@ export function tornadoBeside({ around, opening: o, place, say }: Pick<OpeningMo
 export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name: string }) | null {
   const w = m.opening.warning;
   const { t } = m.say;
-  if (w) return { id: w.alert.id, alert: w.alert, level: w.level, name: w.name, title: w.action, words: [w.name, w.until].filter(Boolean).join(" ") };
+  if (w) return { id: w.alert.id, alert: w.alert, level: w.level, name: w.name, title: w.action, words: [w.name, w.until].filter(Boolean).join(" "), ...(w.until && { parts: { name: w.name, until: w.until } }) };
   const near = tornadoBeside(m);
   if (!near) return null;
   const name = warningName(near, t);
@@ -192,6 +204,11 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   const spot = useSpot(bar && (label ? `[data-red-bar], main [aria-label=${JSON.stringify(label)}]` : "[data-red-bar], main [data-warning-line]"), bar && !label ? bar.name : null, sheet, bar?.id);
   const [box, height] = useHeight<HTMLDivElement>();
   useTitled(bar?.name ?? null);
+  const el = useRef<HTMLDivElement>(null);
+  const both = useCallback((d: HTMLDivElement | null) => ((el.current = d), box(d)), [box]);
+  const [remRef, rem] = useHeight<HTMLSpanElement>();
+  const inRadar = !!spot && typeof spot === "object" && spot.matches(SPOT);
+  const brief = useBriefBar(el, inRadar ? bar?.parts?.name : undefined, rem);
   const shown = !!bar && !!spot;
   useLayoutEffect(() => {
     if (!shown || !height) return;
@@ -213,10 +230,9 @@ export function WarningInView({ model }: { model: OpeningModel }) {
     else openWarningText(bar.alert);
   }, [bar]);
   if (!shown) return null;
-  const inRadar = spot instanceof HTMLElement && spot.matches(SPOT);
-  const el = (
+  const drawn = (
     <div
-      ref={box}
+      ref={both}
       data-warning-bar={bar.id}
       {...WARNING_LINE}
       className={cn(
@@ -228,8 +244,11 @@ export function WarningInView({ model }: { model: OpeningModel }) {
         !inRadar && (spot === "page" ? "top-[var(--topbar-h)] left-[var(--rail-w)] z-[36]" : "top-0 left-0 z-[95] pt-[env(safe-area-inset-top)]"),
       )}
     >
-      <BarButton bar={bar} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-[max(24px,env(safe-area-inset-left))]" />
+      <span ref={remRef} aria-hidden className="invisible absolute text-[1rem] leading-none">
+        &nbsp;
+      </span>
+      <BarButton bar={bar} brief={brief} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-[max(24px,env(safe-area-inset-left))]" />
     </div>
   );
-  return createPortal(el, spot instanceof HTMLElement ? spot : document.body);
+  return createPortal(drawn, spot instanceof HTMLElement ? spot : document.body);
 }
