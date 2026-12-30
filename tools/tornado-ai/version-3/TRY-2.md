@@ -41,3 +41,6 @@ Shown beside it, deciding nothing: over all left-out examples (first chance of 0
 
 ## First, on made-up numbers
 Pictures that hold a weak sign known to us, and pictures without any: the count has to find the first and give about 0 for the second. The one without a sign runs through all four sizes: the line has to be flat about zero. This runs before the first real network.
+
+## The pictures of 244 days are read again
+Another machine has read them, and they are too large to hand over. So only the pictures of rows that teach or are judged are read here again, by the frozen reader's own parts (`try2_again.py`). Each has to have the same checksum as the first one. If one hasn't, nothing is put in and nothing is learned before that is settled. Tried on three days that are here in full: 155 of 155 pictures the same.
