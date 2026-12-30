@@ -494,6 +494,17 @@ it("adds each tile of land that comes later to those there are, and draws it all
   expect(canvases.land!.style.height).toBe("440px");
 });
 
+it("has bare ground for a tile of land that's broken, and the rain and the warnings all the same", async () => {
+  const page = new TextEncoder().encode("<html>404 not found</html>").buffer;
+  // The beginning of a tile, whose end didn't come.
+  const half = new Uint8Array([0x1a, 0x7f, 0x0a, 0x05, 0x77, 0x61]).buffer;
+  const sent: Record<string, ArrayBuffer> = { "6/16/25": page as ArrayBuffer, "6/17/26": half };
+  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: () => ok({ ok: true, arrayBuffer: async () => sent[url.split("/").slice(3).join("/")] ?? new ArrayBuffer(0) }) })));
+  await whole();
+  expect(canvases.land!.tiles).toBe(4);
+  expect(canvases.warnings!.style.opacity).toBe("1");
+});
+
 it("draws the land in every place where the world shows again, zoomed far out on a large window", async () => {
   const { p, map } = open();
   const scale = 512 * 2;

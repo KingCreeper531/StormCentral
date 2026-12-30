@@ -228,7 +228,7 @@ export const LIB: Record<string, string> = {
   "This account has been suspended.": "Esta cuenta fue suspendida.",
   "This account is suspended until {date}.": "Esta cuenta está suspendida hasta el {date}.",
 
-  // ─── daily-layout.ts (DAILY_PANELS) ────────────────────────────────────────
+  // ─── daily-panel-names.ts (PANEL_NAMES) ────────────────────────────────────────
   "Storms heading your way": "Tormentas que se dirigen hacia ti",
   "Shows when radar sees a strong storm coming": "Aparece cuando el radar detecta una tormenta fuerte en camino",
   "Current conditions": "Condiciones actuales",

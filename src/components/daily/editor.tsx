@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { defaultDailyLayout, panelInfo, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
+import { defaultDailyLayout, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
 import { dailyPage } from "@/lib/daily-page";
+import { PANEL_NAMES } from "@/lib/daily-panel-names";
 import { canMoveDailyItem, columnMatters, moveDailyItem } from "@/lib/daily-sections";
 import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
@@ -27,7 +28,7 @@ function EditFrame({ item, columns, placed, focusOn, onMoved, children }: { item
   const t = useT();
   const layout = useAppStore((s) => s.dailyLayout);
   const setLayout = useAppStore((s) => s.setDailyLayout);
-  const info = panelInfo(item.id);
+  const info = PANEL_NAMES[item.id];
   const panel = t(info.label);
   const move = (by: -1 | 1, e: React.MouseEvent) => {
     const next = moveDailyItem(layout, item.id, by, columns);
@@ -43,7 +44,7 @@ function EditFrame({ item, columns, placed, focusOn, onMoved, children }: { item
       <div className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5">
         <span className="min-w-0 flex-1 basis-28 text-[0.90625rem] break-words leading-5 font-semibold text-ink">
           {panel}
-          {"hint" in info && <span className="block note font-normal">{t(info.hint)}</span>}
+          {info.hint && <span className="block note font-normal">{t(info.hint)}</span>}
         </span>
         <Button size="sm" variant="ghost" className="pointer-coarse:min-w-11" data-edit={`up-${item.id}`} aria-label={t("Move {panel} up", { panel })} disabled={!canMoveDailyItem(layout, item.id, -1, columns)} onClick={(e) => move(-1, e)}>
           <ArrowUp className="size-4" aria-hidden />
@@ -92,7 +93,7 @@ export function Editor({ model, items, hidden, c, onDone }: { model: OpeningMode
   const [moved, setMoved] = useState("");
   const onMoved = (item: DailyItem, next: readonly DailyItem[]) => {
     const shown = next.filter((x) => items.some((y) => y.id === x.id));
-    setMoved(t("{panel}: {n} of {total}", { panel: t(panelInfo(item.id).label), n: shown.findIndex((x) => x.id === item.id) + 1, total: shown.length }));
+    setMoved(t("{panel}: {n} of {total}", { panel: t(PANEL_NAMES[item.id].label), n: shown.findIndex((x) => x.id === item.id) + 1, total: shown.length }));
   };
   return (
     <div ref={box} className="contents">
@@ -127,9 +128,9 @@ export function Editor({ model, items, hidden, c, onDone }: { model: OpeningMode
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
             <span className="mr-1 note">{t("Add back")}</span>
             {hidden.map((x) => (
-              <Button key={x.id} size="sm" data-edit={`add-${x.id}`} aria-label={t("Add back {panel}", { panel: t(panelInfo(x.id).label) })} onClick={(e) => (focusOn(e, `[data-edit="hide-${x.id}"]`), setLayout(layout.map((y) => (y.id === x.id ? { ...y, hidden: false } : y))))}>
+              <Button key={x.id} size="sm" data-edit={`add-${x.id}`} aria-label={t("Add back {panel}", { panel: t(PANEL_NAMES[x.id].label) })} onClick={(e) => (focusOn(e, `[data-edit="hide-${x.id}"]`), setLayout(layout.map((y) => (y.id === x.id ? { ...y, hidden: false } : y))))}>
                 <Plus className="size-3.5" aria-hidden />
-                {t(panelInfo(x.id).label)}
+                {t(PANEL_NAMES[x.id].label)}
               </Button>
             ))}
           </div>

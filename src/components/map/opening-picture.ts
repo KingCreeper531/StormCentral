@@ -1,7 +1,5 @@
-import { VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import type { FeatureCollection, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
-import { PbfReader } from "pbf";
 import { measure } from "@/lib/geo-box";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
@@ -11,6 +9,7 @@ import { FlatCamera } from "@/lib/map/flat-camera";
 import { isNextScan, landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
 import type { BaseLayer } from "@/lib/map/style";
+import { readTile, type TileFeature } from "@/lib/map/tile-reader";
 import type { MarkColors } from "@/lib/map-mark-colors";
 import { paintTvsMark } from "./layers/mark-images";
 import { tvsLook, tvsOnMap } from "./layers/tvs-on-map";
@@ -349,19 +348,17 @@ export class OpeningPicture {
     return safe ? repaint(tile, url) : tile;
   }
 
-  /** Taken apart when it's drawn, which can be a while after it came. */
+  /** Taken apart when it's drawn, which can be a while after it came. A broken one is bare ground: it took the page down, with the radar and the warnings. */
   private land(data: ArrayBuffer): () => Map<string, Shape[]> {
     let out: Map<string, Shape[]> | null = null;
-    return () => {
-      if (out) return out;
-      const tile = new VectorTile(new PbfReader(data));
-      out = new Map<string, Shape[]>();
-      for (const name of new Set(this.style!.layers.map((l) => l["source-layer"]!))) {
-        const from = tile.layers[name];
-        if (from) out.set(name, Array.from({ length: from.length }, (_, i) => shapeOf(from.feature(i))));
+    const read = () => {
+      try {
+        return new Map([...readTile(data, new Set(this.style!.layers.map((l) => l["source-layer"]!)))].map(([name, all]) => [name, all.map(shapeOf)]));
+      } catch {
+        return new Map<string, Shape[]>();
       }
-      return out;
     };
+    return () => (out ??= read());
   }
 
   /** How long the rest still waits for the warnings, ms. */
@@ -734,16 +731,15 @@ async function repaint(image: HTMLImageElement, url: string): Promise<HTMLCanvas
 }
 
 const TYPES = ["Point", "Point", "LineString", "Polygon"] as const;
-function shapeOf(f: VectorTileFeature): Shape {
-  const type = TYPES[f.type];
-  const lines = type === "Point" ? [] : f.loadGeometry();
-  const n = f.extent;
+function shapeOf({ type: kind, props, extent: n, lines }: TileFeature): Shape {
+  const type = TYPES[kind as 0 | 1 | 2 | 3];
   return {
     type,
-    props: f.properties,
+    props,
     trace: (c) => {
+      if (type === "Point") return;
       for (const l of lines) {
-        l.forEach((p, i) => (i ? c.lineTo(p.x / n, p.y / n) : c.moveTo(p.x / n, p.y / n)));
+        for (let i = 0; i < l.length; i += 2) c[i ? "lineTo" : "moveTo"](l[i]! / n, l[i + 1]! / n);
         if (type === "Polygon") c.closePath();
       }
     },
