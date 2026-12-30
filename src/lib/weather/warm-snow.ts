@@ -3,7 +3,7 @@
  * from the share of what falls that is frozen in the model, and any small share, high in the air or on a mountain in the
  * same square, may make "snow". Counted at 240 airports of the lower 48 (branch snow-too-warm-count, research/snow-too-warm):
  * of the hours in which something fell and it said snow, at 1 to 2 °C it was snow, also mixed with rain, in 66 and 57 of 100
- * (2022, 2026), at 2 to 3 °C in 25 and 24, and from 3 °C on in 5 and 4 (312 and 334 hours). So from there on it's rain, by the
+ * (2022, 2026), at 2 to 3 °C in 25 and 24, and from 3 °C on in 5 and 4 (312 and 334 hours), and in 5 on days not looked at before (late 2021, 140 hours). So from there on it's rain, by the
  * colder end of the hour, and heavy wet snow below it stays. The National Blend's snow was right in 61 of 100 there: its
  * word stays, and the page has it in most hours (lib/us-mix).
  *
