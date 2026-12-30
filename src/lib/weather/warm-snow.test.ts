@@ -122,12 +122,29 @@ describe("a forecast's snow where it's too warm for it", () => {
     expect(rainAndTonight(pause, say)).toMatch(/^Rain or snow over by noon/);
   });
 
+  it("a report that nothing falls keeps the turn to snow, and snow after a warm spell isn't over", () => {
+    const say = (lang: "en" | "es") => ({ t: translator(lang), units: UNIT_PRESETS.imperial, now: now * 1000 });
+    const read = (f: Forecast, lang: "en" | "es" = "en") => quietHeading(f, say(lang))!.replace(/\s/g, " ");
+    const there = "Rain possible now. Nothing was falling at Kansas City airport, 2 mi away, 9 min ago.";
+    const rain = forecast(1);
+    rain.hourly.code[10] = 61;
+    rain.current = { ...rain.current, code: 3, falls: false, reported: { named: now * 1000 + 1, what: "", instead: 61, say: () => there } } as unknown as Forecast["current"];
+    expect(read(rain)).toBe(`${there} Snow from 10 AM PST.`);
+    expect(read(rain, "es")).toMatch(/ Nieve desde las 10/);
+    // Snow at 10, rain from 11 to 1 PM, snow again for two hours; and for one.
+    const spell = forecast(1);
+    for (const i of [11, 12, 13]) spell.hourly.code[i] = 61;
+    expect(read(spell)).toMatch(/^Snow now(\.|, over by 3 PM PST\.)/);
+    spell.hourly.code[14] = 61;
+    expect(read(spell)).toMatch(/^Snow now, rain from 10 AM PST\./);
+  });
+
   it("where the Blend has snow too, and colder, the snow stays; at 3 °C and more in both it's rain without centimeters", () => {
     const base = withDayChances(forecast(3.5), null, now * 1000);
     expect(base.hourly.code[12]).toBe(63);
     const blend = (temp: number) => ({ ...forecast(temp, 75), hourly: { ...forecast(temp, 75).hourly, precipProb: n.map((i) => (i >= 9 && i <= 15 ? 87 : 3)) }, ground: 31 }) as unknown as Blend;
     const cold = mixUs(base, blend(1));
-    expect([cold.hourly.code[12], cold.current.code, cold.thawed]).toEqual([75, 73, undefined]);
+    expect([cold.hourly.code[12], cold.current.code, cold.unthawed]).toEqual([75, 73, undefined]);
     expect(cold.hourly.snowfall[12]).toBeGreaterThan(0);
     const warm = mixUs(base, blend(3.5));
     expect([warm.hourly.code[12], warm.hourly.snowfall[12]]).toEqual([63, 0]);

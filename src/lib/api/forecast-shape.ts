@@ -117,8 +117,8 @@ export interface Forecast {
   codes?: Series;
   /** Up to when (epoch seconds) the hours are the source's own, where the days after have hours of another: Google's. */
   hoursTo?: number;
-  /** The hours (their times), and now, whose snow was too warm and became rain (lib/weather/warm-snow): the Blend may know better (lib/us-mix). */
-  thawed?: { hours: number[]; now: boolean };
+  /** The hours' codes, and now's, before snow that was too warm became rain (lib/weather/warm-snow): the Blend may know better (lib/us-mix). */
+  unthawed?: { hours: Series; now?: number | null };
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
   /** Its temperatures alone have the Blend mixed in: Canada (lib/canada-mix). */

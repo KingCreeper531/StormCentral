@@ -18,7 +18,7 @@ import { withoutWarmSnow } from "./weather/warm-snow";
 import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
-type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes" | "mixed" | "thawed"> & {
+type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes" | "mixed" | "unthawed"> & {
   hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code"> & Partial<Pick<Forecast["hourly"], "cloud" | "isDay" | "precip" | "snowfall" | "temp">>;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
   current?: Forecast["current"];

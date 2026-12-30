@@ -27,7 +27,7 @@ export const isSnow = (code: number | null | undefined): code is number => code 
 /** What a code comes to at so many °C: any but snow stays, and so does snow where nobody knows how warm it is. */
 export const snowAt = <C extends number | null>(code: C, cold: number | null | undefined, from: number): C | number => (isSnow(code) && cold! >= from ? AS_RAIN[code]! : code);
 
-type Some = Pick<Forecast, "source" | "codes" | "mixed" | "thawed"> & {
+type Some = Pick<Forecast, "source" | "codes" | "mixed" | "unthawed"> & {
   hourly: Pick<Forecast["hourly"], "time" | "code"> & Partial<Pick<Forecast["hourly"], "temp" | "snowfall">>;
   daily: Pick<Forecast["daily"], "time" | "code"> & Partial<Pick<Forecast["daily"], "tMin">>;
   current?: Forecast["current"];
@@ -39,14 +39,13 @@ export function withoutWarmSnow<F extends Some>(f: F, here: boolean): F {
   const from = here ? RAIN_FROM : RAIN_FROM_ELSEWHERE;
   const { temp = [], snowfall, code, time } = f.hourly;
   /** The colder end of each hour, which ends at its time; NaN where nobody knows. */
-  const cold = time.map((_, i) => Math.min(temp[i] ?? temp[i - 1] ?? NaN, temp[i - 1] ?? temp[i] ?? NaN));
+  const cold = time.map((_, i) => Math.min(temp[i] ?? NaN, temp[i - 1] ?? temp[i] ?? NaN));
   const cured = (list: Series) => list.map((v, i) => snowAt(v, cold[i], from));
   const hours = cured(code);
   const { current } = f;
   // It goes by the colder one of now and the hour we're in, as that hour does: "Rain now" stood over hours of snow while it cooled.
   // While something is said to fall, the word is an airport's or goes by it (./now-word).
-  const inHour = current ? cold[time.findIndex((t) => t > current.time && t - 3600 <= current.time)]! : 0;
-  const now = current && !current.falls ? snowAt(current.code, Math.min(current.temp ?? NaN, inHour > -99 ? inHour : 99), from) : current?.code;
+  const now = current && !current.falls ? snowAt(current.code, Math.min(current.temp ?? NaN, ...cold.filter((c, i) => c > -99 && time[i]! > current.time && time[i]! - 3600 <= current.time)), from) : current?.code;
   // A day keeps its snow where any of its hours has some.
   const days = f.daily.code.map((was, k) => {
     const start = f.daily.time[k]!;
@@ -56,7 +55,7 @@ export function withoutWarmSnow<F extends Some>(f: F, here: boolean): F {
   });
   return {
     ...f,
-    thawed: { hours: [...(f.thawed?.hours ?? []), ...time.filter((_, i) => hours[i] !== code[i])], now: f.thawed?.now || now !== current?.code },
+    unthawed: f.unthawed ?? { hours: code, now: current?.code },
     ...(f.codes && { codes: cured(f.codes) }),
     ...(current && { current: { ...current, code: now } }),
     hourly: { ...f.hourly, code: hours, ...(snowfall && { snowfall: snowfall.map((v, i) => (v && cold[i]! >= from ? 0 : v)) }) },
