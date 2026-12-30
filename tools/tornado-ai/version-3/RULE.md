@@ -1,4 +1,6 @@
 # Version 3: the rule
+**Since 2026-12-30, 03:35 UTC, `PACKAGE.md` counts where it differs: the tries after the fourth, their opponent, and the gate.**
+
 **In force since 2026-12-29, 03:07 UTC:** the keeper's yes to e5293e865 with eight points, all of them taken in below. Tries 2 to 4 wait for the radar-only question.
 
 Written 2026-12-29 by the builder, under `tornado-proof/VERSION-3.md` (821b74983). Why these ideas and no others: `../VERSION-3.md`. It binds from the keeper's yes on; what is changed later stands at the end with its time.

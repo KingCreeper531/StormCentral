@@ -1,5 +1,5 @@
-# The radar-only package in version 3: proposal
-Written 2026-12-30, after the package won its count (`../radar-only-again/`) and before anything of what stands here is learned or read. **Not in force until the keeper says yes.** Tries 2 to 4 and 2b don't change.
+# The radar-only package in version 3
+Written 2026-12-30, after the package won its count (`../radar-only-again/`) and before anything of what stands here is learned or read. **In force: the keeper's yes of 2026-12-30, 03:35 UTC, with seven points (`tornado-proof/VERSION-3.md`, last part), all taken in below.** Tries 2 to 4 and 2b don't change.
 
 ## What it would be
 Version 3 is version 2's chance, and on top of it one step with **all 30 numbers of the package as they are frozen,** later T as well; the marks stand at the measured rotation (place 31). All 31 or none.
@@ -7,6 +7,17 @@ Version 3 is version 2's chance, and on top of it one step with **all 30 numbers
 - **The step is the frozen package's own** (`radar-only/with.py`): log odds of the list below it, plus the weighted, scaled numbers, L2 strength **1,000.** The strength isn't searched again. On 308 days it holds the weights back about twice as much as on the 663 of `teach`; that is the careful side. What is missing counts as the middle, as before.
 - **The weights are learned anew,** because those of the freeze were learned on a list that knows neither ProbSevere, MRMS nor TorNet. Used on version 2 they would count the same thing twice.
 - **T stands beside A and W, not in place of A.** I know no reason to take A out, and with one the package would no longer be the one that won. A and T are much alike; the strength shares the weight between them.
+
+## Which row gets which numbers
+Version 2's rows aren't the radar-only list's: they come at ProbSevere's times, and those of its second path belong to no listed storm. For every row of version 2, from either path, the same way:
+1. From each storm of the radar-only list the newest row that was **known at the row's time and is at most 10 minutes old.** Known: the storm list's 7.5 minutes and the time to calculate are in it already, as in `days.sh`.
+2. Each is moved on with its own motion to the row's time. **The nearest within 10 km counts,** measured between the places where the storm's tornado usually is. 10 km is how far the join of both paths looks.
+3. The row gets that storm's 30 numbers, all from the one row.
+4. **Nobody within 10 km and 10 minutes: version 2's chance and place stay.** The same for a storm that was too weak for a look.
+
+**From which chance on.** The step speaks on rows with a chance of version 2 at a quarter or more of its level for 2.7 marks a day on the 308 days, as in the package. That number comes from counting marks alone, before a tornado is loaded, and is written here before the brake. Below it the chance stays.
+
+**Place 31: every row that gets the numbers, path 2's too,** moved on to the row's time. Where the package found no rotation there is no place 31; that row keeps version 2's place. The motion of a mark stays version 2's.
 
 ## Days
 - **Learned and judged on the 308 days of 2023 to 2025** with a clean chance of version 2 (`RULE.md`, 8.2), in the usual five folds, 3 days clear. Networks A and W, the first step and the package's scale come from 2020 to 2022 and have seen none of them.
@@ -29,18 +40,22 @@ The 308 days through the frozen reader (`days.sh`), rows as there (first radar-o
 
 Two stay unused, for named mistakes only. The second go at the old try 5 falls away for it.
 
-- **The package's brake.** Right marks at 2.7 a day on the 308 days, both lists by the common judge. The package stays if all hold:
-  1. at least 1 of 100 marks more in the middle (9 of 832),
+- **The package's brake.** The number is the one version 3 is judged by: **tornadoes with a right mark that began before touchdown,** at 2.7 marks a day on the 308 days, both lists by the common judge. The package stays if all hold:
+  1. at least 1 of 100 tornadoes more in the middle,
   2. above zero without the three biggest days,
-  3. no fewer marks with a tornado still to come,
+  3. right marks in all don't fall (middle),
   4. no fewer tornadoes of EF2 and stronger found.
-- **Before it a rehearsal:** the package's numbers of another storm with the same chance of version 2 and the same season, 200 times, through the whole step. At most 5 of 100 may pass. If more do, the first limit goes up until 5 do, before the real one is counted.
-- The 90% range is shown. It will be wide, about 2.5 of 100 to either side, so a pass isn't a proof.
+- **Before it two rehearsals,** 200 times each: the package's numbers of another storm with the same chance of version 2 and the same season, through the whole step. Once with the other storm's place, laid at the same distance and direction from its own usual place, once with version 2's own place. At most 5 of 100 may pass in each. If more do, the first limit goes up until 5 do, before the real one is counted.
+- The 90% range is shown. It will be wide, so a pass opens the way and shows nothing.
 - **If the package doesn't pass,** it stays out, whole, place 31 too. Then `RULE.md` holds as it stood, with version 2 alone as the opponent.
 - **If it passes and T doesn't,** version 3 is version 2 with the package, and goes on to the gate and the freeze like that.
 
 ## The gate then
-Its plain list is the radar-only one **with** the package, against the same with T, if T is in. If T isn't, the gate asks about the package itself: "without" and "with" on the 714 days, by the same one number, 99% range above zero. No tornado of those days is loaded before.
+- **T is in:** the plain list is the radar-only one with the package **and** the seven measures of the air, against the same with T. 714 days, one number, 99% range above zero.
+- **T isn't in: the gate stays shut.** The package had its gate already, on `first`, with 99.7%. Only the air was missing there. So on `first`, which is used up for judging, "without" and "with" both get the seven measures, learned on `teach`, and the package has to be ahead with the 99% range above zero. That can only stop it. The 714 days are kept for something new.
 
 ## What I expect
-On a list that knows nothing else the package brought 5.1 more right of 100 marks. Version 2 already has TorNet, ProbSevere and MRMS, and A and W brought nothing beside them. So I expect about +1 of 100, and give the brake's pass one chance in two, mostly because the days are friendly to it. I give a gain that block 2 can see far less.
+On a list that knows nothing else the package brought 5.1 more right of 100 marks. Version 2 already has TorNet, ProbSevere and MRMS, and A and W brought nothing beside them. So I expect less than +1 of 100 tornadoes before touchdown, and give the brake's pass one chance in three, even though the days are friendly to it. I give a gain that block 2 can see far less.
+
+## Still to be had before it is read
+Version 2's rows on the 308 days down to the border, without any outcome: 232 days from the joining session's tables, 55 from the exam's rows, 21 by the frozen `marks.py`. The stored tables begin at a chance of 0.2; the lower ones have to come from the two paths' own tables.
