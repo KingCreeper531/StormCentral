@@ -73,6 +73,7 @@ writeFileSync(join(dir, "record.json"), lines(out.record));
 const said = out.forecasts;
 console.log(said ? `Saved ${said.day}: ours for ${Object.keys(said.ours).length} airports, the Weather Service's for ${Object.keys(said.nws).length}, ${said.calls} Open-Meteo calls today.${said.short ? " A short day." : ""}` : "No forecasts to save.");
 console.log(`Read ${out.measured.map((m) => m.day).join(", ") || "no new reports"}. Counted days: ${out.record.days}.`);
+if (out.base) writeFileSync(join(process.env.RUNNER_TEMP || dir, "base-changed"), out.base);
 if (out.failed) {
   // The workflow fails on this once the files are published.
   writeFileSync(join(process.env.RUNNER_TEMP || dir, "record-failed"), "");

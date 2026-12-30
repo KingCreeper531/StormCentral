@@ -4,6 +4,7 @@ import { addDays, countRecord, type Airport, type MeasuredDay, type RecordFile, 
 import { parseNwsGrid } from "../src/lib/nws-grid";
 import { MIX_FORMULA } from "../src/lib/us-mix";
 import { heightAround } from "../src/lib/valley";
+import { lookUrl, SAME, sameAsHrrr, some } from "./base";
 import { parseReports, reportsUrl } from "./measured";
 import { answers, baseUrl, BLEND_RUN_URL, nbmUrl, oursToSave, ourForecast, parseBlendRun, saidBy, unlikePlace } from "./ours";
 
@@ -119,6 +120,21 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
   return [...trouble];
 }
 
+/** Whether best match is still made from the HRRR: once a day, after everything else, and what goes wrong here costs nothing. */
+async function lookAtBase(day: SavedDay, stations: readonly Station[], tools: Tools): Promise<void> {
+  const places = some(stations);
+  if (day.hrrr !== undefined || !Object.keys(day.ours).length || day.calls + places.length > MOST_CALLS) return;
+  day.calls += places.length;
+  try {
+    const same = sameAsHrrr(await tools.json(lookUrl(places)), places.length);
+    if (same !== null) day.hrrr = same;
+  } catch (err) {
+    // Refused as a question: that's what a model's name gets when it's gone.
+    if (/^400 /.test(why(err))) day.hrrr = 0;
+    tools.warn(`Which model best match is made from: ${why(err)}`);
+  }
+}
+
 async function saveNws(day: SavedDay, stations: readonly Station[], tools: Tools): Promise<string[]> {
   let failed = 0;
   let last = "";
@@ -148,6 +164,8 @@ export interface Outcome {
   record: RecordFile;
   /** No forecast saved for `TOO_MANY` days in a row. */
   failed: boolean;
+  /** Best match is made from the HRRR no more, or again: only on the day it changes. */
+  base: "other" | "hrrr" | null;
 }
 
 export async function runOnce(stations: readonly Station[], store: Store, tools: Tools): Promise<Outcome> {
@@ -170,6 +188,7 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
       const added = stations.filter((s) => !had.has(s.id) && any(day.ours[s.id]));
       if (day.saved.length && added.length) day.later = { ...day.later, ...Object.fromEntries(added.map((s) => [s.id, day.saved.length])) };
       trouble.forEach(tools.warn);
+      await lookAtBase(day, stations, tools);
       day.saved.push(new Date(start).toISOString());
       if (stations.filter((s) => any(day.ours[s.id])).length < ENOUGH * stations.length) day.short = true;
       else delete day.short;
@@ -199,5 +218,10 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
   const record = countRecord(airports, saved, [...store.measured, ...measured], today, new Date(tools.now()).toISOString());
   const savedNow = !!forecasts && Object.keys(forecasts.ours).length > 0;
   const failed = running && (before.every((d) => !has(d)) || (hour >= SECOND_H && !!forecasts && !savedNow && before.slice(0, TOO_MANY - 1).every((d) => !has(d))));
-  return { forecasts, measured, record, failed };
+  // Against the last day that was looked at; the first look counts against the HRRR, which it was when this was written.
+  const last = store.saved.filter((s) => s.day < today && s.hrrr !== undefined).sort((a, b) => a.day.localeCompare(b.day)).at(-1)?.hrrr ?? 1;
+  const is = forecasts?.hrrr;
+  const looked = is !== undefined && store.saved.find((s) => s.day === today)?.hrrr === undefined;
+  const base = looked && is >= SAME !== last >= SAME ? (is >= SAME ? "hrrr" : "other") : null;
+  return { forecasts, measured, record, failed, base };
 }

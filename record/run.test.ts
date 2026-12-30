@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { addDays, CHANGES, type SavedDay } from "../src/lib/forecast-record";
 import { MIX_FORMULA } from "../src/lib/us-mix";
 import airports from "./airports.json";
+import { LOOKED_AT, some } from "./base";
 import { parseReports } from "./measured";
 import { MOST_CALLS, PAUSE_MS, runOnce, TOGETHER, type Station, type Store, type Tools } from "./run";
 
@@ -26,7 +27,10 @@ const layer = (value: number) => ({ values: [{ validTime: "2026-12-30T05:00:00+0
 const grid = { properties: { temperature: layer(5), probabilityOfPrecipitation: layer(10) } };
 const reports = (day: string, some = stations) => ({ features: some.map((s) => ({ properties: { station: `K${s.id}`, valid: day, high: 41, low: 39, precip: "T" } })) });
 
-function net({ now = AT, meteo, nws, iem }: { now?: number; meteo?: (url: URL, n: number) => unknown; nws?: () => unknown; iem?: (day: string) => unknown } = {}) {
+/** Best match and the HRRR beside each other, `apart` degrees from one another. */
+const both = (n: number, apart = 0) => Array.from({ length: n }, () => ({ hourly: { time: hours.slice(0, 18), temperature_2m_best_match: each(hours.slice(0, 18), 5), temperature_2m_ncep_hrrr_conus: each(hours.slice(0, 18), 5 + apart) } }));
+
+function net({ now = AT, meteo, look, nws, iem }: { now?: number; look?: (n: number) => unknown; meteo?: (url: URL, n: number) => unknown; nws?: () => unknown; iem?: (day: string) => unknown } = {}) {
   let calls = 0;
   let asked = 0;
   const warnings: string[] = [];
@@ -36,6 +40,7 @@ function net({ now = AT, meteo, nws, iem }: { now?: number; meteo?: (url: URL, n
       if (url.pathname.endsWith("meta.json")) return (calls++, { last_run_initialisation_time: AT / 1000 - 2 * HOUR });
       const n = url.searchParams.get("latitude")!.split(",").length;
       calls += n;
+      if (url.searchParams.get("models")?.startsWith("best_match")) return look ? look(n) : both(n);
       return meteo ? meteo(url, ++asked) : each(Array.from({ length: n }), place);
     }
     if (url.host === "api.weather.gov") return nws ? nws() : grid;
@@ -61,8 +66,9 @@ describe("a run", () => {
     expect(r.forecasts!.ours.A00!.every(Boolean)).toBe(true);
     expect(r.forecasts!.nws.A00).toHaveLength(7);
     expect(r.forecasts!.nws.A00![0]).toEqual([41, 41, 10]);
-    expect(r.forecasts!.calls).toBe(61);
-    expect(calls()).toBe(61);
+    // 30 for ours, 30 for the Blend, one for when its run began, and ten to see what best match is made from.
+    expect(r.forecasts!.calls).toBe(71);
+    expect(calls()).toBe(71);
     expect(warnings).toEqual([]);
     expect(r).toMatchObject({ failed: false, record: { since: TODAY, days: 0 } });
     expect(r.forecasts).not.toHaveProperty("trouble");
@@ -225,7 +231,7 @@ describe("a run", () => {
   it("asks for all 280 airports in ten requests, each short enough for an address", async () => {
     const { tools, json } = net({ meteo: (url) => each(url.searchParams.get("latitude")!.split(","), place) });
     expect(Object.keys((await runOnce(airports as Station[], empty(), tools)).forecasts!.ours)).toHaveLength(280);
-    const asked = json.mock.calls.map(([u]) => u).filter((u) => u.includes("latitude="));
+    const asked = json.mock.calls.map(([u]) => u).filter((u) => !u.includes("best_match") && u.includes("latitude="));
     expect(asked).toHaveLength(10);
     // One connection for all: Node drops one after 4 seconds without a request.
     expect(PAUSE_MS).toBeLessThan(3_000);
@@ -261,4 +267,58 @@ it("a trace is no rain, and a report with a missing figure isn't used", () => {
   expect(parseReports(one({}), TODAY, stations.slice(0, 1), "").at.A00).toEqual([41, 39, 0]);
   expect(parseReports(one({ precip: 0.01 }), TODAY, stations.slice(0, 1), "").at.A00).toEqual([41, 39, 0.01]);
   for (const bad of [{ high: "M" }, { precip: "M" }, { low: 60 }, { valid: "2026-12-29" }]) expect(() => parseReports(one(bad), TODAY, stations.slice(0, 1), "")).toThrow("0 of 1");
+});
+
+describe("what best match is made from", () => {
+  const look = async (o: Parameters<typeof net>[0], store = empty()) => {
+    const n = net(o);
+    return { ...n, r: await runOnce(stations, store, n.tools) };
+  };
+  const before = (hrrr: number): Store => ({ saved: [{ ...savedOn(addDays(TODAY, -1)), hrrr }], measured: [] });
+
+  it("is looked at once a day, at a few airports, after everything else", async () => {
+    const { r, json, calls } = await look({});
+    const asked = json.mock.calls.map(([u]) => u).filter((u) => u.includes("best_match"));
+    expect(asked).toHaveLength(1);
+    expect(new URL(asked[0]!).searchParams.get("latitude")!.split(",")).toHaveLength(10);
+    expect(json.mock.calls.findLastIndex(([u]) => u.includes("open-meteo"))).toBe(json.mock.calls.findIndex(([u]) => u === asked[0]));
+    expect(r).toMatchObject({ base: null, forecasts: { hrrr: 1 } });
+    expect(some(airports).length).toBeLessThanOrEqual(LOOKED_AT);
+    expect(calls()).toBe(r.forecasts!.calls);
+  });
+
+  it("is told on the day it changes, and not again on the next", async () => {
+    const other = { look: (n: number) => both(n, 1.2) };
+    expect((await look(other)).r).toMatchObject({ base: "other", forecasts: { hrrr: 0 } });
+    expect((await look(other, before(1))).r.base).toBe("other");
+    expect((await look(other, before(0.1))).r.base).toBeNull();
+    expect((await look({}, before(0.1))).r.base).toBe("hrrr");
+  });
+
+  it("counts an HRRR that isn't there any more as a change", async () => {
+    const gone = (n: number) => both(n).map(({ hourly: { time, temperature_2m_best_match } }) => ({ hourly: { time, temperature_2m_best_match } }));
+    expect((await look({ look: gone })).r.base).toBe("other");
+    const refused = () => {
+      throw new Error("400 from api.open-meteo.com: Cannot initialize from invalid String value ncep_hrrr_conus");
+    };
+    expect((await look({ look: refused })).r.base).toBe("other");
+  });
+
+  it("costs the day nothing when it fails, and says nothing about the model", async () => {
+    for (const bad of [down, () => [], (n: number) => Array.from({ length: n }, () => ({}))]) {
+      const { r } = await look({ look: bad });
+      expect(Object.keys(r.forecasts!.ours)).toHaveLength(30);
+      expect(r).toMatchObject({ base: null, failed: false });
+      expect(r.forecasts).not.toHaveProperty("hrrr");
+      expect(r.forecasts).not.toHaveProperty("trouble");
+    }
+  });
+
+  it("isn't asked for again by the day's second run", async () => {
+    const first = (await look({})).r.forecasts!;
+    delete first.nws.A00;
+    const { json, r } = await look({}, { saved: [first], measured: [] });
+    expect(json.mock.calls.some(([u]) => u.includes("best_match"))).toBe(false);
+    expect(r.base).toBeNull();
+  });
 });
