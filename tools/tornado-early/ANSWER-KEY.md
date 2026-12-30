@@ -66,3 +66,26 @@ The keeper checked the mistake in the frozen reader and allowed one more count w
 1. Both counts stay on this page, the void one with its reason. The second is **not blind**.
 2. "At most 1 in 20" needs at least **20 confirmed starts.** With fewer it can't be shown, and it is closed whatever the 10 of 100 says: "too few", not "the rule is bad".
 3. No third count, for any reason. If another mistake turns up, it is closed and told.
+
+## Result: closed (second and last count, not blind, 2026-12-30, 06:36 UTC)
+**13.0 of 100 yes answers would change [99%: 6.2 to 24.1], where a wholly made-up key changes 19.5 of 100, so "closed" was likely beforehand.** It is closed for two reasons, each enough by itself:
+- with rule 4 cut by what clear debris does on days without a recorded tornado, **7.7** are left, under 10;
+- only **16 starts are confirmed** by the radar, fewer than 20: too few to show that the rule leaves right ones alone. None of the 16 was moved.
+
+The first count said 19.4 and is void, because every look stood 6 km off its place.
+
+**Where the change comes from: hardly from the recorded tornadoes.** Rules 1 to 3 change 0.6 of 100. All the rest is rule 4: clear debris where the record has nothing. A part of that is hail or bad data; which part can't be said here. Of all examples 0.23 of 100 change.
+
+| 316 tornadoes with a look near the start, within 100 km | |
+|---|---|
+| start and place left as they are | 308 |
+| another place | 6 |
+| begun earlier | 2 |
+| begun later | 0 |
+
+- **Of 39 with clear debris, 2 had it 5 minutes or more before the recorded start:** 5 of 100 [90%: 0 to 11]. Clear debris is seen at 14 of 39 of EF2 and stronger, 13 of 132 of EF1, 12 of 145 of the rest.
+- The looser sign (any debris) is no use as a ceiling: it would make more new yes answers than there are in the record (156 of 100), nearly all where nothing is recorded.
+
+**What this doesn't say.** Radar and record seldom differ by this rule, but the rule sees little. Recorded starts moved 10 minutes later by hand were moved back in only 1 of 20 cases. The likely reason: only the minute was moved, not the place, and in 10 minutes a storm is often 10 km farther on, so by this rule look and tornado no longer belong together. **So a wrong minute at the right place mostly goes unseen here, and the 2 of 39 are no proof that the minutes are right.** That is a weakness of the rule as it was written, not looked for before the count. By the keeper's word there is no third one.
+
+Output: `results/answer-key.txt`; the void one: `results/answer-key-wrong-places.txt`.

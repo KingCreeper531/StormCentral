@@ -420,3 +420,7 @@ No try of this path, and no outcome was read. The frozen reader went over the 28
 ## 2026-12-30: versions 1 and 2 at radars that scan lower first
 
 A safety check before the live proof, no try. On the 232 used days neither version is shown to be worse at the low radars than at usual ones of the same region (right marks 44 against 34 and 49 against 36 of 100, found tornadoes 41 against 38 and 35 against 38). A fall of up to 11 (version 1) and 16 of 100 (version 2) in found tornadoes could have been missed. The network's look is about a minute older there. All of it: `LOW-RADARS.md`.
+
+## 2026-12-30: does the radar contradict the record we learn from? Closed
+
+A count only, no try, on the 244 days of `teach`. By one fixed rule 13 of 100 yes answers would change, 8 of 100 when hail and bad data are taken off; the stop was at 10. Nearly all of it is debris where nothing is recorded; starts and places of recorded tornadoes stand in 308 of 316. The first count was void (my places were 6 km off). The rule hardly sees a wrong minute at the right place, so this closes mending the key by radar and doesn't show that the key is right. All of it: `ANSWER-KEY.md`.
