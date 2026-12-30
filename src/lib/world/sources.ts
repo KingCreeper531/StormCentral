@@ -42,7 +42,7 @@ export interface WorldSource {
   regionCode?: { name: string; apart: RegExp };
   /** Its heights are in feet, as CAP wants it, and mean "only above". */
   heights?: true;
-  /** It marks new warnings "AllClear", which they aren't (Iceland's snowstorm of Dec 28, 2026): then only its Update and Cancel take back. */
+  /** It marks everything "AllClear", new warnings (Iceland's snowstorm of Dec 28, 2026) and updates that keep one going (Dec 29): the mark says nothing there. Its Cancel takes back, its Update puts itself in the old one's place. */
   clearsFalsely?: true;
   /** It sends watches and outlooks too, or allows no other words than its own: its headline is the title, and our "... warning" isn't said. */
   ownTitle?: true;

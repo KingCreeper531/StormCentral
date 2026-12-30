@@ -99,6 +99,19 @@ describe("a real file of each kind", () => {
     expect(holds(["is-snowstorm-allclear"], "is")).toMatchObject([{ danger: "snow", level: { word: "Yellow" }, begins: "2026-12-29T23:00:00.000Z" }]);
   });
 
+  it("Iceland's marks an update that keeps a snowstorm going as all clear too: it's shown in the old one's place, until it ends or is cancelled", () => {
+    const is = sourceOf("is")!;
+    const update = read("is-snowstorm-update-allclear");
+    expect(update).toMatchObject({ type: "Update", about: ["is-imo-2f185eee-75c2-4a4b-aaa4-2009569935a7"] });
+    const old = { ...read("is-snowstorm-allclear"), id: "is-IMO-2f185eee-75c2-4a4b-aaa4-2009569935a7" };
+    const of = (now: string, ...m: (typeof update)[]) => inEffect(m, is, at(now)).out.map((o) => o.warning);
+    expect(of("2026-12-29T22:00:00Z", old, update)).toMatchObject([{ id: "is:is-IMO-08459b12-518e-4337-a280-806f49206371", danger: "snow", level: { word: "Yellow" }, begins: "2026-12-30T17:00:00.000Z", ends: "2026-12-30T22:00:00.000Z" }]);
+    expect(of("2026-12-30T22:00:00Z", old, update)).toEqual([]);
+    expect(of("2026-12-29T22:00:00Z", update, { ...update, id: "x", type: "Cancel", about: [update.id.toLowerCase()], warnings: [] })).toEqual([]);
+    // Where the mark can be believed, an update with it is over.
+    expect(readCap(file("is-snowstorm-update-allclear"), { ...is, clearsFalsely: undefined }).warnings).toEqual([]);
+  });
+
   it("Finland's, Algeria's and Mexico's: levels, languages, and an end in August that is a mistake", () => {
     expect(holds(["fi-sea-wind"], "fi")).toMatchObject([{ danger: "wind", level: { word: "Yellow" } }]);
     expect(holds(["dz-rain"], "dz")).toMatchObject([{ danger: "rain", level: null, severity: "Severe", names: { "fr-FR": "PLUIE", "en-US": "Rain", "ar-AR": "أمطار" } }]);

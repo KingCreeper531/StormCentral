@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>is-IMO-08459b12-518e-4337-a280-806f49206371</identifier>
+  <sender>IMO-Icelandic_Met_Office</sender>
+  <sent>2026-12-29T21:06:28-00:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <references>IMO-Icelandic_Met_Office,is-IMO-2f185eee-75c2-4a4b-aaa4-2009569935a7,2026-12-29T09:51:08-00:00 </references>
+  <info>
+    <language>is-IS</language>
+    <category>Met</category>
+    <event>Veðurviðvörun: Hríð</event>
+    <responseType>AllClear</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>alertType</valueName>
+      <value>Snow storm</value>
+    </eventCode>
+    <onset>2026-12-30T17:00:00-00:00</onset>
+    <expires>2026-12-30T22:00:00-00:00</expires>
+    <senderName>IMO - Meteorologist on duty</senderName>
+    <headline>Norðan hríð</headline>
+    <description>Norðan 13-18 m/s (allhvass vindur) með snjókomu og skafrenningi. Útlit fyrir slæmt skyggni og vegir geta orðið ófærir, sér í lagi fjallvegir. Ferðalöngum er bent á að fylgjast með veðri og veðurspám og kynna sér aðstæður á vegum hjá Vegagerðinni áður en lagt er af stað.</description>
+    <web>http://www.vedur.is/#spasvaedi=ag</web>
+    <contact></contact>
+    <parameter>
+      <valueName>Color</valueName>
+      <value>Yellow</value>
+    </parameter>
+    <resource>
+      <resourceDesc>Icon: Snjó Stormur</resourceDesc>
+      <mimeType>image/png</mimeType>
+      <size>19010</size>
+      <uri>https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png</uri>
+      <digest>eba317ed1a2f6f99d2a52473bba8a83264f68bbf</digest>
+    </resource>
+    <area>
+      <areaDesc>Austurland að Glettingi</areaDesc>
+      <polygon>66.4,-14.45 66.13,-14.97 66.07,-14.66 65.95,-14.56 65.79,-14.72 65.81,-14.29 65.49,-13.55 65.4,-14.02 64.79,-14.59 65.54,-15.66 65.83,-15.74 66.21,-15.17 66.41,-14.69 66.4,-14.45</polygon>
+      <geocode>
+        <valueName>Spásvæði</valueName>
+        <value>Austurland að Glettingi</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>en-US</language>
+    <category>Met</category>
+    <event>Weather Warning: Snow Storm</event>
+    <responseType>AllClear</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>alertType</valueName>
+      <value>Snow storm</value>
+    </eventCode>
+    <onset>2026-12-30T17:00:00-00:00</onset>
+    <expires>2026-12-30T22:00:00-00:00</expires>
+    <senderName>IMO - Meteorologist on duty</senderName>
+    <headline>Northerly snowstorm</headline>
+    <description>Northerly 13-18 m/s (near gale) with snow and blowing snow. Poor visibility is expected and roads may become impassable, especially mountain roads. Travellers are advised to monitor weather and weather forecasts and check road conditions with The Icelandic Road Administration (road.is) before setting off.</description>
+    <web>http://en.vedur.is/#forec_area=ag</web>
+    <contact></contact>
+    <parameter>
+      <valueName>Color</valueName>
+      <value>Yellow</value>
+    </parameter>
+    <resource>
+      <resourceDesc>Icon: Snow Storm</resourceDesc>
+      <mimeType>image/png</mimeType>
+      <size>19010</size>
+      <uri>https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png</uri>
+      <digest>eba317ed1a2f6f99d2a52473bba8a83264f68bbf</digest>
+    </resource>
+    <area>
+      <areaDesc>East Iceland</areaDesc>
+      <polygon>66.4,-14.45 66.13,-14.97 66.07,-14.66 65.95,-14.56 65.79,-14.72 65.81,-14.29 65.49,-13.55 65.4,-14.02 64.79,-14.59 65.54,-15.66 65.83,-15.74 66.21,-15.17 66.41,-14.69 66.4,-14.45</polygon>
+      <geocode>
+        <valueName>Forecast Region</valueName>
+        <value>East Iceland</value>
+      </geocode>
+    </area>
+  </info>
+</alert>
