@@ -40,3 +40,21 @@ The keeper's yes came at 06:12 UTC on 2026-12-30, for one count, with the change
 
 ## Which radars are low on these days (read before the count, no outcome)
 4,308 radar days, 94 of them without an angle. Low: 122 of 1,435 in 2023, 206 of 1,588 in 2024, 208 of 1,191 in 2025. 24 radars in all. On all their days: BUF, CLX, DGX, DLH, GJX, GSP, HDC, ICX, LGX, MBX, MTX, MUX, PDT, RAX, RGX, SHV. On some: BMX, CLE, CRP, DOX, EVX, MOB, PAH, SGF.
+
+## Result (counted once, 2026-12-30, 06:20 UTC)
+**Neither version is shown to be worse at the low radars.** What could have been missed: for version 1 a fall of up to 6 of 100 in right marks and 11 in found tornadoes, for version 2 none in right marks and up to 16 in found tornadoes. So nothing goes into the notes for the proof.
+
+| | low | same region | difference [99%] | as low in … of 100 dealings |
+|---|---|---|---|---|
+| Version 1, right of 100 marks | 44.2 (100 of 226) | 34.5 (257 of 745) | +9.8 [-5.8 to +23.9] | 93.3 |
+| Version 1, found of 100 tornadoes | 40.6 (106 of 261) | 37.8 (259 of 686) | +2.9 [-11.2 to +14.3] | 68.8 |
+| Version 2, right of 100 marks | 49.0 (95 of 194) | 36.5 (273 of 748) | +12.5 [+0.1 to +28.2] | 96.1 |
+| Version 2, found of 100 tornadoes | 34.9 (91 of 261) | 38.5 (264 of 686) | -3.6 [-16.0 to +7.3] | 33.5 |
+
+- **Not a sign that they're better there either.** Among 100 random dealings 4 to 7 give as large a lead in right marks, and it was asked only whether they are worse.
+- **Shown beside it, deciding nothing.** Marks per 100 storms: 3.7 against 4.9 (version 1, [-2.8 to +0.5]) and 3.1 against 4.9 (version 2, [-3.3 to -0.3]): rather fewer marks at low radars. Early of 100 right ones: 8 against 16 and 6 against 14, on 8 and 6 early marks at low radars, both ranges with zero in them. The marks are equally far from their radar (77 to 78 km against 73 to 78).
+- **The later second scan shows a little.** At the low radars the network's look is about a minute older (middle 6.3 minutes against 5.3), and 83 of 100 rows have one, against 86.
+- Before and after (only shown): right marks rose at the seven radars that changed, 18 to 50 of 100 and 20 to 48. Other years and storms, and only 19 right marks before, so this says nothing about the scan.
+- **Not in it:** 137 tornadoes and 9 and 13 marks without a working radar within 150 km that had a storm of version 1 that day; the weaker levels; radars that began to scan low after 2025.
+
+Output: `results/low-radars.txt`, angles by radar and day: `results/low-radars-angles.csv`.

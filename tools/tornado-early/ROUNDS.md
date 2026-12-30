@@ -416,3 +416,7 @@ Answer: not usable now, and the published gain near a storm in the first hour is
 ## 2026-12-30: 289 older radar days read for RADAR-ONLY.md
 
 No try of this path, and no outcome was read. The frozen reader went over the 289 days of `first-half-2-start.txt` (2015 to 2019-09-25): 446,468 rows, 83,352 of them above the reading border of 0.02049, and of 100 of these 98 had at least one reading from the radar. No day had to be left aside. On one day (2015-05-17) the archive has no radar files at the hours needed, so its 49 rows stay without a reading. The lists, checksums and what was missing by day: `first-2/` on the branch radar-only-data; `teach-pictures-2.parquet` there has the checksums of the pictures of 244 days of `teach` (the pictures, about 960 MB, aren't in git). Six tries are left, and the 205 days are untouched.
+
+## 2026-12-30: versions 1 and 2 at radars that scan lower first
+
+A safety check before the live proof, no try. On the 232 used days neither version is shown to be worse at the low radars than at usual ones of the same region (right marks 44 against 34 and 49 against 36 of 100, found tornadoes 41 against 38 and 35 against 38). A fall of up to 11 (version 1) and 16 of 100 (version 2) in found tornadoes could have been missed. The network's look is about a minute older there. All of it: `LOW-RADARS.md`.

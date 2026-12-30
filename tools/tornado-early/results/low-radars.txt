@@ -1,0 +1,41 @@
+changed on these days: BMX 2024-04-02 CRP 2024-04-05 DOX 2025-03-31 EVX 2025-03-31 MOB 2024-04-02 PAH 2024-04-01 SGF 2024-04-01
+
+version 1, level 0.25: 1588 marks, 597 right; 1743 tornadoes, 613 found
+  groups, marks: {'region': 745, 'usual': 608, 'low': 226, 'none': 9}  tornadoes: {'region': 686, 'usual': 659, 'low': 261, 'none': 137}
+  km to the radar, middle: low 78 region 78
+low, same region, difference [99%]
+  marks per 100 storms      3.7 (226 of 6175)      4.9 (745 of 15220)     -1.2 [-2.8 to +0.5]
+  right of 100             44.2 (100 of 226)     34.5 (257 of 745)     +9.8 [-5.8 to +23.9]
+  found of 100             40.6 (106 of 261)     37.8 (259 of 686)     +2.9 [-11.2 to +14.3]
+  early of 100 right        8.0 (8 of 100)     16.3 (42 of 257)     -8.3 [-16.6 to +0.9]
+  labels dealt out, right: 14 units low, 50 same region; difference +9.8, as low in 93.3 of 100 dealings
+  labels dealt out, found: 14 units low, 53 same region; difference +2.9, as low in 68.8 of 100 dealings
+only shown, no verdict: the same radars, low, before, difference [99%]
+  marks per 100 storms      4.1 (86 of 2087)      6.7 (106 of 1576)     -2.6 [-6.8 to +1.7]
+  right of 100             50.0 (43 of 86)     17.9 (19 of 106)    +32.1 [+13.7 to +53.8]
+  found of 100             45.1 (46 of 102)     36.4 (16 of 44)     +8.7 [-28.3 to +37.8]
+  early of 100 right        9.3 (4 of 43)     31.6 (6 of 19)    -22.3 [-62.5 to +16.4]
+  only output, nothing is said about a single radar; marks/right ones by low radar: BMX 3/3 BUF 2/1 CLX 9/4 DGX 55/20 DLH 2/0 EVX 1/0 GSP 5/0 HDC 4/1 MBX 1/0 MOB 5/3 PAH 32/17 RAX 5/2 SGF 45/20 SHV 57/29
+
+version 2, level 0.279: 1604 marks, 640 right; 1743 tornadoes, 631 found
+  groups, marks: {'region': 748, 'usual': 649, 'low': 194, 'none': 13}  tornadoes: {'region': 686, 'usual': 659, 'low': 261, 'none': 137}
+  km to the radar, middle: low 77 region 73
+low, same region, difference [99%]
+  marks per 100 storms      3.1 (194 of 6175)      4.9 (748 of 15220)     -1.8 [-3.3 to -0.3]
+  right of 100             49.0 (95 of 194)     36.5 (273 of 748)    +12.5 [+0.1 to +28.2]
+  found of 100             34.9 (91 of 261)     38.5 (264 of 686)     -3.6 [-16.0 to +7.3]
+  early of 100 right        6.3 (6 of 95)     13.9 (38 of 273)     -7.6 [-16.5 to +4.0]
+  labels dealt out, right: 11 units low, 49 same region; difference +12.5, as low in 96.1 of 100 dealings
+  labels dealt out, found: 14 units low, 53 same region; difference -3.6, as low in 33.5 of 100 dealings
+only shown, no verdict: the same radars, low, before, difference [99%]
+  marks per 100 storms      4.5 (93 of 2087)      6.2 (97 of 1576)     -1.7 [-6.0 to +2.2]
+  right of 100             48.4 (45 of 93)     19.6 (19 of 97)    +28.8 [+8.4 to +47.4]
+  found of 100             40.2 (41 of 102)     34.1 (15 of 44)     +6.1 [-30.1 to +34.2]
+  early of 100 right        6.7 (3 of 45)     31.6 (6 of 19)    -24.9 [-51.3 to +14.6]
+  only output, nothing is said about a single radar; marks/right ones by low radar: BMX 4/4 BUF 3/2 CLX 6/5 DGX 49/19 DLH 1/0 EVX 1/0 MOB 2/1 PAH 33/16 RAX 3/2 SGF 53/24 SHV 39/22
+
+rows the network should look at: with a value, of 100; its age in minutes (quarter, middle, three quarters)
+  low       31490 rows   83.2  [4.6 6.3 8.1]
+  none       3064 rows   71.2  [4.3 6.1 8.1]
+  region    90011 rows   85.7  [3.8 5.3 7. ]
+  usual     69862 rows   85.6  [3.7 5.1 6.8]
