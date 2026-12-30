@@ -9,6 +9,6 @@ Handed over 2026-12-30, asked for by path 1 (`version-3/PACKAGE.md` on `tornado-
 
 **Made by** version 4's kept models, each day by its own fold's models (`score.py` on `tornado-early`). Version 4 learned from none of these days. On three days it learned from in other folds the same models give version 4's chances again (farthest apart 4e-13). The tables behind it were made anew without the truth.
 
-**Not wholly fresh:** the days were in versions 2 and 3 of this path's table, with their truth, and this path's settings were chosen while they were in.
+**Not wholly fresh:** 18 of these days were in version 1 of this path's table and all 21 in version 2, with their truth, and settings of this path were chosen then. Versions 3 and 4 don't have them.
 
 **Late grids:** on 2024-07-01 and 2025-06-09 about half of the scans came late in bunches. Then only the newest counts, as always in version 4.
