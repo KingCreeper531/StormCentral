@@ -369,7 +369,15 @@ export function SevereMode() {
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
-  useEffect(() => (desktop ? undefined : offerWarnings(() => openSheet("alerts"))), [desktop, openSheet]);
+  useEffect(
+    () =>
+      offerWarnings(() => {
+        if (!desktop) return openSheet("alerts");
+        showPanel(true);
+        setPicked("alerts");
+      }),
+    [desktop, openSheet, showPanel],
+  );
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);
@@ -399,7 +407,6 @@ export function SevereMode() {
       <RadarReading archived={archived} model={opening} />
       <Page
         ref={pageRef}
-        data-radar-page
         // A swipe on the slim bar of a warning moves it (shell/bar-swipe), but not behind the open panel.
         data-bar-moves={(!desktop && detent === "peek") || undefined}
         // What the keyboard reaches here stops above the sheet, not under it.

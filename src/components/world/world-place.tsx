@@ -155,7 +155,7 @@ function useOverMap() {
 export function ShortLead({ lead, holds, source, from, title, lang, now, style, rem = 0, children }: { lead: WorldWarning; holds?: WorldWarning; source: WorldSourceNow; from?: WorldSourceNow; title: string | undefined; lang: string; now: number; style?: React.CSSProperties; rem?: number; children?: React.ReactNode }) {
   const t = useT();
   const named = leadWords(lead, source, t);
-  const twice = useBriefBar(NO_BAR, holds && from && leadWords({ ...holds, maybeWithdrawn: undefined }, from, t), rem);
+  const twice = useBriefBar(NO_BAR, holds && from && leadWords({ ...holds, maybeWithdrawn: undefined }, from, t), rem) === true;
   return (
     <section aria-label={title} data-abroad-lead={lead.id} className="on-frame relative flex items-center gap-2 border-b border-line py-2 pr-2 pl-4" style={style}>
       {children}

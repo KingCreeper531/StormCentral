@@ -42,16 +42,20 @@ export const stripeOf = ({ stripe }: BarWords): React.CSSProperties | undefined 
 
 export const barSurface = (level: SlabLevel | null) => (level === "red" ? "on-warn" : level ? "on-urgent" : "on-frame border-b border-line");
 
-export function BarButton({ bar, onPress, leads, brief = false, className }: { bar: BarWords; onPress: () => void; /** The name is only for screen readers. */ brief?: boolean; /** Where a press leads, for screen readers. */ leads: string; className?: string }) {
+export function BarButton({ bar, onPress, leads, brief = false, className }: { bar: BarWords; onPress: () => void; /** The name is only for screen readers; "names": where it has two, the times are. */ brief?: ReturnType<typeof useBriefBar>; /** Where a press leads, for screen readers. */ leads: string; className?: string }) {
   return (
     <button type="button" onClick={onPress} className={cn("flex min-h-11 w-full items-center gap-2 py-1.5 text-left [--focus-offset:-3px]", className)}>
       <Siren className="size-[1.1875rem] shrink-0 max-[17rem]:hidden" aria-hidden />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 leading-[1.25]">
-        <span lang={bar.lang} className={cn("text-[length:var(--bar-title,1rem)] font-bold tracking-[-0.01em]", brief && bar.parts?.name === bar.title && "sr-only")}>
+        <span lang={bar.lang} className={cn("text-[length:var(--bar-title,1rem)] font-bold tracking-[-0.01em]", brief === true && bar.parts?.name === bar.title && "sr-only")}>
           {bar.title}
         </span>
         <span className="text-[length:var(--bar-words,0.875rem)] font-medium">
-          {brief && bar.parts && bar.parts.name !== bar.title ? (
+          {brief === "names" && bar.parts?.panel ? (
+            <>
+              {bar.parts.name} <span className="sr-only">{bar.parts.until}</span>
+            </>
+          ) : brief === true && bar.parts && bar.parts.name !== bar.title ? (
             <>
               <span className="sr-only">{bar.parts.name} </span>
               <span className="inline-block first-letter:uppercase">{bar.parts.until}</span>
@@ -132,15 +136,16 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
     return !r || r.height < 2 || inSight(block, r).seen >= r.height - 4;
   };
   for (const block of blocks) {
-    const words = block.querySelector("[role=heading], h1, h3");
+    // In Radar's column the names come first, of one from abroad (radar/radar-column): the issuer's headline can lie below the end of a low card.
+    const words = (block.closest("[data-names-first]") && block.querySelector("[data-named]")) || block.querySelector("[role=heading], h1, h3");
     const r = (words ?? block).getBoundingClientRect();
     if (!r.width) continue;
     const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
     const { seen, first } = inSight(block, r);
     // In very large letters a headline from abroad is taller than a phone: then its beginning is all that can be seen, with our own line above it.
     if (!sheet && r.height > h / 2 && first && seen > h / 3 && whole(block, block.querySelector("[data-named]"))) return true;
-    // On Radar the panel, or a low screen, can hide what holds already under a graver one that is still to come. The bar says both.
-    if (block.closest("[data-radar-page]") && !whole(block, block.querySelector("[data-holds]"))) continue;
+    // A phone's Radar panel can hide what holds already under a graver one that is still to come. The bar says both. (Beside a column it would lie over the column's own buttons, for good.)
+    if (sheet && block.closest("[data-slab]") && !whole(block, block.querySelector("[data-holds]"))) continue;
     // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
     const strip = sheet?.firstElementChild!.getBoundingClientRect();
     const under = (todo: Element) => {
