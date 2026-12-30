@@ -6,7 +6,7 @@ import { addWords, translator } from "../i18n/core";
 import { ES, fillEs } from "../i18n/es";
 import { type Blend, mixUs } from "../us-mix";
 import { hourDetail } from "./forecast-detail";
-import { quietHeading } from "./sentences";
+import { quietHeading, rainAndTonight, rainHeading } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 import { RAIN_FROM, RAIN_FROM_ELSEWHERE, snowAt, withoutWarmSnow } from "./warm-snow";
 
@@ -48,7 +48,7 @@ describe("a forecast's snow where it's too warm for it", () => {
     // Once more changes nothing, and what was right is the very same.
     expect(words(withDayChances(f, null, now * 1000))).toEqual(words(f));
     const cold = forecast(1.4);
-    expect(withoutWarmSnow(cold, true)).toBe(cold);
+    expect(withoutWarmSnow(cold, true)).toMatchObject(cold);
     expect(words(withDayChances(cold, null, now * 1000))).toEqual([73, 73, 73, 1.2]);
   });
 
@@ -93,6 +93,33 @@ describe("a forecast's snow where it's too warm for it", () => {
     // Snow now and rain later, as before.
     const snow = { ...forecast(5, 63), current: { ...forecast(5, 63).current, code: 73 } } as Forecast;
     expect(quietHeading(snow, say("en"))).toMatch(/^Snow now/);
+  });
+
+  it("dry now: rain that starts in one to three hours and turns to snow has both, in their order", () => {
+    // It starts at 10, 11 and noon at 4 °C, 1 °C colder each hour, up to 11 PM.
+    for (const ahead of [1, 2, 3]) {
+      const first = 9 + ahead;
+      const falls = (i: number) => i > first && i <= 23;
+      const f = forecast(4);
+      const put = <T,>(wet: T, dry: T) => n.map((i) => (falls(i) ? wet : dry));
+      f.hourly = { ...f.hourly, temp: n.map((i) => Math.max(-5, 4 - Math.max(0, i - first))), code: put(71, 3), precip: put(1, 0), precipProb: put(87, 3), snowfall: put(0.7, 0) };
+      f.current = { ...f.current, temp: 4, code: 3, precip: 0 };
+      f.minutely15!.precip = f.minutely15!.time.map((s) => (s > start + first * HOUR ? 0.25 : 0));
+      const cured = withDayChances(f, null, now * 1000);
+      const [en, es] = (["en", "es"] as const).map((lang) => quietHeading(cured, { t: translator(lang), units: UNIT_PRESETS.imperial, now: now * 1000 })!.replace(/\s/g, " "));
+      expect(en).toMatch(["", /^Rain from about 10 AM PST, snow from 11 AM PST\./, /^Rain from about 11 AM PST, snow from noon PST\./, /^Rain from about noon PST, snow from 1 PM PST\./][ahead] as RegExp);
+      expect(es).toMatch(/^Lluvia .*, nieve desde /);
+    }
+  });
+
+  it("the box beside \"rain now, snow from 11 AM\" doesn't say rain for hours of snow", () => {
+    const f = { ...forecast(2), current: { ...forecast(2).current, code: 61, precip: 1 } } as Forecast;
+    const say = { t: translator("en"), units: UNIT_PRESETS.imperial, now: now * 1000 };
+    expect(quietHeading(f, say)).toMatch(/^Light rain now, snow from/);
+    expect(rainHeading(f, say)!.title).toMatch(/^(Light rain or snow|Rain or snow) until/);
+    // Rain up to 10, an hour's pause, and snow up to noon.
+    const pause = { ...f, hourly: { ...f.hourly, temp: n.map((i) => (i < 11 ? 4 : 1)), code: n.map((i) => (i === 10 ? 61 : i === 12 ? 71 : 3)), precip: n.map((i) => (i === 10 || i === 12 ? 2 : 0)), precipProb: n.map((i) => (i === 10 || i === 12 ? 87 : 3)), snowfall: n.map((i) => (i === 12 ? 1 : 0)) }, minutely15: { time: f.minutely15!.time, precip: f.minutely15!.time.map((s) => (s <= start + 10 * HOUR || (s > start + 11 * HOUR && s <= start + 12 * HOUR) ? 0.5 : 0)) } } as Forecast;
+    expect(rainAndTonight(pause, say)).toMatch(/^Rain or snow over by noon/);
   });
 
   it("where the Blend has snow too, and colder, the snow stays; at 3 °C and more in both it's rain without centimeters", () => {

@@ -392,6 +392,24 @@ final class StoredForecast {
         return Double.isNaN(begin) ? end : Double.isNaN(end) ? begin : Math.min(begin, end);
     }
 
+    /**
+     * The code of a reading. Its snow goes by the colder one of its own temperature and the hour it's in, {@code cold}. An
+     * answer without hours has none: then the stored hour has it, and where that hour is snow, snow it stays.
+     */
+    static int nowAt(int code, double tempC, double cold, JSONObject stored, long at, double from) {
+        JSONArray hours = stored == null || !Double.isNaN(cold) ? null : stored.optJSONArray("hours");
+        for (int i = 0; hours != null && i < hours.length(); i++) {
+            JSONObject h = hours.optJSONObject(i);
+            long begin = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
+            if (begin == IsoTime.NONE || at < begin || at >= begin + HOUR) continue;
+            if (isSnow(h.optInt("code", -1))) return code;
+            JSONObject next = hours.optJSONObject(i + 1);
+            cold = colder(number(h, "tempC"), next == null ? Double.NaN : number(next, "tempC"));
+            break;
+        }
+        return snowAt(code, colder(tempC, cold), from);
+    }
+
     /** An hour with snow, and its centimeters, only where it's cold enough. */
     static Hour hour(long at, int code, double chance, double mm, double cm, double cold, double from) {
         return new Hour(at, snowAt(code, cold, from), chance, mm, cold >= from ? 0 : cm);

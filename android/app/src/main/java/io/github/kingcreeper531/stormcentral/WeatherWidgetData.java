@@ -367,8 +367,9 @@ final class WeatherWidgetData {
             try (InputStream in = connection.getInputStream()) {
                 JSONObject body = new JSONObject(readBody(in));
                 JSONObject out = new JSONObject();
-                double from = StoredForecast.rainFrom(storedForecast(context, lat, lon, System.currentTimeMillis()), model);
-                out.put("now", parseNow(context, body, System.currentTimeMillis(), from));
+                JSONObject stored = storedForecast(context, lat, lon, System.currentTimeMillis());
+                double from = StoredForecast.rainFrom(stored, model);
+                out.put("now", parseNow(context, body, System.currentTimeMillis(), from, stored));
                 if (!nowOnly) {
                     out.put("days", parseDays(body, from));
                     out.put("hours", parseHours(body, from));
@@ -496,20 +497,20 @@ final class WeatherWidgetData {
     }
 
     /** Turns an Open-Meteo forecast response into a snapshot "now" object. */
-    static JSONObject parseNow(Context context, JSONObject body, long fetchedAt, double from) throws JSONException {
+    static JSONObject parseNow(Context context, JSONObject body, long fetchedAt, double from, JSONObject stored) throws JSONException {
         JSONObject current = body.getJSONObject("current");
         double tempC = current.getDouble("temperature_2m");
         if (Double.isNaN(tempC) || Double.isInfinite(tempC)) {
             throw new JSONException("temperature_2m is not a number");
         }
-        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : StoredForecast.snowAt(current.optInt("weather_code", -1), StoredForecast.colder(tempC, coldNow(body, string(current, "time"))), from), current.optDouble("cloud_cover", Double.NaN));
-
         // With timezone=auto, times are the place's local wall time without an
         // offset; utc_offset_seconds turns them back into an instant.
         long local = parseIso(string(current, "time"));
         long time = local == NO_TIME
                 ? fetchedAt
                 : local - body.optLong("utc_offset_seconds", 0L) * 1000L;
+        int code = current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1);
+        code = StoredForecast.sky(StoredForecast.nowAt(code, tempC, coldNow(body, string(current, "time")), stored, time, from), current.optDouble("cloud_cover", Double.NaN));
 
         JSONObject now = new JSONObject();
         now.put("tempC", round1(tempC));
