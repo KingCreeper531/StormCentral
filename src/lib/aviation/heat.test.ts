@@ -3,7 +3,7 @@ import type { Forecast } from "../api/forecast-shape";
 import { translator } from "../i18n/core";
 import "../i18n/all";
 import { UNIT_PRESETS } from "../weather/units";
-import { heatNear, withHeat } from "./heat";
+import { heatNear, levelNear, withHeat } from "./heat";
 import type { AirportNow } from "./now";
 
 /** Burlington, December 28, 2026, 2:33 PM: 39 °F on the page, 33 °F and light snow at the airport 3 miles away. */
@@ -137,5 +137,57 @@ describe("the hours after an airport's snow, where the forecast has rain", () =>
     expect(codes(0.5, { was: 1.3, falls: "-RA" })[0]).toBe(61);
     expect(codes(0.5, { was: 1.3, word: 61 })[0]).toBe(61);
     expect(codes(0.5, { was: 1.3, miles: 13 })[0]).toBe(61);
+  });
+});
+
+describe("the big number while the National Weather Service's forecast stands in", () => {
+  const stands = (over: object = {}, hourly: object = {}) => {
+    const f = forecast({ temp: 10, mixed: false });
+    return { ...f, source: "nws", elevation: 101, current: { ...f.current, code: 3, ...over }, hourly: { ...f.hourly, ...hourly } } as Forecast;
+  };
+  const dry = (over: Partial<AirportNow> = {}, miles = 3) => airport({ falls: "", tempC: 7, ...over }, miles);
+  const near = (f: Forecast, list: AirportNow[], now = NOW) => withHeat(f, now, heatNear(list, PLACE, NOW), levelNear(list, PLACE, NOW));
+
+  it("is half the grid's and half the airport's, with what it feels like, the dampness and the day's low", () => {
+    const [was, f] = [stands(), near(stands(), [dry()])];
+    expect(f.current.temp).toBe(8.5);
+    expect(f.current.feelsLike).toBe(5.5);
+    expect(f.current.rh).toBeGreaterThan(70);
+    expect(near(stands(), [dry({ tempC: 14 })]).current.temp).toBe(12);
+    expect(near(stands({ temp: 3 }), [dry({ tempC: 2 })]).daily.tMin).toEqual([2.5, 1]);
+    // The hours after are the forecast's own.
+    expect(f.hourly).toEqual(was.hourly);
+    // As near as next door, and a report of 75 minutes; its thermometer as it is, whatever the height.
+    for (const a of [dry({}, 0.5), dry({ at: NOW - 75 * MIN }), dry({ elevM: 250 }), dry({ wetAt: NOW - HOUR })]) expect(near(stands(), [a]).current.temp).toBe(8.5);
+  });
+  it("stays the grid's where that wasn't counted", () => {
+    for (const a of [dry({}, 13), dry({ at: NOW - 76 * MIN }), dry({ elevM: 251 }), dry({ elevM: undefined }), dry({ tempC: undefined }), dry({ falls: "-RA" }), dry({ falls: "-SN" }), dry({ tempC: 1.9 })]) expect(near(stands(), [a]).current.temp).toBe(10);
+    // Rain here: by its word, in this hour, or told of near by. And a forecast kept from this morning.
+    const reported = { what: "Light rain" };
+    for (const f of [stands({ code: 61 }), stands({ falls: true }), stands({ reported }), stands({}, { code: n.map(() => 61) }), stands({ time: NOW / 1000 - 3700 })]) expect(near(f, [dry()])).toBe(f);
+    // An airport up on a hill doesn't hide the one behind it, and a report grows too old while the page is open.
+    expect(near(stands(), [dry({ elevM: 400, tempC: 2 }), dry({ id: "KPBG" }, 6)]).current.temp).toBe(8.5);
+    expect(near(stands(), [dry()], NOW + 37 * MIN).current.temp).toBe(10);
+  });
+  it("is for that forecast alone: no other source, and not the mix that comes after it", () => {
+    for (const source of ["own", "eccc", "google", undefined]) {
+      const f = { ...stands(), source } as Forecast;
+      expect(near(f, [dry()])).toBe(f);
+      expect(withHeat({ ...f, mixed: true }, NOW, heatNear([dry()], PLACE, NOW), levelNear([dry()], PLACE, NOW)).current.temp).toBe(10);
+    }
+  });
+  it("still tells of ice where freezing rain falls and the airport is colder", () => {
+    // Also from an airport higher up than the dry weather was counted with, before a dry one that isn't.
+    for (const list of [[dry({ falls: "FZRA", tempC: -1 })], [dry({ falls: "FZRA", tempC: -1, elevM: 400 }), dry({ id: "KPBG" }, 6)]]) {
+      const f = near(stands({ code: 66, temp: 2, falls: true }), list);
+      expect([f.current.temp, f.current.heat!({ t: translator("en"), units: UNIT_PRESETS.imperial })]).toEqual([2, expect.stringMatching(/Cold enough for ice on the roads\.$/)]);
+    }
+  });
+  it("says what it's made of, in both languages", () => {
+    const said = (a: AirportNow, lang: "en" | "es" = "en") => near(stands(), [a]).current.heat!({ t: translator(lang), units: UNIT_PRESETS.imperial }).replace(/\u00a0/g, " ");
+    expect(said(dry())).toBe("Temperature: halfway between the forecast and Burlington airport, 3 mi away.");
+    expect(said(dry({ station: "Central Park, New York" }))).toBe("Temperature: halfway between the forecast and the weather station at Central Park, New York, 3 mi away.");
+    expect(said(dry({ town: null }))).toBe("Temperature: halfway between the forecast and a weather station 3 mi away.");
+    expect(said(dry(), "es")).toBe("Temperatura: a medio camino entre el pronóstico y el aeropuerto de Burlington, a 3 mi.");
   });
 });
