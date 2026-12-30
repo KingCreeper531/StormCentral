@@ -64,3 +64,5 @@ Output: `choose-narrow.txt` (limits as written) and `choose.txt` (as they count)
 - Told beside the count as well: the wind taken off by calculation, learned on the controls to choose on; and how the louder and the quieter half of the storms (chosen measure) differ in echo and depth on radar, because thunder is not told apart.
 
 The command of the count: `python3 count.py count b_p3_change --wide`, once.
+
+**Added before the recordings to count on were loaded (the keeper's condition).** If the range of the balance line for storms around, or for wind noise in the last half hour, lies wholly above 50, the answer is "not shown, the match didn't hold", even if the bar is passed. A yes would have to be called "louder low sound, which may be thunder". No second run with other limits, and no other measure afterwards as a result.
