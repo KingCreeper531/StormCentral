@@ -14,10 +14,11 @@
 import type { Forecast } from "./api/open-meteo";
 import { withDayCodes } from "./day-code";
 import { isSky, moreCloud, skyCode, withSky } from "./weather/sky";
+import { withoutWarmSnow } from "./weather/warm-snow";
 import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
-type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes"> & {
+type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes" | "mixed" | "unthawed"> & {
   hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code"> & Partial<Pick<Forecast["hourly"], "cloud" | "isDay" | "precip" | "snowfall" | "temp">>;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
   current?: Forecast["current"];
@@ -216,7 +217,9 @@ function restOfToday<F extends Chances>(f: F, now: number): F {
  * a page that stays open, or shows a saved forecast, asks again as the hours pass. Elsewhere in the world, and with
  * models that have chances of their own, it stays the largest hour's, as Open-Meteo has it: nobody has measured those. `own`: the hours' codes, where unlikely ones have the sky's already (`Forecast.codes`).
  */
-export function withDayChances<F extends Chances>(f: F, model: string | null = null, now = f.fetchedAt, own = f.codes ?? f.hourly.code): F {
+export function withDayChances<F extends Chances>(raw: F, model: string | null = null, now = raw.fetchedAt, codes = raw.codes ?? raw.hourly.code): F {
+  const f = model === "ncep_nbm_conus" ? { ...raw, codes } : withoutWarmSnow({ ...raw, codes }, !model && (!raw.source || raw.source === "auto") && (raw.us ?? in48(raw.lat, raw.lon)) === true);
+  const own = f.codes!;
   if (!WITH_BLEND.has(model) || !worksOutDays(f)) return skyWhereUnlikely(restOfToday(f, now), now, own);
   const sixHourly = sixHourlyFrom(f);
   const today = todayOf(f, now);

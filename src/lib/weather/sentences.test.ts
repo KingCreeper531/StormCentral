@@ -511,7 +511,7 @@ describe("hoursHeading", () => {
     expect(night({ code: (x) => (x < 27 ? 0 : 3) })).toBe("cloudy by morning");
     expect(night({ code: (x) => (x < 27 ? 0 : 45) })).toBe("foggy by morning");
     expect(night(wetHours(28, 33))).toBe("rain by morning");
-    expect(night({ ...wetHours(0, 40, { code: 73 }) })).toBe("snow all night");
+    expect(night({ ...wetHours(0, 40, { code: 73 }), temp: (x) => fToC(DAY_F[x % 24]! - 35) })).toBe("snow all night");
     expect(night({ code: (x) => (x === 31 ? 3 : 0) })).toBeUndefined();
     expect(night({ precip: (x) => (x === 30 ? null : 0) })).toBeUndefined();
     expect(night({ precipProb: () => 30 })).toBeUndefined();

@@ -367,10 +367,12 @@ final class WeatherWidgetData {
             try (InputStream in = connection.getInputStream()) {
                 JSONObject body = new JSONObject(readBody(in));
                 JSONObject out = new JSONObject();
-                out.put("now", parseNow(context, body, System.currentTimeMillis()));
+                JSONObject stored = storedForecast(context, lat, lon, System.currentTimeMillis());
+                double from = StoredForecast.rainFrom(stored, model);
+                out.put("now", parseNow(context, body, System.currentTimeMillis(), from, stored));
                 if (!nowOnly) {
-                    out.put("days", parseDays(body));
-                    out.put("hours", parseHours(body));
+                    out.put("days", parseDays(body, from));
+                    out.put("hours", parseHours(body, from));
                 }
                 return out;
             }
@@ -495,20 +497,20 @@ final class WeatherWidgetData {
     }
 
     /** Turns an Open-Meteo forecast response into a snapshot "now" object. */
-    static JSONObject parseNow(Context context, JSONObject body, long fetchedAt) throws JSONException {
+    static JSONObject parseNow(Context context, JSONObject body, long fetchedAt, double from, JSONObject stored) throws JSONException {
         JSONObject current = body.getJSONObject("current");
         double tempC = current.getDouble("temperature_2m");
         if (Double.isNaN(tempC) || Double.isInfinite(tempC)) {
             throw new JSONException("temperature_2m is not a number");
         }
-        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1), current.optDouble("cloud_cover", Double.NaN));
-
         // With timezone=auto, times are the place's local wall time without an
         // offset; utc_offset_seconds turns them back into an instant.
         long local = parseIso(string(current, "time"));
         long time = local == NO_TIME
                 ? fetchedAt
                 : local - body.optLong("utc_offset_seconds", 0L) * 1000L;
+        int code = current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1);
+        code = StoredForecast.sky(StoredForecast.nowAt(code, tempC, coldNow(body, string(current, "time")), stored, time, from), current.optDouble("cloud_cover", Double.NaN));
 
         JSONObject now = new JSONObject();
         now.put("tempC", round1(tempC));
@@ -526,7 +528,7 @@ final class WeatherWidgetData {
     }
 
     /** Daily forecast as snapshot "days": the place's local date, code, high and low. */
-    static JSONArray parseDays(JSONObject body) throws JSONException {
+    static JSONArray parseDays(JSONObject body, double from) throws JSONException {
         JSONArray out = new JSONArray();
         JSONObject daily = body.optJSONObject("daily");
         JSONArray dates = daily == null ? null : daily.optJSONArray("time");
@@ -538,8 +540,9 @@ final class WeatherWidgetData {
             day.put("date", date.substring(0, 10));
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
             // Today's from its hours, which are here from now on. The other days' hours aren't.
-            if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
-            code = StoredForecast.sky(code, at(daily, "cloud_cover_mean", i));
+            if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code, from);
+            // By its coldest hour: none of its snow falls where that is too warm for any.
+            code = StoredForecast.sky(StoredForecast.snowAt(code, at(daily, "temperature_2m_min", i), from), at(daily, "cloud_cover_mean", i));
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -550,7 +553,7 @@ final class WeatherWidgetData {
         return out;
     }
 
-    private static int codeToday(JSONObject body, String date, int own) {
+    private static int codeToday(JSONObject body, String date, int own, double from) {
         JSONObject hourly = body.optJSONObject("hourly");
         JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
         if (times == null) return own;
@@ -558,13 +561,13 @@ final class WeatherWidgetData {
         // The first hour's code is for what fell up to now.
         for (int i = 1; i < times.length() && times.optString(i, "").startsWith(date); i++) {
             double code = at(hourly, "weather_code", i);
-            left.add(new StoredForecast.Hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i)));
+            left.add(StoredForecast.hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i), coldIn(hourly, i), from));
         }
         return StoredForecast.dayCode(own, left);
     }
 
     /** Hourly forecast as snapshot "hours": instants, code and temperature. */
-    static JSONArray parseHours(JSONObject body) throws JSONException {
+    static JSONArray parseHours(JSONObject body, double from) throws JSONException {
         JSONArray out = new JSONArray();
         JSONObject hourly = body.optJSONObject("hourly");
         JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
@@ -580,10 +583,26 @@ final class WeatherWidgetData {
             // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
             int k = Double.isNaN(at(hourly, "weather_code", i + 1)) ? i : i + 1;
             double code = at(hourly, "weather_code", k);
-            if (!Double.isNaN(code)) hour.put("code", StoredForecast.sky((int) code, at(hourly, "cloud_cover", k)));
+            if (!Double.isNaN(code)) hour.put("code", StoredForecast.sky(StoredForecast.snowAt((int) code, coldIn(hourly, k), from), at(hourly, "cloud_cover", k)));
             out.put(hour);
         }
         return out;
+    }
+
+    /** The colder end of the hour that this local time is in, or NaN without the hours. */
+    private static double coldNow(JSONObject body, String local) {
+        JSONObject hourly = body.optJSONObject("hourly");
+        JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
+        // Both as "2026-12-28T09:15": the first one later by its letters is the hour's end.
+        for (int i = 0; local != null && times != null && i < times.length(); i++) {
+            if (times.optString(i, "").compareTo(local) > 0) return coldIn(hourly, i);
+        }
+        return Double.NaN;
+    }
+
+    /** The colder end of the hour that ends at {@code i}. */
+    private static double coldIn(JSONObject hourly, int i) {
+        return StoredForecast.colder(i > 0 ? at(hourly, "temperature_2m", i - 1) : Double.NaN, at(hourly, "temperature_2m", i));
     }
 
     /** values[key][i] as a finite number, or NaN. */

@@ -14,6 +14,7 @@
 import type { Forecast } from "./api/forecast-shape";
 import { isIce, isStorm, withDayChances } from "./day-chance";
 import { skyCode } from "./weather/sky";
+import { AS_RAIN, isSnow, RAIN_FROM } from "./weather/warm-snow";
 
 type Series = (number | null)[];
 
@@ -178,6 +179,9 @@ const WET_QUARTER = 0.1;
 
 const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
+/** The snow that such a rain was. */
+const asSnow = (rain: number | null): number | null => Number(Object.keys(AS_RAIN).find((k) => AS_RAIN[+k] === rain) ?? NaN) || rain;
+
 /** Runs come every hour; past this age (hours) something is wrong with them, and the best match is newer. */
 const OLDEST_RUN_H = 12;
 /** `began`: when the Blend's run began (epoch ms), null when nobody could say. */
@@ -340,15 +344,24 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
 
   // The Blend's codes have no freezing rain, so the best match's stays: ice is what people have to know about.
   // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky. Thunder keeps its own (`isStorm`).
+  // Snow of the best match that was too warm stays snow where the Blend has snow as well, and colder: the more dangerous word doesn't give way.
+  // By their times: the hours may have been cut since.
+  const were = new Map(base.unthawed?.time.map((t, i) => [t, base.unthawed!.hours[i]]));
+  const thawed = (i: number) => isSnow(were.get(time[i]!)) && !isSnow(h.code[i]);
+  const colder = (i: number) => [nTemp[i - 1], nTemp[i]].filter(isNum).reduce((a, b) => Math.min(a, b), Infinity);
+  const both = (i: number, code: number | null) => thawed(i) && isSnow(code) && (!has[i] || colder(i) < RAIN_FROM);
   const own = hourly.code.map((code, i) => {
     const chance = has[i] ? hourly.precipProb[i] : null;
     if (!isNum(chance)) return code;
     if (isIce(h.code[i] ?? 0) && chance >= SLIGHT) return h.code[i]!;
-    if (rainy[i] && isWet(h.code[i] ?? null) && !isStorm(code)) return h.code[i]!;
+    if (rainy[i] && isWet(h.code[i] ?? null) && !isStorm(code)) return both(i, code) ? code : h.code[i]!;
     if (!isWet(code) && chance >= SURE) return wetCode(hourly.precip[i] ?? null, hourly.snowfall[i] ?? null, hourly.temp[i] ?? null);
     return code;
   });
   hourly.code = own.map((code, i) => (has[i] && isNum(code) && isWet(code) && !isStorm(code) && (hourly.precipProb[i] ?? SLIGHT) < SLIGHT ? skyOf(h.cloud[i] ?? null) : code));
+
+  // And no centimeters beside its rain.
+  hourly.snowfall = hourly.snowfall.map((v, i) => (v && thawed(i) && isWet(own[i] ?? null) && !isSnow(own[i]) ? 0 : v));
 
   // Now goes with the hours on either side of it.
   const i = time.findIndex((t) => t <= base.current.time && base.current.time < t + HOUR);
@@ -359,14 +372,16 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
   };
   const c = base.current;
   const known = i >= 0 && has[i];
+  // The hour we're in, also where the reading is from the one before.
+  const ends = Math.max(i, time.findIndex((t) => t > now) - 1) + 1;
   const current: Forecast["current"] = known
     ? {
         ...c,
         temp: between(hourly.temp, c.temp),
         feelsLike: between(hourly.feelsLike, c.feelsLike),
         rh: Math.round(between(hourly.rh, c.rh) ?? 0) || c.rh,
-        // What falls now is the newest run's to say.
-        code: (c.precip ?? 0) > 0 || isWet(c.code) ? c.code : isWet(hourly.code[i]!) ? c.code : (hourly.code[i] ?? c.code),
+        // What falls now is the newest run's to say, but its snow that was too warm stays where the hour we're in has the Blend's.
+        code: isSnow(base.unthawed?.now) && !isSnow(c.code) && isSnow(hourly.code[ends]) ? asSnow(c.code) : (c.precip ?? 0) > 0 || isWet(c.code) ? c.code : isWet(hourly.code[i]!) ? c.code : (hourly.code[i] ?? c.code),
       }
     : c;
   const cover = (key: "tMax" | "tMin" | "windMax" | "gustMax", v: number | null, best: (...v: number[]) => number) => {
@@ -380,7 +395,7 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
 
   // The days' names are the Blend's, then up to the hours: what falls most in them, ice and thunder before anything.
   for (const { k, start } of days) daily.code[k] = nbm.daily.code[nbm.daily.time.indexOf(start)] ?? daily.code[k]!;
-  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true, deep }, null, now * 1000, own);
+  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true, unthawed: undefined, deep }, null, now * 1000, own);
   for (const { k, start, end } of days) {
     // Rain is for the hour that ends: from the one after midnight up to the next midnight.
     const falls = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));
