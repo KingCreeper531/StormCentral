@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import type { Forecast } from "../api/forecast-shape";
+import { withDayChances } from "../day-chance";
+import { translator } from "../i18n/core";
+import "../i18n/all";
+import { iceAhead, nextRain, quietHeading, thunderIn } from "./sentences";
+import { UNIT_PRESETS } from "./units";
+
+const H = 3600;
+const n = Array.from({ length: 24 * 8 }, (_, i) => i);
+const PLACES = {
+  mix: { lat: 41.9, lon: -87.7, us: true, mixed: true, timezone: "America/Chicago", utcOffsetSeconds: -21_600 },
+  nws: { lat: 41.9, lon: -87.7, us: true, source: "nws", timezone: "America/Chicago", utcOffsetSeconds: -21_600 },
+  Canada: { lat: 45.4, lon: -75.7, us: false, timezone: "America/Toronto", utcOffsetSeconds: -18_000 },
+  Berlin: { lat: 52.5, lon: 13.4, us: false, timezone: "Europe/Berlin", utcOffsetSeconds: 3600 },
+} as const;
+interface Falls { code: number; from: number; to: number; p?: number }
+/** `falls`: by hours counted from midnight before the evening (30 is 6 AM); `at`: now, in the same way. `day`: that midnight, UTC. */
+function page(at: number, falls: Falls[], { place = "mix", quarters = true, temp = -0.5, day = "2026-12-29" }: { place?: keyof typeof PLACES; quarters?: boolean; temp?: number; day?: string } = {}) {
+  const z = PLACES[place];
+  const start = Date.parse(`${day}T00:00:00Z`) / 1000 - z.utcOffsetSeconds;
+  const now = start + at * H;
+  const of = n.map((i) => falls.find((x) => i > x.from && i <= x.to));
+  const mm = of.map((x) => (x && (x.p ?? 90) >= 20 ? 1.5 : 0));
+  const all = (v: number) => n.map(() => v);
+  const days = (v: number) => Array.from({ length: 8 }, () => v);
+  const f = {
+    ...z, elevation: 180, fetchedAt: now * 1000,
+    current: { time: now, temp, feelsLike: temp - 3, rh: 90, code: 3, precip: 0, cloud: 100, isDay: 0, windSpeed: 3, windDir: 180, windGust: 5 },
+    hourly: { time: n.map((i) => start + i * H), temp: all(temp), feelsLike: all(temp), dewPoint: all(temp - 1), rh: all(90), code: of.map((x) => (x && (x.p ?? 90) >= 20 ? x.code : 3)), precip: mm, precipProb: of.map((x) => (x ? (x.p ?? 90) : 2)), snowfall: of.map((x, i) => (x && [73, 75].includes(x.code) ? mm[i]! * 0.7 : 0)), cloud: all(100), isDay: n.map((i) => (i % 24 > 7 && i % 24 < 17 ? 1 : 0)), wind10: all(3), gust10: all(5), dir10: all(180) },
+    daily: { time: Array.from({ length: 8 }, (_, d) => start + d * 24 * H), code: days(3), tMax: days(temp + 1), tMin: days(temp - 1), precipSum: days(0), precipProbMax: [0, 1, 2, 3, 4, 5, 6, 7].map((d) => Math.max(2, ...of.filter((x, i) => x && i > d * 24 && i <= d * 24 + 24).map((x) => x!.p ?? 90))), windMax: days(3), gustMax: days(5), uvMax: days(1), sunrise: [], sunset: [] },
+    minutely15: quarters ? { time: n.slice(0, 16).map((i) => (Math.floor(now / 900) + 1 + i) * 900), precip: n.slice(0, 16).map((i) => mm[Math.ceil(((Math.floor(now / 900) + 1 + i) * 900 - start) / H)]! / 4) } : null,
+  } as unknown as Forecast;
+  const g = withDayChances(f, null, now * 1000);
+  const say = (lang: "en" | "es", metric = lang === "es") => ({ t: translator(lang), units: metric ? UNIT_PRESETS.metric : UNIT_PRESETS.imperial, now: now * 1000 });
+  const plain = (x: string | null | undefined) => x?.replace(/\s/g, " ") ?? null;
+  return { f: g, now: now * 1000, say, head: (lang: "en" | "es" = "en") => plain(quietHeading(g, say(lang))), line: (lang: "en" | "es" = "en") => plain(nextRain(g, say(lang))?.line), ice: (lang: "en" | "es" = "en") => plain(iceAhead(g, say(lang))) };
+}
+const ICE = 66;
+
+const reported = (p: ReturnType<typeof page>, what: string) => {
+  p.f.current.reported = { what, say: () => `${what} at Kansas City airport, 16 mi away, 25 min ago.`, named: p.now + 1, grave: what === "Freezing rain" } as unknown as typeof p.f.current.reported;
+  return p;
+};
+const each = (code: number, from: number, chances: number[]): Falls[] => chances.map((p, i) => ({ code, from: from + i, to: from + i + 1, p }));
+
+describe("the heading adds what begins before 9 AM to its own words", () => {
+  it("behind a dry night the first thing likely to fall, wherever and with or without 15-minute amounts", () => {
+    for (const place of ["mix", "nws", "Canada", "Berlin"] as const)
+      for (const quarters of [true, false])
+        for (const at of [18.2, 20, 22, 23.5, 25, 27.5]) {
+          const p = page(at, [{ code: ICE, from: 30, to: 35 }], { place, quarters });
+          expect(p.head(), `${place} ${at}`).toMatch(/^Dry and cloudy tonight, freezing rain from 6 AM( \S+)?\./);
+          expect(p.head("es")).toMatch(/, lluvia helada desde las 6/);
+        }
+    for (const [code, what, temp] of [[63, "rain", 6], [73, "snow", -3], [75, "heavy snow", -3], [95, "thunderstorms", 18]] as const) expect(page(22, [{ code, from: 32, to: 36 }], { temp }).head()).toMatch(new RegExp(`^Dry and cloudy tonight, ${what} from 8 AM CST\\.`));
+    expect(page(22, [{ code: 73, from: 30, to: 31 }, { code: ICE, from: 32, to: 34 }]).head()).toMatch(/^Dry and cloudy tonight, snow from 6 AM CST, freezing rain from 8 AM CST\./);
+  });
+  it("nothing from 9 AM on, nothing that isn't likely, nothing in the morning, and by day the dangers alone", () => {
+    for (const [at, falls, temp] of [[22, { code: ICE, from: 33, to: 36 }, -0.5], [22, { code: ICE, from: 30, to: 34, p: 45 }, -0.5], [9, { code: ICE, from: 25, to: 30 }, -0.5], [17.5, { code: 63, from: 25, to: 30 }, 6], [17.5, { code: 73, from: 25, to: 30 }, -3]] as const) expect(page(at, [falls], { temp }).head(), JSON.stringify(falls)).not.toMatch(/ from /);
+    expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head()).toMatch(/^Dry for the rest of the day, freezing rain from 1 AM CST Wednesday\./);
+    expect(page(17.5, [{ code: ICE, from: 25, to: 30 }]).head("es")).toMatch(/, lluvia helada desde la 1 .*del miércoles\./);
+  });
+  it("in the order of their hours, the day once", () => {
+    expect(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]).head()).toMatch(/, thunderstorms from 1 AM CST Wednesday, freezing rain from 6 AM CST\./);
+    // Midnight is today's end: the day stands with the next.
+    expect(page(17, [{ code: 75, from: 24, to: 26 }, { code: ICE, from: 30, to: 33 }]).head()).toMatch(/, heavy snow from midnight CST, freezing rain from 6 AM CST Wednesday\./);
+  });
+  it("a danger behind a chance of rain or snow, which doesn't say it", () => {
+    const rain = [...each(63, 27, [25, 40, 60, 65]), { code: ICE, from: 31, to: 35, p: 85 }];
+    for (const at of [18.1, 20, 23.5, 25]) expect(page(at, rain).head(), `${at}`).toMatch(/freezing rain from 7 AM CST/i);
+    expect(page(17.9, rain).head()).toMatch(/freezing rain from 7 AM CST Wednesday/i);
+    expect(page(14, [...each(73, 22, [35, 60]), { code: ICE, from: 24, to: 28 }]).head()).toMatch(/freezing rain from midnight CST/i);
+  });
+  it("no danger twice: not one it has in any form, in one spell however small the chance between", () => {
+    for (const [at, falls, place] of [
+      [14, [{ code: 75, from: 18, to: 24 }, { code: ICE, from: 24, to: 29 }], "mix"],
+      [20, each(ICE, 26, [49, 39, 47, 40, 40, 50, 60]), "Berlin"],
+      [20, each(ICE, 29, [45, 55, 60]), "mix"],
+      [20, [...each(ICE, 19, [90, 90, 90]), ...each(ICE, 22, [30, 30, 30, 30, 30, 30, 30, 30, 30]), { code: ICE, from: 31, to: 33 }], "mix"],
+      [20, [{ code: ICE, from: 27, to: 33 }], "mix"],
+      [20, [{ code: 75, from: 17, to: 33 }], "mix"],
+    ] as [number, Falls[], "mix"][]) for (const what of ["freezing rain", "heavy snow"]) expect(page(at, falls, { place }).head()!.toLowerCase().split(what).length - 1, `${what} ${at} ${JSON.stringify(falls)}: ${page(at, falls, { place }).head()}`).toBeLessThanOrEqual(1);
+    // After a real pause it comes again.
+    expect(page(20, [{ code: ICE, from: 19, to: 21 }, { code: ICE, from: 31, to: 34 }]).head()).toMatch(/^Freezing rain now.*, freezing rain from 7 AM CST\./);
+  });
+  it("behind an airport's report as a sentence of its own, the first likely hour and the gravest alone", () => {
+    expect(reported(page(15.5, [{ code: 95, from: 25, to: 28 }], { temp: 18 }), "Rain").head()).toMatch(/16 mi away, 25 min ago\. (.*, t|T)hunderstorms from 1 AM CST Wednesday\./);
+    const canada = reported(page(16, [{ code: ICE, from: 18, to: 23, p: 85 }, { code: ICE, from: 25, to: 28, p: 85 }], { place: "Canada" }), "Rain").head()!;
+    expect(canada).toMatch(/freezing rain from (about )?6 PM/i);
+    expect(reported(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]), "Rain").head()).not.toMatch(/thunder/i);
+  });
+  it("tells the risk of thunder in the early morning when it names it", () => {
+    const p = page(22, [{ code: 95, from: 31, to: 34 }], { temp: 18 });
+    expect(thunderIn(p.head(), p.f, p.say("en"))).toBe(p.now + 9 * H * 1000);
+  });
+  it("the hour is the clock's when that changes in the night", () => {
+    // November 1, 2026: 2 AM comes twice in Chicago, so 6 AM is an hour later than counted.
+    for (const day of ["2026-10-31", "2027-03-13"]) {
+      for (const from of [29, 30, 31, 32]) {
+        const p = page(21, [{ code: ICE, from, to: 36 }], { day });
+        const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric" }).format(p.now + (from - 21) * H * 1000).replace(/\s/g, " ");
+        if (Number.parseInt(clock) < 9) expect(p.head(), `${day} ${from}`).toMatch(new RegExp(`from (about )?${clock}`));
+        else expect(p.head(), `${day} ${from}`).toMatch(/^Dry[^,]*$/);
+      }
+    }
+  });
+});
+
+describe("the line about the next rain, and the one under a storm that leads", () => {
+  it("the next rain keeps its own words: the night's is tomorrow's, with the day's chance", () => {
+    expect(page(22, [{ code: 63, from: 25, to: 28 }, { code: ICE, from: 36, to: 41 }]).line()).toMatch(/^No rain or snow today\. Next chance of freezing rain tomorrow, \d+%/);
+    expect(page(22, each(63, 31, Array.from({ length: 10 }, () => 40)), { temp: 6 }).line()).toMatch(/Next chance tomorrow, 9\d%/);
+  });
+  it("names the ice to come up to 9 AM, likely ice only", () => {
+    expect(page(20, [{ code: ICE, from: 27, to: 30 }]).ice()).toBe("Freezing rain from 3 AM CST.");
+    expect(page(20, [{ code: ICE, from: 31, to: 34 }]).ice("es")).toMatch(/^Lluvia helada desde las 7/);
+    for (const falls of [{ code: ICE, from: 34, to: 36 }, { code: ICE, from: 27, to: 28, p: 20 }, { code: 63, from: 27, to: 30 }]) expect(page(20, [falls]).ice()).toBeNull();
+  });
+  it("doesn't say that ice comes while it falls, only after a pause", () => {
+    expect(page(20, [{ code: ICE, from: 17, to: 31 }]).ice()).toBeNull();
+    expect(page(20, [...each(ICE, 18, [90, 90, 90, 90]), ...each(ICE, 22, [30, 30, 30, 30]), { code: ICE, from: 26, to: 30 }]).ice()).toBeNull();
+    expect(page(20, [{ code: ICE, from: 17, to: 22 }, { code: ICE, from: 28, to: 31 }]).ice()).toMatch(/^Freezing rain (again )?from 4 AM CST\.$/);
+  });
+});

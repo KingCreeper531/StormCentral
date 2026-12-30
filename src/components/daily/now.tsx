@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { sunAllDayText } from "@/lib/weather/daylight-panel";
 import { nextSun } from "@/lib/weather/next-sun";
 import { atSide } from "@/lib/weather/say-time";
-import { nextRain, quietHeading, rainAndTonight, rainHeading, thunderIn, tonightLow, type Say } from "@/lib/weather/sentences";
+import { nextRain, iceAhead, quietHeading, rainAndTonight, rainHeading, thunderIn, tonightLow, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn } from "@/lib/weather/view";
 import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
@@ -58,13 +58,16 @@ export function SavedNote({ f, now, className }: Props) {
 
 /** The word for now where nothing beside it says that an airport nearby has nothing of it: then it's the forecast's, above all under a warning. And never a dry one beside rain that an airport or the radar tells of (`alone`). */
 const wordAlone = ({ code, reported }: Forecast["current"], say: Say) => reported?.alone?.(say) ?? say.t(describeCode(reported?.instead ?? code).label);
-/** Thunder or freezing rain at an airport nearby, with its place: nothing else says it under a storm that leads. */
-const graveNear = ({ reported }: Forecast["current"], say: Say) => (reported?.grave && say.now <= reported.named ? reported.say(say) : null);
+/** Under a storm that leads nothing else says these: thunder or freezing rain at an airport nearby, with its place, and (`led`) the ice to come. */
+const graveNear = (f: Forecast, say: Say, led = true) => {
+  const { reported } = f.current;
+  return [reported?.grave && say.now <= reported.named ? reported.say(say) : null, led ? iceAhead(f, say) : null].filter(Boolean).join(" ");
+};
 
 const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-ink tabular">{children}</b>;
 
-/** Now, beside the hours under a storm map: the temperature, what it's like, and the figures of the day. */
-export function NowBlock({ f, now, className }: Props) {
+/** Now, beside the hours under a storm map (`led`): the temperature, what it's like, and the figures of the day. */
+export function NowBlock({ f, now, led = false, className }: Props & { led?: boolean }) {
   const t = useT();
   const fmt = useFormat();
   const say = useSay(now);
@@ -75,7 +78,7 @@ export function NowBlock({ f, now, className }: Props) {
   const sun = nextSun(f, now);
   const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   const high = <B>{fmt.temp(f.daily.tMax[d])}</B>;
-  const grave = graveNear(c, say);
+  const grave = graveNear(f, say, led);
   return (
     <section aria-label={t("Current conditions")} className={cn("min-w-0 text-[0.90625rem] leading-[1.4375rem] text-ink-2", className)}>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -113,7 +116,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const c = f.current;
   const d = todayIndex(f, now);
   const sky = wordAlone(c, say);
-  const grave = graveNear(c, say);
+  const grave = graveNear(f, say);
   const feels = c.feelsLike == null ? null : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
   const low = fmt.temp(f.daily.tMin[d]);
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);
@@ -215,7 +218,7 @@ export function QuietHero({ f, now, asking, className }: Opens) {
         {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       {(example || heading || !say.noDry) && <div className="@container">
-        <h1 className="mt-0.5 mb-3 text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
+        <h1 className="mt-0.5 mb-3 min-w-0 wrap-anywhere text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
           {example ?? (heading || asking ? <Calm f={f} say={say} asking={asking} full={heading || sky} /> : sky)}
         </h1>
       </div>}
@@ -264,7 +267,7 @@ export function QuietWords({ f, now, asking, className }: Opens) {
   return (
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
       <div className="@container">
-        <h1 className="text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
+        <h1 className="min-w-0 wrap-anywhere text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
           {example ?? <Calm f={f} say={say} asking={asking} full={heading!} />}
         </h1>
       </div>

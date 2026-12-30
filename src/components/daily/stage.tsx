@@ -278,7 +278,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
       ) : phone ? (
         <NowLine f={f} now={now} all={!details} className={cn("px-4 pt-[0.8125rem]", !top.has("hourly") && "pb-4")} />
       ) : (
-        <NowBlock f={f} now={now} className={cn("pt-[1.375rem] pb-3", pad(p))} />
+        <NowBlock f={f} now={now} led className={cn("pt-[1.375rem] pb-3", pad(p))} />
       ),
     facts: (p) => (f ? <Facts f={f} air={air} airFailed={airFailed} now={now} className={cn("pt-3.5 pb-3", pad(p))} /> : <NowLoading className={cn("pt-[1.375rem] pb-6", pad(p))} />),
     rain: (p) =>
