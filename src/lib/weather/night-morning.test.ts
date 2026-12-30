@@ -105,16 +105,38 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     }
     expect(page(15, [{ code: 73, from: 16, to: 20, p: 70 }, { code: 95, from: 25, to: 27 }, { code: 75, from: 27, to: 30, p: 70 }, { code: ICE, from: 30, to: 34, p: 70 }]).head()).not.toMatch(/°/);
   });
-  it("what likely falls now, where no word has it", () => {
-    const snow = page(20, [{ code: 75, from: 17, to: 28, p: 70 }, { code: 63, from: 28, to: 33 }]);
-    expect(snow.head()).toMatch(/^Heavy snow now(?!.*heavy)/);
-    expect(page(20, [{ code: 75, from: 17, to: 25, p: 70 }, { code: ICE, from: 27, to: 30 }]).head()).toMatch(/^Freezing rain from 3 AM CST, heavy snow now\./);
-    const ice = reported(page(20, [{ code: ICE, from: 17, to: 24 }]), "Snow");
-    expect(ice.head()).toMatch(/Freezing rain now/i);
+  it("what falls now is live's own word: nothing \"now\" or \"possible\" is added for this hour", () => {
+    const nowIs = (p: ReturnType<typeof page>, code: number, falls = true) => {
+      p.f.current = { ...p.f.current, code, falls };
+      return p;
+    };
+    // Freezing drizzle is the ice, in both languages; the morning's comes again.
+    const drizzle = (rest: Falls[]) => nowIs(page(20, [{ code: 56, from: 18, to: 23 }, ...rest]), 56);
+    expect(drizzle([]).head()).toMatch(/^Freezing drizzle now, over by 11 PM CST\.(?!.*freezing)/);
+    expect(drizzle([]).head("es")).not.toMatch(/lluvia helada/i);
+    const back = drizzle([{ code: ICE, from: 31, to: 35 }]);
+    expect(back.head()).toMatch(/^Freezing drizzle now, over by 11 PM CST, freezing rain again from 7 AM CST\./);
+    expect(back.head("es")).toMatch(/^Llovizna helada ahora.*, lluvia helada de nuevo desde las 7/);
+    // Unlikely drizzle, and then likely ice without a pause: that has its hour.
+    expect(nowIs(page(20, [{ code: 56, from: 19, to: 28, p: 40 }, { code: ICE, from: 28, to: 33, p: 95 }]), 63).head()).toMatch(/^Freezing drizzle now, freezing rain from 4 AM CST\./);
+    // An hour of heavy snow that ends, while the sky's word is light snow.
+    const light = nowIs(page(20, [{ code: 75, from: 18, to: 21 }]), 71);
+    expect(light.head()).toMatch(/^Light snow now(?!.*heavy)/);
+    expect(light.head("es")).not.toMatch(/fuerte/);
+    // An airport with nothing beside a heavy hour.
+    const none = page(20, [{ code: 75, from: 18, to: 24 }]);
+    none.f.current.reported = { what: "", say: () => "Nothing was falling at Millbrook airport, 9 mi away, 20 min ago.", named: none.now + 1, grave: false } as unknown as typeof none.f.current.reported;
+    expect(none.head()).not.toMatch(/heavy snow now/i);
+    // Canada behind a report: the likely danger with its hour, no "possible" in its place.
+    const canada = reported(page(20, [{ code: ICE, from: 19, to: 21, p: 60 }, { code: 75, from: 23, to: 28, p: 95 }], { place: "Canada", quarters: false }), "Rain");
+    expect(canada.head()).toMatch(/heavy snow from 11 PM EST/i);
+    expect(canada.head()).not.toMatch(/possible/);
+    // The forecast's own "Snow" in an hour of heavy snow.
+    expect(page(20, [{ code: 75, from: 17, to: 28, p: 70 }, { code: 63, from: 28, to: 33 }]).head()).toMatch(/^Heavy snow now(?!.*heavy)/);
   });
   it("a danger said with a small chance, where a later hour has far more; but not one spell about 50%", () => {
-    expect(page(20, [...each(ICE, 29, [40, 90, 90, 90])]).head()).toMatch(/^\d+% chance of freezing rain tonight, freezing rain from 6 AM CST\./);
-    expect(page(20, [...each(95, 29, [36, 90, 90])], { temp: 18 }).head()).toMatch(/thunderstorms from 6 AM CST\./);
+    expect(page(20, [...each(ICE, 29, [40, 90, 90, 90])]).head()).toMatch(/^\d+% chance of freezing rain tonight, likely from 6 AM CST\./);
+    expect(page(20, [...each(95, 29, [36, 90, 90])], { temp: 18 }).head()).toMatch(/^\d+% chance of thunderstorms tonight, likely from 6 AM CST\./);
     expect(page(20, each(ICE, 26, [49, 39, 47, 40, 40, 50]), { place: "Berlin" }).head()!.match(/freezing/gi)).toHaveLength(1);
   });
   it("a danger the word for now has comes again in the morning; nothing comes again that wasn't told", () => {
