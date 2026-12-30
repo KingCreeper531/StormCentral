@@ -171,7 +171,7 @@ def count(tools, looks, rows, work, base):
     every = pd.read_parquet(rows)
     every["day"] = every.day.astype(str)
     every = J.at_tornado(every)
-    ex, tors, res = [], [], {"rule": [], "loose": [], "ten later": [0, 0]}
+    ex, tors, res = [], [], {"rule": [], "loose": [], "ten later": [0, 0], "right ones": [0, 0]}
     calm = {"halves": 0.0, "made": 0}
     for day in days:
         b = J.prepare.run.begins(day)
@@ -207,6 +207,12 @@ def count(tools, looks, rows, work, base):
         w = corrected(storms, late, day)[1]
         marked = [clear(s) for s in storms]
         for q in T:
+            # a start the radar confirms: does the rule move it once the debris of its first 10 minutes is left out?
+            sure = q["day"] == day and any(c and 0 <= x["t"] - q["t0"] <= 600 and off(x["lat"], x["lon"], *at(q, x["t"])) <= 5 for s, cl in zip(storms, marked) for x, c in zip(s, cl))
+            if sure:
+                bare = [[{**x, "debris": 0.0} if q["t0"] - 2700 <= x["t"] <= q["t0"] + 600 else x for x in s] for s in storms]
+                res["right ones"][1] += 1
+                res["right ones"][0] += corrected(bare, T, day)[1].get(q["id"], "")[:1] in ("2", "3")
             if q["day"] != day:
                 continue
             m = [(x, c) for s, cl in zip(storms, marked) for x, c in zip(s, cl) if q["t0"] - 1800 <= x["t"] <= q["t1"] + 600]
@@ -264,6 +270,9 @@ def count(tools, looks, rows, work, base):
         print(t.groupby(c).agg(tornadoes=("ef", "size"), time_moved=("moved", "sum"), place=("rule", lambda x: x.str.startswith("2").sum()), with_debris=("debris", "sum"), debris_early=("earlier", "sum")).to_string())
     q = t[t.debris]
     print(f"of {len(q)} with clear debris {q.earlier.sum()} had it 5 minutes or more before the recorded start")
+    e, a = (x.groupby("day").size().reindex(use).fillna(0).to_numpy(float) @ W for x in (q[q.earlier], q))
+    print(f"  of 100: {100 * e[0] / a[0]:.1f} [90%: {np.nanpercentile(100 * e[1:] / a[1:], 5):.1f} to {np.nanpercentile(100 * e[1:] / a[1:], 95):.1f}]")
+    print(f"starts the radar confirms, their debris left out: {res['right ones'][0]} of {res['right ones'][1]} moved by rules 2 and 3 all the same")
     print(f"moved 10 minutes later by hand, of those with clear debris in the first 10 minutes: {res['ten later'][0]} of {res['ten later'][1]} moved back")
 
 

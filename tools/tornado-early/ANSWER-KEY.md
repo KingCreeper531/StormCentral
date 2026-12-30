@@ -42,3 +42,12 @@ At 10 or more it goes on only if two things hold as well: the lower end of the 9
 
 ## Tried before the count, with made-up tornadoes only (no record read)
 The whole program ran on 400 made-up tornadoes at random storm rows. **Even that wholly wrong key was contradicted only seldom:** 31 of 279 tornadoes, and 17 yes answers of 100 changed (13 with rule 4 cut). So the radar sees only a small part of what is wrong, and 10 of 100 would be much. Nothing in the rule or the stop was changed after it. It makes the last sentence above weigh more: **under 10 closes the idea of mending the key by radar, and says little about how right the key is.** What can say something about that is the line on tornadoes with clear debris.
+
+## Added on the keeper's word (2026-12-30, 06:32 UTC), before the count
+The keeper's yes is for one count, with these four:
+1. **The other error: does the rule move a start that is right?** Taken are recorded tornadoes with clear debris within 5 km of the recorded place in the first 10 minutes. The debris from 45 minutes before the start until 10 minutes after it is left out, and it is counted how many rules 2 and 3 still move. A stronger rotation 5 to 15 km away is often only the neighbour's. The number is told whatever comes out. **At 10 or more it goes on only if this is at most 1 in 20 as well.** (Rule 3 can hardly work there, since it needs debris; so this is a test of rule 2.)
+2. The result says in the same sentence that a wholly wrong key would change only 17 of 100, so that "closed" was nearly certain beforehand.
+3. The words are "the radar and the record differ", not "the record is wrong": surveyors see things the radar doesn't. Totals only, no single tornado, no day, nothing for the app or a page for people.
+4. If it isn't closed, a cleaned key is a new idea with a rule of its own, not part of version 3's, and it doesn't touch path 1's tries.
+
+The line on tornadoes with clear debris is given with its count and its 90% range. It decides nothing.
