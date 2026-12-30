@@ -55,10 +55,10 @@ export function withoutWarmSnow<F extends Some>(f: F, here: boolean): F {
   });
   return {
     ...f,
-    unthawed: f.unthawed ?? { hours: code, now: current?.code },
-    ...(f.codes && { codes: cured(f.codes) }),
-    ...(current && { current: { ...current, code: now } }),
-    hourly: { ...f.hourly, code: hours, ...(snowfall && { snowfall: snowfall.map((v, i) => (v && cold[i]! >= from ? 0 : v)) }) },
+    unthawed: here ? (f.unthawed ?? { time, hours: code, now: current?.code }) : undefined,
+    codes: f.codes && cured(f.codes),
+    current: current && { ...current, code: now },
+    hourly: { ...f.hourly, code: hours, snowfall: snowfall?.map((v, i) => (v && cold[i]! >= from ? 0 : v)) },
     daily: { ...f.daily, code: days },
   };
 }

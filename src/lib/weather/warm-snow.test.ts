@@ -146,6 +146,22 @@ describe("a forecast's snow where it's too warm for it", () => {
     const cold = mixUs(base, blend(1));
     expect([cold.hourly.code[12], cold.current.code, cold.unthawed]).toEqual([75, 73, undefined]);
     expect(cold.hourly.snowfall[12]).toBeGreaterThan(0);
+    // The same where hours were cut or put before it after its snow was judged, or it was judged twice.
+    const short = JSON.parse(JSON.stringify(base)) as Forecast;
+    for (const list of Object.values(short.hourly)) list.splice(0, 5);
+    const long = JSON.parse(JSON.stringify(base)) as Forecast;
+    long.hourly.time.unshift(start - 2 * HOUR, start - HOUR);
+    for (const [key, list] of Object.entries(long.hourly)) if (key !== "time") (list as (number | null)[]).unshift(3, 3);
+    for (const [f, by] of [[short, -5], [long, 2], [withDayChances(base, null, now * 1000), 0]] as const) {
+      const mixed = mixUs(f, blend(1));
+      expect(mixed.hourly.time[12 + by]).toBe(cold.hourly.time[12]);
+      expect(mixed.hourly.code.slice(9 + by, 18 + by)).toEqual(cold.hourly.code.slice(9, 18));
+      expect(mixed.current.code).toBe(73);
+    }
+    // One kept by a program from before has no such list: then its rain stays.
+    expect(mixUs({ ...base, unthawed: undefined }, blend(1)).hourly.code[12]).toBe(63);
+    // Nobody keeps the list who doesn't mix.
+    expect(withDayChances(forecast(6, 73, {}, { lat: 48.1, lon: 11.6 }), null, now * 1000).unthawed).toBeUndefined();
     const warm = mixUs(base, blend(3.5));
     expect([warm.hourly.code[12], warm.hourly.snowfall[12]]).toEqual([63, 0]);
   });

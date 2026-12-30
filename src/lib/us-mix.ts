@@ -345,7 +345,9 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
   // The Blend's codes have no freezing rain, so the best match's stays: ice is what people have to know about.
   // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky. Thunder keeps its own (`isStorm`).
   // Snow of the best match that was too warm stays snow where the Blend has snow as well, and colder: the more dangerous word doesn't give way.
-  const thawed = (i: number) => isSnow(base.unthawed?.hours[i]) && !isSnow(h.code[i]);
+  // By their times: the hours may have been cut since.
+  const were = new Map(base.unthawed?.time.map((t, i) => [t, base.unthawed!.hours[i]]));
+  const thawed = (i: number) => isSnow(were.get(time[i]!)) && !isSnow(h.code[i]);
   const colder = (i: number) => [nTemp[i - 1], nTemp[i]].filter(isNum).reduce((a, b) => Math.min(a, b), Infinity);
   const both = (i: number, code: number | null) => thawed(i) && isSnow(code) && (!has[i] || colder(i) < RAIN_FROM);
   const own = hourly.code.map((code, i) => {
