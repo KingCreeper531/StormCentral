@@ -42,7 +42,7 @@ export function Chapter({
         <summary className="grid min-h-[3.875rem] cursor-pointer list-none grid-cols-[1.625rem_minmax(0,1fr)_auto] items-center gap-3 py-[0.5625rem] [&::-webkit-details-marker]:hidden">
           {Icon ? <Icon className="size-[1.375rem] text-ink-2" aria-hidden /> : <span />}
           <span className="min-w-0">
-            <PlainHeading className="text-[0.96875rem] leading-5 font-semibold text-ink">{title}</PlainHeading>
+            <PlainHeading className="text-[0.96875rem] leading-5 font-semibold break-words text-ink">{title}</PlainHeading>
             {line && <span className="line-clamp-2 text-sm leading-[1.125rem] break-words hyphens-auto text-ink-2 group-open/chapter:hidden">{line}</span>}
           </span>
           <ChevronDown className="size-[1.125rem] text-ink-2 transition-transform group-open/chapter:rotate-180" aria-hidden />

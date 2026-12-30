@@ -123,6 +123,8 @@ it("lets the word beside a heading take a second line when it's wider than the p
   const link = /HEAD_LINK = "([^"]*)"/.exec(readFileSync(path.join(root, "daily/chapter.tsx"), "utf8"))![1]!.split(" ");
   expect(link).toEqual(expect.arrayContaining(["max-w-full", "shrink-0"]));
   expect(link).not.toContain("whitespace-nowrap");
+  // "Notas del pronosticador", a folded part's heading, did the same.
+  expect(readFileSync(path.join(root, "daily/chapter.tsx"), "utf8")).toMatch(/<PlainHeading className="[^"]*\bbreak-words\b[^"]*">\{title\}/);
 });
 
 it("ends a card on Radar's map above the open panel", () => {
