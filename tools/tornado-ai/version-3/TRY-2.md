@@ -1,0 +1,40 @@
+# Try 2, exactly
+Written 2026-12-30, before a network of version 3 has learned anything. `RULE.md` (parts 2, 4 and 9) stands; this says how it is done where the rule leaves room. **The points marked with a star wait for the keeper's word.**
+
+**Question.** Does network A get better at "one touches down here in 3 to 30 minutes" when it learns from more days?
+
+## Examples
+- Rows of the radar-only lists of `teach` at a first chance of 0.02049 and more, that is where pictures were made. The place is the one where the tornado usually is.
+- **Yes:** a mark begun there and then would be right about a tornado that touches down 3 to 30 minutes later. **Neither:** right about one on the ground, just over or less than 3 minutes away. **No:** the rest.
+- Drawn once, as in tornado-ahead (`pick.py`, seed 0): up to five moments of a storm with a yes, 5 minutes or more apart; every ordinary storm and half hour once, one row of it at random, 5,100 of a first chance of 0.05 and more and 1,800 below. The fixed term for how often each kind was taken, too.
+- **A point with fewer days uses the same examples, only those of its days.** So nothing but the number of days changes.
+- Looks: the newest of the last 12 minutes, 55 seconds after its last ray, and those within 3 minutes of 6 and 12 minutes before it, as in `radar-only/nets.py`.
+
+## Points
+
+| Point | Days | Networks |
+|---|---|---|
+| an eighth, a quarter, half | drawn by lot from the 663, three draws each (seeds 1 to 3); the smaller lie within the larger ones | 45 |
+| all | the 663, seeds 1 to 3 | 15 |
+
+Each five times, without one fold and the 3 days beside it.
+
+- **\* The same number of learning steps for every point:** 25 parts, each as long as a pass of "all". With 25 passes over an eighth of the days a network would take an eighth of the steps. It would be worse for that alone, the line would be too steep, and more days would look better than they are. This is the stricter way. More steps can't harm a small one, because the best of the 25 parts is kept.
+- **The part that is kept** is picked by the loss on the left-out fold, as in network A. The same fold is judged, so all numbers flatter a little, those of every point alike.
+
+## The number
+- Rows of the left-out folds with a chance of "without" of 0.09841 (half the level) and more, and with a newest look.
+- A yes and a no **of the same fold**, because networks of two folds don't share a scale, with log odds of "without" at most 0.2 apart. In how many of 100 pairs is the network's T higher for the yes? A tie is half.
+- Every tornado weighs the same, and every ordinary storm and half hour.
+- **Less the old line's own share** in the same pairs ("without" alone), plus nothing. A point is the mean of its three.
+- 90% and 99% ranges over blocks of 5 days, 10,000 draws. They are shown and decide nothing: the rule asks for middles.
+
+## It goes on if all three hold (`RULE.md`, part 4)
+1. "All" beats half by 2 or more.
+2. Half beats a quarter.
+3. The line through the four points (weights 1, 2, 4, 8; across: doublings of days) stands at +14 or more, 1.49 doublings beyond all.
+
+Shown beside it, deciding nothing: over all rows from 0.02049 on; without the three biggest days; how many yes rows and tornadoes there are near the marks.
+
+## First, on made-up numbers
+Pictures that hold a weak sign known to us, and pictures without any: the count has to find the first and give about 0 for the second. This runs before the first real network.
