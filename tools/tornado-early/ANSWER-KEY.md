@@ -67,7 +67,7 @@ The keeper checked the mistake in the frozen reader and allowed one more count w
 2. "At most 1 in 20" needs at least **20 confirmed starts.** With fewer it can't be shown, and it is closed whatever the 10 of 100 says: "too few", not "the rule is bad".
 3. No third count, for any reason. If another mistake turns up, it is closed and told.
 
-## Result: closed (second and last count, not blind, 2026-12-30, 06:36 UTC)
+## Result: closed, no third count (second and last, not blind, 2026-12-30, 06:36 UTC)
 **13.0 of 100 yes answers would change [99%: 6.2 to 24.1], where a wholly made-up key changes 19.5 of 100, so "closed" was likely beforehand.** It is closed for two reasons, each enough by itself:
 - with rule 4 cut by what clear debris does on days without a recorded tornado, **7.7** are left, under 10;
 - only **16 starts are confirmed** by the radar, fewer than 20: too few to show that the rule leaves right ones alone. None of the 16 was moved.
