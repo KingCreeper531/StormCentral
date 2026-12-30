@@ -81,3 +81,12 @@ The parent session's yes at 13:31, the keeper's at 13:32 UTC with one change (th
 3. This is a ninth try of ten. One is left for a named mistake.
 
 **The same 308 days twice:** 7a can only stop. A look that can only stop doesn't make a false gain in try 7 more likely, as long as nothing but the learning days is changed after it.
+
+## The programs, written before any of the 308 days is read
+`with_days.py` lets the frozen chain onto these days and no others. `try6_match.py` gives version 2's rows their numbers, `try6_brake.py` rehearses and counts. Fixed in them, where the page left room:
+- Middle and width of each number are the frozen package's (`frozen/step.json`, from `teach`), not measured anew. The weights are learned on the rows from the border on, every row weighing the same, "right" at version 2's place.
+- A storm's newest row on the radar-only list counts, one with a first chance of 0.004 or more. If the nearest storm's newest row had no look (first chance under 0.02049), the row gets nothing, also if a farther storm has numbers.
+- "Of 100 tornadoes": of all tornadoes of the 308 days, NOAA's files of 2023 to 2025, no tornado of another day.
+- Rehearsals ask all four conditions, 200 rounds each way.
+
+**Tried without any outcome** (tornadoes drawn by lot from version 2's own rows): numbers by lot pass in none of 16 rounds and lose about 8 of 700 tornadoes; one number with a real sign brings 290 to 394 and passes. On one day of `teach`, rows made one minute later than the list's own all find their own storm and its numbers.
