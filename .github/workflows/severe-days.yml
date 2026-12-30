@@ -1,0 +1,95 @@
+# The shadow run for chances of severe storms, tomorrow to six days ahead: worked out every day, shown nowhere. It is to
+# show how often it's late or missing and that it says what the study's count said. Its programs are the very ones that
+# were counted, on the severe-days-ahead branch (research/severe-days/live/README.md), at one fixed commit. What it keeps
+# goes to the severe-days-data branch, which turns Vercel off for itself: a run never touches main or starts a deploy.
+# It refuses before February 1, 2027. It fails when a run is still missing at the third try, or when anything differs.
+name: Severe storm chances, shadow run
+on:
+  schedule:
+    # NOAA's 00 UTC ensemble is complete at about 05:05 UTC. A run that's there already ends at once.
+    - cron: "15 6 * 2-12 *"
+    - cron: "15 7 * 2-12 *"
+    - cron: "15 8 * 2-12 *"
+  workflow_dispatch:
+    inputs:
+      try:
+        description: Days of March 1 to August 24, 2026, to compare with the count (2026-06-11 2026-07-20); empty for today's run
+        default: ""
+      scheduled:
+        description: Started by the outside timer
+        default: "false"
+permissions:
+  contents: write
+concurrency:
+  group: severe-days
+  cancel-in-progress: false
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: 0a21ac1c57460663ba84a7fc69b8ccf41efde87b
+          path: study
+          sparse-checkout: research/severe-days
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: study/research/severe-days/live/requirements.txt
+      - name: Install
+        run: pip install --quiet -r study/research/severe-days/live/requirements.txt
+      - name: Its tests
+        working-directory: study/research/severe-days/live
+        run: python -W ignore -m unittest test_shadow
+      - name: Compare with the count
+        if: inputs.try
+        env:
+          DAYS: ${{ inputs.try }}
+        run: python study/research/severe-days/live/shadow.py try $DAYS
+      - name: Get what was kept
+        if: ${{ !inputs.try }}
+        run: |
+          # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
+          found=0; bash scripts/try-again.sh git ls-remote --exit-code --heads origin severe-days-data > /dev/null || found=$?
+          if [ "$found" = 0 ]; then
+            bash scripts/try-again.sh git fetch --depth=1 origin severe-days-data
+            git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
+            git -C "$RUNNER_TEMP/data" switch -c severe-days-data
+          elif [ "$found" = 2 ]; then
+            git worktree add --orphan -b severe-days-data "$RUNNER_TEMP/data"
+          else
+            echo "::error::GitHub didn't say whether there's a severe-days-data branch."; exit 1
+          fi
+      - name: Today's run, and those before once more
+        if: ${{ !inputs.try }}
+        run: python study/research/severe-days/live/shadow.py day "$RUNNER_TEMP/data" || echo failed > "$RUNNER_TEMP/failed"
+      - name: Keep
+        if: ${{ !inputs.try }}
+        working-directory: ${{ runner.temp }}/data
+        run: |
+          # Nothing kept, nothing pushed: before its first day there's no branch.
+          if [ ! -d runs ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p website
+          for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$f"; done
+          {
+            echo "**Kept for a closed count. Please don't compare with reports before it's done.**"
+            echo
+            echo "The shadow run of an unofficial experiment: checksums, and from March 1, 2027, chances of severe storms. Not a forecast, not a warning. The rules: research/severe-days/WINTER.md on the severe-days-ahead branch."
+          } > README.md
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Severe days, $(date -u +%Y-%m-%dT%H:%MZ)"
+          for wait in 0 10 30 90; do
+            sleep "$wait"
+            if git push origin severe-days-data; then exit 0; fi
+          done
+          echo "::error::What was worked out couldn't be kept."; exit 1
+      - name: Something was wrong
+        run: |
+          if [ -e "$RUNNER_TEMP/failed" ]; then echo "::error::See the run's own step: missing, late or different."; exit 1; fi
