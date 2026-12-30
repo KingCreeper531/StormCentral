@@ -519,6 +519,11 @@ final class StoredForecast {
         boolean[] runMaybe = {};
         /** Begins more than an hour from now. */
         boolean[] runLater = {};
+        /** What begins between midnight and 9 AM of the next day, as the page has worked it out (earlyOf in lib/alerting/early-morning.ts); null without any. */
+        JSONArray early;
+        /** The place's clock hour, and which day of the week tomorrow is (0: Sunday). */
+        int hour;
+        int tomorrow;
     }
 
     /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
@@ -541,6 +546,7 @@ final class StoredForecast {
         t.uv = number(d, "uv");
         t.what = d.optString("what", "rain");
         t.wet = d.optBoolean("wet");
+        early(t, f, now);
         t.some = f.optInt("some", SOME_CHANCE);
         JSONObject left = left(f, now);
         if (left != null) {
@@ -601,6 +607,16 @@ final class StoredForecast {
             if (t.pop < t.some && t.code >= WET_CODE && ahead >= 0 && known) t.code = ahead;
         }
         return t;
+    }
+
+    private static void early(Today t, JSONObject f, long now) {
+        long off = f.optLong("utcOffsetSeconds", 0);
+        JSONObject next = today(f, now + 24 * HOUR);
+        t.early = next == null ? null : next.optJSONArray("early");
+        t.hour = clockHour(now, off);
+        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        c.setTimeInMillis(now + 24 * HOUR + off * 1000L);
+        t.tomorrow = c.get(Calendar.DAY_OF_WEEK) - 1;
     }
 
     /** A finite number, or NaN. */

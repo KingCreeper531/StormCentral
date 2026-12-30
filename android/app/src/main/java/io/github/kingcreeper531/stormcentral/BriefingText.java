@@ -1,8 +1,10 @@
 package io.github.kingcreeper531.stormcentral;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -24,6 +26,10 @@ final class BriefingText {
                 : "rain, snow or freezing rain".equals(t.what) ? "lluvia, nieve o lluvia helada" : "lluvia";
         boolean unsaid = warned && pop >= 0 && pop < t.some;
         if (t.code >= 0 && !unsaid) s.append(course(t, es ? describeEs(t.code) : describe(t.code), es, h24)).append(". ");
+        List<JSONObject> grave = new ArrayList<>();
+        JSONObject plain = early(t, s + (pop >= t.some ? what : ""), es, grave);
+        // The dangers first: closed, a notification shows some forty letters.
+        if (!grave.isEmpty()) s.insert(0, begins(t, grave, es, h24) + " ");
         double hi = t.hiC;
         double lo = t.loC;
         if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
@@ -39,10 +45,11 @@ final class BriefingText {
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of {what}, most likely around {time}.", "{pop}% de probabilidad de {what}, sobre todo cerca de las {time}."), "pop", pop, "what", what, "time", peak)
                     : Lang.fill(Lang.pick(es, "{pop}% chance of {what}.", "{pop}% de probabilidad de {what}."), "pop", pop, "what", what)).append(" ");
-        } else if (!unsaid) {
+        } else if (!unsaid && grave.isEmpty() && plain == null) {
             // Under 5 % "none" is fair, as on the page (NO_CHANCE in lib/day-chance.ts).
             s.append(Lang.fill(pop < 5 && !t.wet ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
         }
+        if (plain != null) s.append(begins(t, Collections.singletonList(plain), es, h24)).append(" ");
         double gust = t.gustKmh;
         if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", Units.wind(gust, wind))).append(" ");
         double uv = t.uv;
@@ -51,6 +58,55 @@ final class BriefingText {
         }
         // A Spanish hour ends in a dot of its own.
         return s.toString().trim().replace(". m..", ". m.");
+    }
+
+    private static boolean isGrave(String what) {
+        return "freezing rain".equals(what) || "heavy snow".equals(what) || "thunderstorms".equals(what);
+    }
+
+    /** What begins before 9 AM and is named: its dangers go into {@code grave}, the rain or snow before them is returned (earlyNamed in lib/alerting/early-morning.ts, by the cases of early-morning.json). */
+    private static JSONObject early(StoredForecast.Today t, String said, boolean es, List<JSONObject> grave) {
+        JSONObject plain = null;
+        for (int i = 0; t.hour >= 12 && t.early != null && i < t.early.length(); i++) {
+            JSONObject x = t.early.optJSONObject(i);
+            String what = x == null ? "" : x.optString("what");
+            int p = x == null ? 0 : x.optInt("p");
+            if (isGrave(what)) {
+                if (p >= (t.hour < 18 ? 50 : t.some) && !one(said).contains(one(earlyName(what, es)))) grave.add(x);
+            } else if (plain == null && grave.isEmpty() && t.hour >= 17 && p >= 50) plain = x;
+        }
+        return plain;
+    }
+
+    /** Today's word may be "Thunderstorm", the night's is "thunderstorms". */
+    private static String one(String text) {
+        return text.toLowerCase(Locale.ROOT).replaceAll("s\\b", "");
+    }
+
+    private static String earlyName(String what, boolean es) {
+        if (!es) return what;
+        switch (what) {
+            case "freezing rain": return "lluvia helada";
+            case "heavy snow": return "nieve fuerte";
+            case "thunderstorms": return "tormentas eléctricas";
+            case "rain or snow": return "lluvia o nieve";
+            case "snow": return "nieve";
+            default: return "lluvia";
+        }
+    }
+
+    private static String begins(StoredForecast.Today t, List<JSONObject> list, boolean es, boolean h24) {
+        StringBuilder s = new StringBuilder();
+        for (JSONObject x : list) {
+            String what = x.optString("what");
+            // Before 6 PM the hour has its day, once.
+            String day = t.hour < 18 && s.length() == 0 ? (es ? " del " + Rivers.DIAS[t.tomorrow] : " " + Rivers.DAYS[t.tomorrow]) : "";
+            String words = x.optBoolean("sure") ? Lang.pick(es, "{what} from {time}", "{what} desde {time}")
+                    : x.optInt("p") >= 50 ? Lang.pick(es, "{p}% chance of {what} from {time}", "{p}% de probabilidad de {what} desde {time}")
+                    : Lang.pick(es, "{what} possible from {time}", "thunderstorms".equals(what) ? "posibles {what} desde {time}" : "posible {what} desde {time}");
+            s.append(s.length() == 0 ? "" : ", ").append(Lang.fill(words, "p", x.optInt("p"), "what", earlyName(what, es), "time", fromHour(x.optInt("hour"), es, h24) + day));
+        }
+        return title(s.toString()) + ".";
     }
 
     /** One thing that falls, and the clock hours it begins at and its worst does ({@code -1}: heavy snow, heavy freezing rain and hail never). */
