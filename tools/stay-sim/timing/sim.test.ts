@@ -70,6 +70,7 @@ export interface Scene { hours: number; perHour: number; lasts: number; /** stat
 const OK: Cond = { kind: "ok", ms: 300 };
 
 let world: Record<string, W[]> = {};
+let STORMS: ((all: W[]) => void) | null = null;
 let reqs: { id: string; t: number; what: string }[] = [];
 function build(scene: Scene) {
   world = {};
@@ -85,6 +86,7 @@ function build(scene: Scene) {
       let i = 0;
       for (let t = START + rnd() * H; t < START + scene.hours * H; t += (-Math.log(1 - rnd()) / scene.perHour) * H) all.push({ n: `${s.id}-${i++}`, at: t, ends: t + (1 + rnd() * scene.lasts) * H });
     }
+    if (s.id === "is" && STORMS) STORMS(all);
     world[s.id] = all;
   }
 }
@@ -266,6 +268,19 @@ for (const w of (process.env.MIXED ?? "").split(",").filter(Boolean)) it("mixed 
   const mine = log.filter((l) => l.id === "is" && !l.failed);
   const at = (k: number) => mine.find((l) => l.ids!.length >= k);
   appendFileSync(path.join(process.env.SIM_OUT!, "mixed.txt"), `MIXED ${LIVE ? "live" : "branch"} never ${h} good ${g}: first good after ${Math.round(((at(1)?.t1 ?? NaN) - rec) / 1000)} s, all good after ${Math.round(((at(g!)?.t1 ?? NaN) - rec) / 1000)} s, asks ${mine.slice(0, 12).map((l) => `${Math.round((l.t0 - START) / 1000)}${l.again ? "L" : "R"}:${l.ids!.length}`).join(" ")}\n`);
+});
+
+/** Storms: every three hours `n` new files at once, one of them ready every `step` s, a page (or a refusal) in the place of the others until then. */
+for (const w of (process.env.STORM ?? "").split(",").filter(Boolean)) it("storm " + w, { timeout: 900_000 }, async () => {
+  const [n, step, kind = "page"] = w.split(":"); const hours = Number(process.env.HOURS ?? 24);
+  const ready = (v: W) => v.at + (Number(v.n.split("~")[1]) + 1) * Number(step) * 1000;
+  STORMS = (all) => { for (let h = 1; h < hours - 1; h += 3) for (let i = 0; i < Number(n); i++) all.push({ n: `is-h${h}~${i}`, at: START + h * H + ((h * 37) % 290) * 1000, ends: START + (h + 8) * H }); };
+  await run("storm_" + w.replaceAll(":", "_"), { hours, perHour: 0.5, lasts: 6, cond: (id, what, f, t) => { const v = f.includes("~") ? world.is!.find((x) => x.n === f) : null; return id !== "is" || what === "list" || !v || t >= ready(v) ? OK : { kind: kind as any, ms: 300 }; } }, [], 0);
+  STORMS = null;
+  const mine = log.filter((l) => l.id === "is" && !l.failed);
+  const late = world.is!.filter((v) => v.n.includes("~")).map((v) => ((mine.find((l) => l.ids!.includes("is:" + v.n))?.t1 ?? Infinity) - ready(v)) / 1000).sort((a, b) => a - b);
+  const per = new Map<number, number>(); for (const r of reqs) if (r.id === "is") per.set(Math.floor(r.t / M), (per.get(Math.floor(r.t / M)) ?? 0) + 1);
+  appendFileSync(path.join(process.env.SIM_OUT!, "storm.txt"), `STORM ${LIVE ? "live" : "branch"} ${w}: ${late.length} files, late p50 ${Math.round(p(late, 0.5))} p95 ${Math.round(p(late, 0.95))} max ${Math.round(late.at(-1)!)} s, over 5 min ${late.filter((x) => x > 300).length}, over 15 min ${late.filter((x) => x > 900).length}, requests ${reqs.filter((r) => r.id === "is").length}, most a minute ${Math.max(...per.values())}\n`);
 });
 
 /** Japan so slow from the start that its first question takes more than 90 s, and Iceland's new files hang for a while after 40 s. */
