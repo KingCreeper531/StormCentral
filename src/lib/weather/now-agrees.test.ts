@@ -114,6 +114,17 @@ describe("rain, a turn to snow, and the dangers", () => {
     expect(read([61, 71, 71, 66, 66], "es")).toMatch(/^Lluvia helada desde .*, nieve desde .*, lluvia ligera ahora\./);
     // Two dangers have the room: no snow beside them.
     expect(read([61, 95, 66, 71, 71])).toMatch(/^Thunderstorms from 10 AM CST, freezing rain from 11 AM CST, light rain now\./);
+    // Too long for a small phone without it: the snow gives way, no danger does.
+    const long = { codes: { 11: 61, 12: 66, 13: 71, 14: 71 }, chance: 90, quarters: false, mm: 2 };
+    expect(page(long).read("es")).toMatch(/^Lluvia helada desde .*lluvia desde cerca de/);
+    for (const lang of ["en", "es"] as const) expect(page(long).read(lang)!.replace(/(?<=\.) [^.]*°.*$/, "").length).toBeLessThanOrEqual(110);
+    expect(page(long).read("es")).not.toMatch(/nieve/);
+    // Behind an airport's own thunder or ice, too.
+    const icy = page(rainy([61, 71, 71, 66, 66]));
+    const report = (grave: boolean) => ({ ...icy.f, current: { ...icy.f.current, reported: { named: icy.now + 1, grave, what: "Thunderstorms", say: () => "Hail at an airport." } } }) as unknown as Forecast;
+    const said = (grave: boolean) => quietHeading(report(grave), { t: translator("en"), units: UNIT_PRESETS.imperial, now: icy.now })!;
+    expect(said(false)).toMatch(/snow/);
+    expect(said(true)).toMatch(/^Hail at an airport\. Freezing rain from noon(?!.*snow)/);
     // Heavy snow is that snow itself.
     expect(read([61, 71, 75, 75])).toMatch(/^Heavy snow from 11 AM CST, light rain now\./);
     // Dry now, and rain first.
