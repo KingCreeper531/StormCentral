@@ -1257,13 +1257,12 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::before {
     scroll-margin-top: 3.5rem;
   }
 }
-/* Radar's column on such a phone: the place's name needs the room, and the time bar has the time. */
+/* Radar's column on such a phone, and in the browser's larger letters: the place's name needs the room, and the time bar has the time. */
 @container (width <= 19.5em) {
   [data-place-name="header"] + time:has(~ * [data-panel-toggle]) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    @apply sr-only;
   }
+}
+[data-place-name="header"][data-larger] + time {
+  @apply sr-only;
 }
