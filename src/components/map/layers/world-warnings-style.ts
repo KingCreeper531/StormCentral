@@ -54,15 +54,17 @@ const LOST: ExpressionSpecification = ["==", ["get", "lost"], 1];
 /** The levels that lead a place's page: their wash outweighs any other's. */
 const STRONG: ExpressionSpecification = ["==", ["get", "strong"], 1];
 const LATER: ExpressionSpecification = ["==", ["get", "later"], 1];
+/** A line of its color. One that leads is never let through: over a yellow that holds already, with the same outline, a red still to come looked orange, a level nobody gave. */
+const PALER: ExpressionSpecification = ["case", ["all", LATER, ["!", STRONG]], 0.6, 1];
 const ORDER = { "line-sort-key": ["get", "order"] as ExpressionSpecification, "line-join": "round", "line-cap": "round" } as const;
 
 /**
  * A shape the issuer drew has a bold line in a dark casing, like a storm-based warning's; a region's outline is thin.
- * On a dark map a color too dark for it lies in a light casing, over a light wash. What hasn't begun is paler. Never dashed: that means "not official" all over the app.
+ * On a dark map a color too dark for it lies in a light casing, over a light wash. What hasn't begun is paler, of one that leads only the wash. Never dashed: that means "not official" all over the app.
  */
 export const worldLayers = (): LayerSpecification[] => [
   { id: "world-fill", type: "fill", source: WORLD_SRC, layout: { "fill-sort-key": ["get", "order"] }, paint: { "fill-color": ["get", "wash"], "fill-opacity": ["case", LATER, ["case", STRONG, 0.14, 0.06], ["case", STRONG, 0.32, 0.13]] } },
   { id: "world-casing", type: "line", source: WORLD_SRC, filter: ["any", DRAWN, LOST], layout: ORDER, paint: { "line-color": ["get", "edge"], "line-width": ["interpolate", ["linear"], ["zoom"], 4, ["case", LOST, 3, 2], 8, 5], "line-opacity": ["case", LATER, 0.35, 0.75] } },
-  { id: "world-line", type: "line", source: WORLD_SRC, layout: ORDER, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 4, ["case", DRAWN, 1.1, 0.7], 8, ["case", DRAWN, 2.8, 1.2]], "line-opacity": ["case", LATER, 0.6, 1] } },
-  { id: "world-dot", type: "circle", source: WORLD_SRC, filter: ["all", ["has", "until"], ["<", ["zoom"], ["get", "until"]]], layout: { "circle-sort-key": ["get", "order"] }, paint: { "circle-radius": DOT_PX / 2, "circle-color": ["get", "color"], "circle-stroke-color": ["get", "edge"], "circle-stroke-width": 1, "circle-opacity": ["case", LATER, 0.6, 1] } },
+  { id: "world-line", type: "line", source: WORLD_SRC, layout: ORDER, paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 4, ["case", DRAWN, 1.1, 0.7], 8, ["case", DRAWN, 2.8, 1.2]], "line-opacity": PALER } },
+  { id: "world-dot", type: "circle", source: WORLD_SRC, filter: ["all", ["has", "until"], ["<", ["zoom"], ["get", "until"]]], layout: { "circle-sort-key": ["get", "order"] }, paint: { "circle-radius": DOT_PX / 2, "circle-color": ["get", "color"], "circle-stroke-color": ["get", "edge"], "circle-stroke-width": 1, "circle-opacity": PALER } },
 ];

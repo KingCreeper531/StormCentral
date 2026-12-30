@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import type { WorldWarning } from "./types";
-import { asksOf, DANGER_WARNING, leadsWith, levelOf, shortTells, tellsText, titleOf, whenOf } from "./words";
+import { headOf, asksOf, DANGER_WARNING, leadsWith, levelOf, shortTells, tellsText, titleOf, whenOf } from "./words";
 
 const [en, es] = [translator("en"), translator("es")];
 const NOW = Date.parse("2026-12-28T20:00:00Z");
@@ -46,4 +46,9 @@ describe("words for other countries' warnings", () => {
     expect(say({ is: "partial", asOf: NOW, unread: false, undrawn: true, sea: true })).toBe("those for the sea only in words");
     expect(say({ is: "whole", asOf: NOW })).toBeNull();
   });
+});
+
+it("a headline is a title without the times a program wrote behind it, and else as it came", () => {
+  expect(headOf("Storm, gult nivå, Slettnes fyr - Vardø, 2026-12-27T10:00:00+00:00, 2026-12-29T09:00:00+00:00")).toBe("Storm, gult nivå, Slettnes fyr - Vardø");
+  for (const as of ["Severe icing on ships, orange level, A2, 29 December 21:00 UTC to 30 December 10:00 UTC.", "Status Red - Wind warning for Cork", "From 2026-12-27T10:00:00+00:00 on: storm", "Status Red - Wind until 2026-12-28T00:00:00Z", "Aviso hasta el 2026-12-30T18:00:00Z", "2026-12-27T10:00:00+00:00"]) expect(headOf(as)).toBe(as);
 });

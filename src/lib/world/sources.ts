@@ -58,7 +58,7 @@ export interface WorldSource {
   emptyNames?: RegExp;
   /** The issuer's own level, by its own color; null without one. Never from CAP's severity: "Moderate" is orange in Germany and yellow in Norway. */
   level: (codes: Codes, says: { severity: Severity; urgency: Urgency; event: string }) => Level | null;
-  /** From which step of its level on a warning stands first on a place's page, in the issuer's words. Only by a rule for this country; none without. */
+  /** From which step of its level on a warning stands first on a place's page, in the issuer's words. Only where the service itself says that lives are in danger or that people must act (the table in docs/WORLD-WARNINGS.md); none without. */
   leadsFrom?: number;
   /** The day it was held against the issuer's own page (docs/WORLD-WARNINGS.md has what was found). Without one it isn't shown. */
   compared: string | null;
@@ -202,6 +202,7 @@ export const SOURCES: readonly WorldSource[] = [
     within: [-15, 54, 45, 83],
     level: awareness,
     exactName: "eventAwarenessName",
+    leadsFrom: 3,
     compared: "2026-12-28",
     leavesOut: "Flood, landslide and avalanche warnings come from varsom.no. We don't have them.",
   },
@@ -231,10 +232,10 @@ export const SOURCES: readonly WorldSource[] = [
   list("UY", "https://www.inumet.gub.uy/reportes/riesgo/rss.xml", "America/Montevideo", "INUMET", "https://www.inumet.gub.uy/", [-60, -37, -52, -29], null, { license: PUBLIC }),
   list("JM", "https://alert.metservice.gov.jm/capfeed.php", "America/Jamaica", "Meteorological Service of Jamaica", "https://metservice.gov.jm/", [-80, 16, -74.5, 19.5], null),
   list("DZ", "https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml", "Africa/Algiers", "Office National de la Météorologie", "https://ametvigilance.meteo.dz/", [-9.5, 18, 13, 38.5], "2026-12-28"),
-  list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Not checked here: the same service's warnings for the sea.", notice: METSERVICE }),
-  list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord }),
+  list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leadsFrom: 3, leavesOut: "Not checked here: the same service's warnings for the sea.", notice: METSERVICE }),
+  list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord, leadsFrom: 3 }),
   // What it replaced is gone from its list ("active") at once: an Update there names what isn't in it any more, and puts no doubt on others.
-  list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { lists: "in-effect", level: colorWord, clearsFalsely: true }),
+  list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { lists: "in-effect", level: colorWord, leadsFrom: 3, clearsFalsely: true }),
   list("IE", "https://www.met.ie/warningsxml/rss.xml", "Europe/Dublin", "Met Éireann", "https://www.met.ie/warnings", [-16, 49, -3, 57], "2026-12-30", {
     credit: "Copyright Met Éireann. Source www.met.ie. This material has been modified from the original. Outlines: Ordnance Survey Ireland, through geoBoundaries (edited)",
     notice: MET_EIREANN,
@@ -242,6 +243,7 @@ export const SOURCES: readonly WorldSource[] = [
     lists: "in-effect",
     quietDays: null,
     files: "https://cap.met.ie",
+    leadsFrom: 3,
     regionCode: { name: "EMMA_ID", apart: /^EI\d+$/, sea: /^EI8(?:0[5-9]|1\d|2[0-5])$/ },
   }),
   {
