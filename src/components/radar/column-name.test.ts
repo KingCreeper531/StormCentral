@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { oneLine } from "./fit";
+import { oneLine } from "./column-name";
 
 it("a place's name keeps its two lines while the row has room for them, and before anything is measured", () => {
   expect(oneLine("Berlin, Germany", 1, 48)).toBeNull();
