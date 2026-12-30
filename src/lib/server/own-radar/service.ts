@@ -7,6 +7,7 @@ import { BACK_MS, isOwnSource, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/
 import { BRAZIL } from "./brazil";
 import { EUROPE } from "./europe";
 import { ITALY } from "./italy";
+import { SINGAPORE } from "./singapore";
 import { pictureOf, tileOf, type Picture } from "./picture";
 import type { Get, OwnSource, Side } from "./source";
 
@@ -19,7 +20,7 @@ import type { Get, OwnSource, Side } from "./source";
  * turns of at most some 35 ms, and 1.4 MB kept.
  */
 
-const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL, italy: ITALY };
+const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL, italy: ITALY, singapore: SINGAPORE };
 
 const HEADERS = { "User-Agent": "StormCentral radar" };
 
@@ -41,7 +42,7 @@ const allowed = () => Number(process.env.RADAR_MEMORY_MB) || 0;
 /** A fifth of it: half is for the program and the picture it works on (0.2 GB in a try with all countries' loops), and there's room for a bad day. */
 const KEEP_MB = allowed() ? Math.max(48, Math.floor(allowed() / 5)) : 48;
 const KEEP_BYTES = KEEP_MB << 20;
-const KEEP_MOST = Math.max(KEEP, KEEP * Math.floor(KEEP_MB / 48));
+const KEEP_MOST = allowed() ? 30 * OWN_SOURCES.length : KEEP;
 /** After this long without anybody looking at a country, everything of it goes. */
 const IDLE_MS = 15 * 60_000;
 /** A picture that failed isn't tried again sooner. */

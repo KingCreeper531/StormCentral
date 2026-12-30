@@ -13,7 +13,7 @@
  *  - GOES water vapor from NOAA nowCOAST (latest image only: no time
  *    dimension);
  *  - other countries' radar composites (Canada, Germany, the Netherlands, Japan, and
- *    Europe and Brazil where our server makes them; lib/radar/intl).
+ *    Europe, Brazil and Singapore where our server makes them; lib/radar/intl).
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
@@ -53,6 +53,7 @@ export const PRO_PRODUCT_IDS = [
   "intl-eccc",
   "intl-opera",
   "intl-brazil",
+  "intl-singapore",
   "intl-dwd",
   "intl-knmi",
   "intl-jma",
@@ -156,6 +157,7 @@ export const PRO_PRODUCTS: Record<ProProductId, ProProduct> = {
   "intl-eccc": intl("intl-eccc", "eccc", "CAN"),
   "intl-opera": intl("intl-opera", "opera", "EUR"),
   "intl-brazil": intl("intl-brazil", "brazil", "BRA"),
+  "intl-singapore": intl("intl-singapore", "singapore", "SGP"),
   "intl-dwd": intl("intl-dwd", "dwd", "DEU"),
   "intl-knmi": intl("intl-knmi", "knmi", "NLD"),
   "intl-jma": intl("intl-jma", "jma", "JPN"),
