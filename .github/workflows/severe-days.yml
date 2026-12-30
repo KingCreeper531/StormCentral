@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with:
-          ref: a5b38330ab547bf27f5dfd9f6270d317732f1a84
+          ref: 0a21ac1c57460663ba84a7fc69b8ccf41efde87b
           path: study
           sparse-checkout: research/severe-days
           persist-credentials: false
