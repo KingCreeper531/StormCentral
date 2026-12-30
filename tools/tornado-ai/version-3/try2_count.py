@@ -1,6 +1,7 @@
 """
 Try 2 (TRY-2.md): the four points and the line through them.   RADAR=… python try2_count.py <folder of try2_rows.py pack> <out of try2_learn.py>
 """
+import json
 import os
 import sys
 
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.join(os.environ["RADAR"], "..", "tornado-ahead"))
 import pairs as P  # noqa: E402
 
 P.NEAR = 0.2
+SEEDS = tuple(map(int, os.environ.get("SEEDS", "123")))
 POINTS, BEYOND, GOAL = (8, 4, 2, 1), 1.49, 14.0
 lab = lambda p: np.log(p / (1 - p))
 
@@ -43,13 +45,22 @@ def line(v):
     return b[0] + b[1] * BEYOND, b[1]
 
 
-def load(folder, out):
+def kept(out, p, s, f, way):
+    """The network with the lower loss on the left-out fold, or that of one way."""
+    if p == 1:
+        return f"{out}/same/1-{s}-{f}.parquet"
+    if way is None:
+        way = min(("same", "own"), key=lambda h: min(json.load(open(f"{out}/{h}/{p}-{s}-{f}.json"))["loss"]))
+    return f"{out}/{way}/{p}-{s}-{f}.parquet"
+
+
+def load(folder, out, way=None):
     m = pd.read_parquet(f"{folder}/rows.parquet")
     got = {}
     for p in POINTS:
         got[p] = []
-        for s in (1, 2, 3):
-            q = pd.concat([pd.read_parquet(f"{out}/{p}-{s}-{f}.parquet") for f in range(5)])
+        for s in SEEDS:
+            q = pd.concat([pd.read_parquet(kept(out, p, s, f, way)) for f in range(5)])
             z = m[["day", "row"]].merge(q, on=["day", "row"], how="left", validate="one_to_one")["T"].to_numpy(float)
             assert np.isfinite(z).all()
             got[p].append(z)
@@ -82,3 +93,5 @@ if __name__ == "__main__":
     big = m[j & (m.y == 1).to_numpy()].groupby("day").who.nunique().nlargest(3).index
     say(m, got, j & ~m.day.isin(big).to_numpy(), f"without the three biggest days {list(big)}", 2000)
     say(m, got, l & m.y.ge(0).to_numpy(), "all left-out examples from 0.02049 on", 2000)
+    for way, name in (("same", 'as many steps as "all"'), ("own", "25 passes over its own days")):
+        say(m, load(*sys.argv[1:], way)[1], j, f"near the marks, small points learned only one way: {name}", 2000)

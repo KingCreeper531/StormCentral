@@ -1,9 +1,10 @@
 """
 Try 2 (TRY-2.md): the networks of one point, and what they say on the left-out folds. Network A of tornado-ahead (learn.py there), unchanged.
 
-  RADAR=… python try2_learn.py <folder of try2_rows.py pack> <out> <processes> <same|own> <point:seed>…       point: 8, 4, 2 (one of so many days) or 1 (all)
+  RADAR=… python try2_learn.py <folder of try2_rows.py pack> <out> <processes> <point:seed>…       point: 8, 4, 2 (one of so many days) or 1 (all)
 
-same: every point gets as many steps as "all", in 25 parts. own: 25 passes over its own examples.
+Every small point learns twice, each with its own full curve of step sizes: "same", as many steps as "all", in 25 parts; "own", 25 passes over its own
+examples. try2_count.py takes the one with the lower loss on the left-out fold. "All" learns once, both are the same there.
 """
 import json
 import os
@@ -31,7 +32,7 @@ def weights(m):
 
 def one(a):
     folder, out, how, point, seed, f = a
-    to = f"{out}/{point}-{seed}-{f}"
+    to = f"{out}/{how}/{point}-{seed}-{f}"
     if os.path.exists(to + ".parquet"):
         return
     import torch
@@ -81,13 +82,13 @@ def one(a):
     json.dump({"days": len(mine), "learned from": len(learn), "yes": int(y[learn].sum()), "steps": PARTS * part, "loss": log}, open(to + ".json", "w"))
     m.iloc[say][["day", "row"]].assign(T=ask(say)).to_parquet(to + ".part", index=False)
     os.rename(to + ".part", to + ".parquet")
-    print(point, seed, f, "done, part", int(np.argmin(log)) + 1, flush=True)
+    print(how, point, seed, f, "done, part", int(np.argmin(log)) + 1, flush=True)
 
 
 if __name__ == "__main__":
-    folder, out, n, how, *points = sys.argv[1:]
-    assert how in ("same", "own")
-    os.makedirs(out, exist_ok=True)
-    todo = [(folder, out, how, *map(int, p.split(":")), f) for p in points for f in range(5)]
+    folder, out, n, *points = sys.argv[1:]
+    for how in ("same", "own"):
+        os.makedirs(f"{out}/{how}", exist_ok=True)
+    todo = [(folder, out, how, *map(int, p.split(":")), f) for p in points for how in ("same", "own") for f in range(5) if how == "same" or not p.startswith("1:")]
     with get_context("spawn").Pool(int(n)) as p:
         p.map(one, todo, chunksize=1)

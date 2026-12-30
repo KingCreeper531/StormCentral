@@ -1,5 +1,5 @@
 # Try 2, exactly
-Written 2026-12-30, before a network of version 3 has learned anything. `RULE.md` (parts 2, 4 and 9) stands; this says how it is done where the rule leaves room. **The points marked with a star wait for the keeper's word.**
+Written 2026-12-30, before a network of version 3 has learned anything. `RULE.md` (parts 2, 4 and 9) stands; this says how it is done where the rule leaves room. **Agreed with the keeper on 2026-12-30, 01:09 UTC,** with one addition (every small point learns twice) and three smaller ones, all taken in.
 
 **Question.** Does network A get better at "one touches down here in 3 to 30 minutes" when it learns from more days?
 
@@ -14,12 +14,14 @@ Written 2026-12-30, before a network of version 3 has learned anything. `RULE.md
 
 | Point | Days | Networks |
 |---|---|---|
-| an eighth, a quarter, half | drawn by lot from the 663, three draws each (seeds 1 to 3); the smaller lie within the larger ones | 45 |
+| an eighth, a quarter, half | drawn by lot from the 663, three draws each (seeds 1 to 3); the smaller lie within the larger ones | 90 |
 | all | the 663, seeds 1 to 3 | 15 |
 
 Each five times, without one fold and the 3 days beside it.
 
-- **\* The same number of learning steps for every point:** 25 parts, each as long as a pass of "all". With 25 passes over an eighth of the days a network would take an eighth of the steps. It would be worse for that alone, the line would be too steep, and more days would look better than they are. This is the stricter way. More steps can't harm a small one, because the best of the 25 parts is kept.
+- **Every small point's network learns twice,** each time with its own full curve of step sizes: once with as many steps as "all", in 25 parts, and once with 25 passes over its own days. The one with the lower loss on the left-out fold is kept. "All" learns once, because there both are the same. Why: with 25 passes alone an eighth of the days would take an eighth of the steps and be worse for that; with the steps of "all" alone it would have learned its days by heart before the steps get small. Either makes the line too steep. The choice between the two is one more for the small points, so it can only make the line flatter. The line for each way alone is shown and decides nothing.
+- **The weights of the examples:** for learning, worked out on the point's own learning days; for the loss on the left-out fold, the same for every point.
+- **The first chance in the last layer comes from forests of all days for every point.** Only the network's days change.
 - **The part that is kept** is picked by the loss on the left-out fold, as in network A. The same fold is judged, so all numbers flatter a little, those of every point alike.
 
 ## The number
@@ -38,4 +40,4 @@ Each five times, without one fold and the 3 days beside it.
 Shown beside it, deciding nothing: over all left-out examples (first chance of 0.02049 and more); without the three biggest days; how many yes rows and tornadoes there are near the marks.
 
 ## First, on made-up numbers
-Pictures that hold a weak sign known to us, and pictures without any: the count has to find the first and give about 0 for the second. This runs before the first real network.
+Pictures that hold a weak sign known to us, and pictures without any: the count has to find the first and give about 0 for the second. The one without a sign runs through all four sizes: the line has to be flat about zero. This runs before the first real network.
