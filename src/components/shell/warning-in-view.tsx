@@ -4,6 +4,7 @@ import { ChevronRight, Siren } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useHeight } from "@/hooks/use-height";
+import { usePart } from "@/hooks/use-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { isOver as hasRun } from "@/lib/alerting/told";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -13,10 +14,13 @@ import { useT } from "@/lib/i18n/use-t";
 import { BESIDE_KM } from "@/lib/none-out";
 import { isOver, isTest, placeInSentence, untilText, warningName } from "@/lib/opening";
 import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
+import { openWarnings } from "@/lib/open-warnings";
 import { cn } from "@/lib/utils";
 import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet-store";
+import { useAbroadBar } from "./abroad-bar";
 import { swipeOn } from "./bar-swipe";
 import { useBriefBar } from "./brief-bar";
+import { useModeNav } from "./use-mode-nav";
 
 /** What the slim bar says of a warning: here and as the red bar of the pages about something else (./red-bar). */
 export interface BarWords {
@@ -25,9 +29,15 @@ export interface BarWords {
   level: SlabLevel | null;
   title: string;
   words: string;
-  /** The same in its two parts, where it has a name to leave out (./brief-bar). */
-  parts?: { name: string; until: string };
+  /** The same in its two parts, where it has a name to leave out while Radar's panel shows it (./brief-bar). `panel`: what the panel says for it, where that isn't the name itself. */
+  parts?: { name: string; until: string; panel?: string };
+  /** Of one from abroad: its level's color, and the language of its name where that is the issuer's own. */
+  stripe?: string;
+  lang?: string;
 }
+
+/** The color of a level from abroad stands beside the words: in it, they'd pass for a warning of ours. */
+export const stripeOf = ({ stripe }: BarWords): React.CSSProperties | undefined => (stripe ? { borderLeft: `10px solid ${stripe}`, boxShadow: "inset 2px 0 0 rgb(255 255 255 / 0.8)" } : undefined);
 
 export const barSurface = (level: SlabLevel | null) => (level === "red" ? "on-warn" : level ? "on-urgent" : "on-frame border-b border-line");
 
@@ -36,9 +46,11 @@ export function BarButton({ bar, onPress, leads, brief = false, className }: { b
     <button type="button" onClick={onPress} className={cn("flex min-h-11 w-full items-center gap-2 py-1.5 text-left [--focus-offset:-3px]", className)}>
       <Siren className="size-[1.1875rem] shrink-0 max-[17rem]:hidden" aria-hidden />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 leading-[1.25]">
-        <span className="text-[length:var(--bar-title,1rem)] font-bold tracking-[-0.01em]">{bar.title}</span>
+        <span lang={bar.lang} className={cn("text-[length:var(--bar-title,1rem)] font-bold tracking-[-0.01em]", brief && bar.parts?.name === bar.title && "sr-only")}>
+          {bar.title}
+        </span>
         <span className="text-[length:var(--bar-words,0.875rem)] font-medium">
-          {brief && bar.parts ? (
+          {brief && bar.parts && bar.parts.name !== bar.title ? (
             <>
               <span className="sr-only">{bar.parts.name} </span>
               <span className="inline-block first-letter:uppercase">{bar.parts.until}</span>
@@ -83,6 +95,9 @@ export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name:
 const ENOUGH = 48;
 const DIALOG = "dialog[open],[aria-modal=true]:not([data-leaving] *)";
 const OWN = "[data-warning-bar]";
+const loadAbroad = () => import("../world/abroad-lead").then((m) => m.AbroadLead);
+/** Whether one from abroad can lead here: never beside one of the NWS's or Canada's. */
+export const mayBeAbroad = (m: OpeningModel) => !barOf(m) && !m.opening.warning && !m.opening.example && (m.opening.world || m.opening.kind === "unknown");
 
 /** The dialog in front, or null. */
 const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?? null;
@@ -100,7 +115,7 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   // Also for the sheet's own lines, which never count: with two tornado warnings its line can name the far one, and its open list scrolls past the near one.
   const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - +sheet.dataset.sheet! : h;
   for (const block of blocks) {
-    const words = block.querySelector("[role=heading]");
+    const words = block.querySelector("[role=heading], h1, h3");
     const r = (words ?? block).getBoundingClientRect();
     if (!r.width) continue;
     const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
@@ -194,18 +209,23 @@ function useTitled(name: string | null) {
  */
 export function WarningInView({ model }: { model: OpeningModel }) {
   const t = useT();
-  const bar = barOf(model);
+  const { select } = useModeNav();
+  const own = barOf(model);
+  const wants = mayBeAbroad(model);
+  const { Part: Abroad } = usePart(loadAbroad, wants);
+  const abroad = useAbroadBar();
+  const bar = own ?? (wants ? abroad : null);
   const sheet = useWarningSheet((s) => s.view?.alert.id);
   // Its slab by its label; one beside the place is a line of the page; and the bar of the pages about something else.
   const label = bar?.level && t("Official warning: {name}", { name: bar.name });
-  const spot = useSpot(bar && (label ? `[data-red-bar], main [aria-label=${JSON.stringify(label)}]` : "[data-red-bar], main [data-warning-line]"), bar && !label ? bar.name : null, sheet, bar?.id);
+  const spot = useSpot(bar && (!own ? `[data-red-bar], main [data-abroad-lead=${JSON.stringify(bar.id)}]` : label ? `[data-red-bar], main [aria-label=${JSON.stringify(label)}]` : "[data-red-bar], main [data-warning-line]"), own && !label ? own.name : null, sheet, bar?.id);
   const [box, height] = useHeight<HTMLDivElement>();
   useTitled(bar?.name ?? null);
   const el = useRef<HTMLDivElement>(null);
   const both = useCallback((d: HTMLDivElement | null) => ((el.current = d), box(d)), [box]);
   const [remRef, rem] = useHeight<HTMLSpanElement>();
   const inPage = spot === "page";
-  const brief = useBriefBar(el, inPage ? bar?.parts?.name : undefined, rem);
+  const brief = useBriefBar(el, inPage ? (bar?.parts?.panel ?? bar?.parts?.name) : undefined, rem);
   const shown = !!bar && !!spot;
   useLayoutEffect(() => {
     if (!shown || !height) return;
@@ -221,20 +241,27 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   useLayoutEffect(() => {
     if (shown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.current?.animate({ opacity: [0, 1] }, 150);
   }, [shown]);
-  const press = useCallback(() => {
+  const press = () => {
     if (!bar) return;
     // What is open closes as with the Escape key, so that nothing lies over the steps.
     const dialog = front();
     (dialog?.querySelector("input, button") ?? dialog)?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     if (dialog instanceof HTMLDialogElement) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-    if (bar.level) openWhatToDo(bar.alert);
-    else openWarningText(bar.alert);
-  }, [bar]);
-  if (!shown) return null;
+    if (own?.level) return openWhatToDo(own.alert);
+    if (own) return openWarningText(own.alert);
+    // One from abroad: Radar's panel has the issuer's text, else its own place on the page, else Radar has it all.
+    if (openWarnings(bar.id)) return;
+    const block = document.querySelector(`main [data-abroad-lead=${JSON.stringify(bar.id)}]:not([data-brief])`);
+    if (block) block.scrollIntoView();
+    else select("severe");
+  };
+  const source = wants && Abroad && <Abroad model={model} />;
+  if (!shown) return source || null;
   const drawn = (
     <div
       ref={both}
       data-warning-bar={bar.id}
+      style={stripeOf(bar)}
       {...WARNING_LINE}
       onTouchStart={inPage ? (e) => swipeOn(e.nativeEvent) : undefined}
       className={cn(
@@ -251,5 +278,10 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       <BarButton bar={bar} brief={brief} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-[max(24px,env(safe-area-inset-left))]" />
     </div>
   );
-  return createPortal(drawn, spot instanceof HTMLElement ? spot : document.body);
+  return (
+    <>
+      {source}
+      {createPortal(drawn, spot instanceof HTMLElement ? spot : document.body)}
+    </>
+  );
 }
