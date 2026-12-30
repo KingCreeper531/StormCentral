@@ -95,6 +95,8 @@ export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name:
 const ENOUGH = 48;
 const DIALOG = "dialog[open],[aria-modal=true]:not([data-leaving] *)";
 const OWN = "[data-warning-bar]";
+/** What lies over the block without being in its way: this bar, and in large letters the foot of the place's name, which hangs out of the top bar. */
+const NO_COVER = `${OWN}, [data-place-name]`;
 const loadAbroad = () => import("../world/abroad-lead").then((m) => m.AbroadLead);
 /** Whether one from abroad can lead here: never beside one of the NWS's or Canada's. */
 export const mayBeAbroad = (m: OpeningModel) => !barOf(m) && !m.opening.warning && !m.opening.example && (m.opening.world || m.opening.kind === "unknown");
@@ -122,7 +124,7 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
     const x = Math.min(w - 1, Math.max(0, r.left + Math.min(r.width / 2, 40)));
     let seen = 0;
     for (let y = Math.max(0, r.top) + 1; y < Math.min(h, edge, r.bottom); y += 4) {
-      const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
+      const at = document.elementsFromPoint(x, y).find((e) => !e.closest(NO_COVER));
       if (at && block.contains(at)) seen += 4;
     }
     // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
