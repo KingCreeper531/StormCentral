@@ -7,6 +7,7 @@
  *    their files are data, which our own server turns into tiles (own/, with
  *    each one's terms, and server/own-radar/);
  *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only);
+ *  - Singapore (NEA): its small pictures, which our server puts together the same way;
  *  - Germany (DWD) and the Netherlands (KNMI): on the map only where our server
  *    doesn't make Europe's, which has the same radars (`tableOf`, intl-table.ts).
  * Finland's service (openwms.fmi.fi) isn't used: FMI allows its ready pictures
@@ -19,7 +20,7 @@ import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
 import type { RadarFrame } from "./frames";
 
 /** The ones on the radar map. */
-export const INTL_RADAR_IDS = ["eccc", "opera", "italy", "brazil", "dwd", "knmi", "jma"] as const;
+export const INTL_RADAR_IDS = ["eccc", "opera", "italy", "brazil", "singapore", "dwd", "knmi", "jma"] as const;
 export type MapRadarId = (typeof INTL_RADAR_IDS)[number];
 export type IntlRadarId = MapRadarId;
 
@@ -227,8 +228,8 @@ export function matchTimes(times: readonly string[], loop: readonly number[], to
 export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
   matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, iso));
 
-/** Whether a view [w, s, e, n] reaches where only intl-table.ts knows the radars: Europe and all that's east of it as far as Japan, or south of the equator. */
-export const isOutside = ([w, s, e, n]: readonly number[]) => (e! > -35 && n! > 25 && w! < 152) || s! < -2;
+/** Whether a view [w, s, e, n] reaches where only intl-table.ts knows the radars: Europe and all that's east of it as far as Japan, Southeast Asia, or south of the equator. */
+export const isOutside = ([w, s, e, n]: readonly number[]) => (e! > -35 && w! < 152 && (n! > 25 || (e! > 90 && w! < 118))) || s! < -2;
 
 /** "no": nobody has asked for the others yet. "failed": they're asked for again by themselves. */
 export type FarState = "no" | "loading" | "failed" | "here";

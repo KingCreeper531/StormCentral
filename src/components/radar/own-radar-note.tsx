@@ -53,8 +53,8 @@ function When({ data: d, r, list, state, said }: { data: RadarData; list: Return
       {!when ? t("Radar in {place}: no picture for this time.", { place }) : old ? t("Radar in {place}: {time}, {ago}. That is old: rain has moved since.", when) : t("Radar in {place}: {time}, {ago}. Striped: no radar sees it.", when)}
       {/* INPE's files don't mark what a hill hides, so the map can't stripe it. */}
       {when && r.id === "brazil" && ` ${t("Hills can hide rain from these radars.")}`}
-      {/* Its colors come without numbers (own/italy.ts). */}
-      {when && r.id === "italy" && ` ${t("How strong the rain is there is our estimate.")}`}
+      {/* Their colors come without numbers (own/italy.ts, own/singapore.ts). */}
+      {when && (r.id === "italy" || r.id === "singapore") && ` ${t("How strong the rain is there is our estimate.")}`}
     </p>
   );
 }

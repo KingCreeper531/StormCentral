@@ -234,6 +234,7 @@ export const RADAR: Record<string, string> = {
   Germany: "Alemania",
   Europe: "Europa",
   Brazil: "Brasil",
+  Singapore: "Singapur",
   Italy: "Italia",
   Netherlands: "Países Bajos",
   Japan: "Japón",
@@ -1050,6 +1051,8 @@ export const RADAR: Record<string, string> = {
   "Radar from {agency}": "Radar de {agency}",
   "Radar in {place}": "Radar en {place}",
   "cleaned and recolored": "limpiado y recoloreado",
+  "contains information from {dataset} of the National Environment Agency (data.gov.sg), as it comes in, made available under the terms of the {licence}":
+    "contiene información de {dataset} de la National Environment Agency (data.gov.sg), tal como llega, disponible según los términos de la {licence}",
   "These pictures too:": "Estas imágenes también:",
   "How strong the rain is there is our estimate.": "La intensidad de la lluvia allí es una estimación nuestra.",
   "Radar unavailable": "Radar no disponible",

@@ -210,6 +210,7 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
   "intl-eccc": INTL,
   "intl-opera": INTL,
   "intl-brazil": INTL,
+  "intl-singapore": INTL,
   "intl-dwd": INTL,
   "intl-knmi": INTL,
   "intl-jma": INTL,

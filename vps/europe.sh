@@ -28,7 +28,7 @@ Wants=network-online.target
 User=$EU_USER
 ExecStart=$(command -v node) --max-old-space-size=128 $EU/radar.mjs
 # On this machine only (127.0.0.1): the app's server comes in by the line (line.sh).
-Environment=NODE_ENV=production RADAR_HOST=127.0.0.1 RADAR_PORT=8092 RADAR_MEMORY_MB=$EU_MEMORY_MB ABROAD_RADAR=opera,brazil,italy
+Environment=NODE_ENV=production RADAR_HOST=127.0.0.1 RADAR_PORT=8092 RADAR_MEMORY_MB=$EU_MEMORY_MB ABROAD_RADAR=opera,brazil,italy,singapore
 Restart=always
 RestartSec=10
 Nice=5

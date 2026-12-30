@@ -7,6 +7,7 @@ import { BACK_MS, isOwnSource, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/
 import { BRAZIL } from "./brazil";
 import { EUROPE } from "./europe";
 import { ITALY } from "./italy";
+import { SINGAPORE } from "./singapore";
 import { pictureOf, tileOf, type Picture } from "./picture";
 import type { Get, OwnSource, Side } from "./source";
 
@@ -19,7 +20,7 @@ import type { Get, OwnSource, Side } from "./source";
  * turns of at most some 35 ms, and 1.4 MB kept.
  */
 
-const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL, italy: ITALY };
+const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL, italy: ITALY, singapore: SINGAPORE };
 
 const HEADERS = { "User-Agent": "StormCentral radar" };
 
