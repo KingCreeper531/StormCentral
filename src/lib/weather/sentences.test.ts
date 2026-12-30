@@ -814,7 +814,7 @@ describe("a few hundred odd forecasts", () => {
         // "4 AM Tuesday": then it's that day's.
         const [, clock, day] = /^(.*?)(?: (\w+day))?\.?$/.exec(text)!;
         const m = all.filter((x) => x >= now - HOUR && atHour(f.timezone, x, en) === clock && (!day || fmtIn(f.timezone, { weekday: "long" }, en.locale).format(x) === day));
-        expect(m.length, `${where}: no such time as "${text}"`).toBeGreaterThan(0);
+        expect(m.length, `${where}: no such time as "${text}" in ${quietHeading(f, s)}`).toBeGreaterThan(0);
         return m.find(fits) ?? m[0]!;
       };
       const H = f.hourly;
@@ -869,7 +869,15 @@ describe("a few hundred odd forecasts", () => {
       /* quietHeading */
       const quiet = quietHeading(f, s);
       if (quiet) {
-        const [said, ...rest] = quiet.split(/(?<=\.) (?=[\dDB-])/);
+        const [whole, ...rest] = quiet.split(/(?<=\.) (?=[\dDB-])/);
+        // Behind the sentence of this part of the day, or an end or a beginning: a turn, or what the early morning has, each at an hour that has it.
+        const [, said0, behind] = /^((?:Dry|.*?(?: over by | from about |ittle chance|% chance of (?:rain|snow|rain or snow) (?:tonight|today|for the))).*?)((?:, (?:\d+% chance of )?(?:snow|rain|rain or snow|freezing rain|heavy snow|thunderstorms) (?:possible )?from (?!about)[^,]+)+)\.$/.exec(whole!) ?? [];
+        const said = said0 ? `${said0}.` : whole;
+        for (const [, what, at] of (behind ?? "").matchAll(/, (?:\d+% chance of )?(.+?) (?:possible )?from (.+?)(?=, |$)/g)) {
+          count("behind");
+          const has = (x: number) => H.code.some((c, i) => H.time[i]! * 1000 - HOUR === x && ((H.precip[i] ?? 0) >= 0.1 || (H.snowfall[i] ?? 0) >= 0.07 || c! >= 51) && (what === "thunderstorms" ? c! >= 95 : what === "heavy snow" ? [75, 86].includes(c!) : what === "freezing rain" ? [56, 57, 66, 67].includes(c!) : true));
+          expect(has(when(at!, has)), `${where}: ${whole}`).toBe(true);
+        }
         // Dangers to come stand before the milder rain; here they're read after it.
         const item = String.raw`(?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:possible|(?:possible )?from (?!about)[^,]+)`;
         const first = new RegExp(`^((?:${item}, (?!little))+)(.*)\\.$`, "i").exec(said!);
@@ -885,7 +893,10 @@ describe("a few hundred odd forecasts", () => {
         const night = local(now) >= 18 || local(now) < 4;
         if (/tonight/.test(head!)) expect(night, `${where}: ${head}`).toBe(true);
         const six = H.time.map((x) => x * 1000).find((x) => x > now && local(x) === 6) ?? spans.at(-1)!.to;
-        const until = night ? six : endOfDay;
+        // What begins from 6 to 9 AM has its hour, and its chance is for up to 9. "Tonight" ends at 6 all the same.
+        const nine = H.time.map((x) => x * 1000).find((x) => x > now && local(x) === 9) ?? six;
+        const early = night && / from about /.test(head!) && when(/from about (.+?)(?=, |\.$)/.exec(head!)![1]!) >= six;
+        const until = early ? nine : night ? six : endOfDay;
         if (alone) {
           count("dangers alone");
         } else if (head!.startsWith("Dry")) {
