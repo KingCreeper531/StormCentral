@@ -26,7 +26,8 @@ Each five times, without one fold and the 3 days beside it.
 - Rows of the left-out folds with a chance of "without" of 0.09841 (half the level) and more, and with a newest look.
 - A yes and a no **of the same fold**, because networks of two folds don't share a scale, with log odds of "without" at most 0.2 apart. In how many of 100 pairs is the network's T higher for the yes? A tie is half.
 - Every tornado weighs the same, and every ordinary storm and half hour.
-- **Less the old line's own share** in the same pairs ("without" alone), plus nothing. A point is the mean of its three.
+- **Less the old line's own share** in the same pairs ("without" alone). A point is the mean of its three.
+- What that means here, from made-up scores on the rows of 419 days (`try2_made_up.py`): the old line itself wins 55 of these pairs, so a score that knows nothing stands at about -5, one that repeats the old chance at 0. **+14 is therefore 69 of 100, not 64** as `RULE.md`, part 4, thought when it said what +14 means. The bar is the fixed one, +14, and stays: this makes it harder, not easier.
 - 90% and 99% ranges over blocks of 5 days, 10,000 draws. They are shown and decide nothing: the rule asks for middles.
 
 ## It goes on if all three hold (`RULE.md`, part 4)
@@ -34,7 +35,7 @@ Each five times, without one fold and the 3 days beside it.
 2. Half beats a quarter.
 3. The line through the four points (weights 1, 2, 4, 8; across: doublings of days) stands at +14 or more, 1.49 doublings beyond all.
 
-Shown beside it, deciding nothing: over all rows from 0.02049 on; without the three biggest days; how many yes rows and tornadoes there are near the marks.
+Shown beside it, deciding nothing: over all left-out examples (first chance of 0.02049 and more); without the three biggest days; how many yes rows and tornadoes there are near the marks.
 
 ## First, on made-up numbers
 Pictures that hold a weak sign known to us, and pictures without any: the count has to find the first and give about 0 for the second. This runs before the first real network.
