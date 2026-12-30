@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useForecast } from "@/hooks/queries";
+import { useHeight } from "@/hooks/use-height";
 import { useNow } from "@/hooks/use-now";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -10,7 +11,7 @@ import { appleKeyboard } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
-import { fitName } from "./fit";
+import { fitName, NAME_PX, oneLine } from "./fit";
 import { usePagePlace } from "./page-place";
 import type { FrameTone } from "./frame-tone";
 
@@ -61,9 +62,14 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
   const clock = own ? selectedClock : null;
   const apple = useSyncExternalStore(never, appleKeyboard, () => false);
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
+  const [rowRef, row] = useHeight<HTMLDivElement>();
+  // 100 px as they're drawn: how much larger the browser makes the letters.
+  const [probe, drawn] = useHeight<HTMLSpanElement>();
+  const one = oneLine(placeName, drawn / 100, row);
 
   return (
     <div
+      ref={rowRef}
       className={cn(
         "@container relative hidden h-[var(--place-h)] shrink-0 items-center gap-[10px] pr-5 pl-6 [--focus-offset:-4px] [--text-sm:min(0.875rem,18px)] [--text-xs:min(0.75rem,15px)] md:flex",
         tone === "sky" ? "on-sky" : "on-frame",
@@ -80,8 +86,18 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
         title={t("Search places")}
         className="peer absolute inset-0"
       />
-      <span aria-hidden data-place-name="header" className="pointer-events-none relative line-clamp-2 min-w-0 grow leading-[1.2] font-[650] tracking-[-0.02em]" style={{ fontSize: fitName(placeName, "21px", "6.4cqi", "80px") }}>
-        {placeName}
+      <span aria-hidden data-place-name="header" className={cn("pointer-events-none relative min-w-0 grow leading-[1.2] font-[650] tracking-[-0.02em]", one ? "line-clamp-1 break-all" : "line-clamp-2")} style={{ fontSize: one?.fontSize ?? fitName(placeName, `${NAME_PX}px`, "6.4cqi", "80px") }}>
+        {one ? (
+          <>
+            {one.town}
+            <span className="inline-block whitespace-pre">{one.after}</span>
+          </>
+        ) : (
+          placeName
+        )}
+        <span ref={probe} className="invisible absolute text-[100px] leading-none">
+          &nbsp;
+        </span>
       </span>
       {clock && <time className="pointer-events-none relative shrink-0 text-sm whitespace-nowrap text-ink-2 tabular @max-[16rem]:sr-only">{clock}</time>}
       {/* The hint gives way to a long name: when it doesn't fit whole it wraps out of its one-line box. */}
