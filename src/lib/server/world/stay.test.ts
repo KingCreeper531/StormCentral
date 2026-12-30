@@ -1,17 +1,22 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { deflateRawSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { speaksOf } from "../../world/cap";
 import { placeIn } from "../../world/shape";
 import { sourceOf } from "../../world/sources";
 import { tellsOf } from "../../world/tells";
+import type { WorldWarning } from "../../world/types";
 import type { Answered } from "./answered";
 import type { Ask } from "./gather";
 import { NAME } from "./kept-lists";
 import { reader } from "./reader";
+import { staying } from "./stay";
 
 const HOUR = 3_600_000;
+const MIN = 60_000;
 /** Before the evening's restart, on Dec 29, 2026. */
 const NOW = Date.parse("2026-12-29T23:30:00Z");
 const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "../../world/fixtures", `${name}.xml`), "utf8");
@@ -49,6 +54,7 @@ const kept = async (ids: string[], now = NOW) => vi.waitFor(async () => {
   expect(readdirSync(dir)).toEqual([NAME]);
   expect(told(await reader(how)({ source: "is", now, dir, kept: true }), now).ids).toEqual(ids);
 });
+const doubtful = (got: { warnings: WorldWarning[] }) => got.warnings.filter((w) => w.maybeWithdrawn).map((w) => w.id.slice(3)).sort();
 const BOTH = [EAST_ID, WEST_ID].sort();
 
 describe("a restart, and a service that answers only in part", () => {
@@ -112,12 +118,14 @@ describe("a restart, and a service that answers only in part", () => {
 });
 
 describe("without a restart", () => {
-  it("one whose update can't be had yet stays, and goes when it's read", async () => {
+  it("one whose update can't be had yet stays, in doubt, and goes when it's read", async () => {
     files = { west, east };
     const look = start();
     await look();
     files = { west, later: null };
-    expect(await look()).toMatchObject({ ids: BOTH, tells: "partial" });
+    const { got, ids, tells } = await look(NOW + MIN);
+    expect([ids, tells]).toEqual([BOTH, "partial"]);
+    expect(doubtful(got)).toEqual([EAST_ID]);
     files = { west, later: later() };
     expect(await look()).toMatchObject({ ids: ["is-IMO-later", WEST_ID].sort(), tells: "whole" });
   });
@@ -163,15 +171,192 @@ describe("without a restart", () => {
     }
   });
 
-  it("beside an update of the same places that names only some we never had, it may have been withdrawn", async () => {
+  it("withdrawn without a word, it goes though a file is missing that stood in the list beside it", async () => {
+    files = { west, east, other: null };
+    const look = start();
+    expect(await look()).toMatchObject({ ids: BOTH, tells: "partial" });
+    files = { west, other: null };
+    expect((await look(NOW + MIN)).ids).toEqual([WEST_ID]);
+    await kept([WEST_ID], NOW + MIN);
+    // Also over a restart in between.
+    files = { west, east, other: null };
+    await start()(NOW + 2 * MIN);
+    await kept(BOTH, NOW + 2 * MIN);
+    files = { west, other: null };
+    expect((await start()(NOW + 3 * MIN)).ids).toEqual([WEST_ID]);
+    await kept([WEST_ID], NOW + 3 * MIN);
+    // One that came into the list since could be its successor.
+    files = { west, east, other: null };
+    await start()(NOW + 4 * MIN);
+    await kept(BOTH, NOW + 4 * MIN);
+    files = { west, other: null, new: null };
+    const { got, ids } = await start()(NOW + 5 * MIN);
+    expect([ids, doubtful(got)]).toEqual([BOTH, [EAST_ID]]);
+  });
+
+  it("a red phase isn't put in doubt by the update of a yellow one in the same region", async () => {
+    const red = east.replace(EAST_ID, "is-IMO-red").replaceAll("<value>Yellow", "<value>Red").replace("<msgType>Update", "<msgType>Alert").replace(/<references>[^<]*<\/references>/, "");
+    files = { red, yellow: east };
+    await start()();
+    await kept([EAST_ID, "is-IMO-red"].sort());
+    files = { red: null, later: later("Update", "is-IMO-between") };
+    const { got, ids } = await start()(NOW + MIN);
+    expect(ids).toEqual([EAST_ID, "is-IMO-later", "is-IMO-red"].filter((id) => id !== EAST_ID));
+    expect(doubtful(got)).toEqual([]);
+  });
+
+  it("what we had stays for three hours after the last list that named any, when it suddenly names none: in doubt, the country quiet, the disk untouched", async () => {
     files = { west, east };
     const look = start();
     await look();
-    files = { west, later: later("Update", "is-IMO-between"), other: null };
-    const { got, ids } = await look();
-    expect(ids).toEqual([EAST_ID, "is-IMO-later", WEST_ID].sort());
-    expect(got.warnings.filter((w) => w.maybeWithdrawn).map((w) => w.id)).toEqual([`is:${EAST_ID}`]);
+    await kept(BOTH);
+    const before = readFileSync(path.join(dir, NAME), "utf8");
+    files = {};
+    for (const again of [look, start()]) {
+      const { got, ids, tells } = await again(NOW + 2 * HOUR);
+      expect([ids, tells, doubtful(got)]).toEqual([BOTH, "quiet", BOTH]);
+    }
+    await new Promise((r) => setTimeout(r, WRITE_MS * 10));
+    expect(readFileSync(path.join(dir, NAME), "utf8")).toBe(before);
+    // Back again: whole, and nothing in doubt.
+    files = { west, east };
+    const back = await look(NOW + 2.5 * HOUR);
+    expect([back.ids, back.tells, doubtful(back.got)]).toEqual([BOTH, "whole", []]);
+    files = {};
+    expect(await look(NOW + 5.5 * HOUR)).toMatchObject({ ids: BOTH, tells: "quiet" });
+    expect(await look(NOW + 5.5 * HOUR + MIN)).toMatchObject({ ids: [], tells: "quiet" });
   });
+});
+
+/** Germany's: one archive with all that holds now. */
+describe("an archive with a broken file in it", () => {
+  const de = sourceOf("de")!;
+  const [one, two] = [fixture("de-gusts-with-hole-above-800m"), fixture("de-coast-no-end-no-shape")];
+  function archive(...all: string[]): Buffer {
+    const [parts, table]: [Buffer[], Buffer[]] = [[], []];
+    let at = 0;
+    for (const text of all) {
+      const raw = Buffer.from(text);
+      const body = deflateRawSync(raw);
+      const [head, row] = [Buffer.alloc(31), Buffer.alloc(47)];
+      head.writeUInt32LE(0x04034b50, 0);
+      head.writeUInt16LE(8, 8);
+      head.writeUInt16LE(1, 26);
+      row.writeUInt32LE(0x02014b50, 0);
+      row.writeUInt16LE(8, 10);
+      row.writeUInt32LE(body.length, 20);
+      row.writeUInt32LE(raw.length, 24);
+      row.writeUInt16LE(1, 28);
+      row.writeUInt32LE(at, 42);
+      parts.push(head, body);
+      table.push(row);
+      at += head.length + body.length;
+    }
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(all.length, 10);
+    end.writeUInt32LE(at, 16);
+    return Buffer.concat([...parts, ...table, end]);
+  }
+  it("nothing we had is lost, though another one was broken all the time: it's told as maybe withdrawn, and goes with a whole archive", async () => {
+    const now = Date.parse("2026-12-28T20:30:00Z");
+    let all = archive(one, two, "<x");
+    const answer = reader(async () => ({ body: all, tag: null }), WRITE_MS);
+    const look = async (minutes: number) => {
+      const got = await answer({ source: "de", now: now + minutes * MIN, dir });
+      if ("failed" in got) throw new Error(got.failed);
+      return [got.warnings.length, got.warnings.filter((w) => w.maybeWithdrawn).length, tellsOf(got.read, de, now + minutes * MIN).is];
+    };
+    expect(await look(0)).toEqual([2, 0, "partial"]);
+    all = archive(one, "<x", "<x");
+    expect(await look(3)).toEqual([2, 1, "partial"]);
+    all = archive(one);
+    expect(await look(6)).toEqual([1, 0, "whole"]);
+  });
+});
+
+/** A list that keeps what's over: Botswana's, with Iceland's words. */
+describe("a list of what was sent", () => {
+  const feed = (sourceOf("bw")!.feed as { urls: readonly string[] }).urls[0]!;
+  const host = new URL(feed).origin;
+  const real = fixture("bw-heat-2");
+  const ID = /<cap:identifier>([^<]+)/.exec(real)![1]!;
+  const at = Date.parse("2026-12-28T14:00:00Z");
+  const next = (id: string, type: string, names: string, minutes: number) =>
+    real.replace(ID, id).replace(/<cap:msgType>[^<]*/, `<cap:msgType>${type}`).replace(/<cap:sent>[^<]*/, `<cap:sent>${new Date(at - HOUR + minutes * MIN).toISOString().replace(".000Z", "+00:00")}`).replace("<cap:scope>Public</cap:scope>", `<cap:scope>Public</cap:scope><cap:references>x,${names},2026-12-28T10:00:00+00:00</cap:references>`);
+  const list: Ask = async (url) => {
+    if (url === feed) return { body: Buffer.from(`<rss><channel>${Object.keys(files).map((n) => `<item><link>${host}/${n}</link></item>`).join("")}</channel></rss>`), tag: null };
+    const file = files[url.split("/").at(-1)!];
+    if (!file) throw new Error("timeout");
+    return { body: Buffer.from(file), tag: null };
+  };
+  const begin = () => {
+    const answer = reader(list, WRITE_MS);
+    return async (now: number) => {
+      const got = await answer({ source: "bw", now, dir });
+      if ("failed" in got) throw new Error(got.failed);
+      return { ids: got.warnings.map((w) => w.id.slice(3)).sort(), doubt: got.warnings.filter((w) => w.maybeWithdrawn).map((w) => w.id.slice(3)) };
+    };
+  };
+  const written = () => new Promise((r) => setTimeout(r, WRITE_MS * 20));
+
+  for (const [type, left] of [["Update", ["b"]], ["Cancel", []]] as const)
+    it(`one that was taken back (${type}) doesn't come back after a restart, though the message that did it doesn't come, until its address is gone`, async () => {
+      files = { a: real, b: next("b", type, ID, 1) };
+      expect((await begin()(at)).ids).toEqual(left);
+      await written();
+      files = { a: real, b: null };
+      const again = begin();
+      expect((await again(at + MIN)).ids).toEqual(left);
+      await written();
+      // A second time, and with the message itself gone from the list.
+      files = { a: real };
+      expect((await begin()(at + 2 * MIN)).ids).toEqual([]);
+    });
+
+  it("nor does one that was taken back before it ever came itself", async () => {
+    files = { a: null, b: next("b", "Cancel", ID, 1) };
+    expect((await begin()(at)).ids).toEqual([]);
+    await written();
+    files = { a: real, b: null };
+    const again = begin();
+    expect((await again(at + MIN)).ids).toEqual([]);
+    await written();
+    files = { a: real };
+    expect((await begin()(at + 2 * MIN)).ids).toEqual([]);
+  });
+
+  for (const type of ["Update", "Cancel"])
+    it(`a later ${type} for the same places that names only one we never had puts a doubt on it; one that names a known one doesn't`, async () => {
+      files = { a: real };
+      const look = begin();
+      await look(at);
+      await written();
+      files = { a: null, c: next("c", type, "between", 5), other: null };
+      expect((await begin()(at + MIN)).doubt).toEqual([ID]);
+      // Another one of the same places, read once and long gone: that's whom this one means.
+      files = { a: real, y: next("y", "Alert", "", 0) };
+      const second = begin();
+      await second(at + 2 * MIN);
+      files = { a: real };
+      await second(at + 3 * MIN);
+      await written();
+      files = { a: null, c: next("c", type, "y", 5), other: null };
+      const got = await begin()(at + 4 * MIN);
+      expect(got.ids).toContain(ID);
+      expect(got.doubt).toEqual([]);
+    });
+});
+
+it("thousands that stay beside thousands that were read, with hundreds of places each: at once", () => {
+  const where = Array.from({ length: 200 }, (_, i) => `Kreis ${i}`);
+  const warning = (id: string, n: number) => ({ id: `mx:${id}`, danger: "wind", where: [...where, String(n)], sent: "2026-12-29T10:00:00Z", ends: null, begins: null, level: null, severity: "Minor" }) as unknown as WorldWarning;
+  const before = { out: Array.from({ length: 3_000 }, (_, i) => ({ warning: warning(`old${i}`, i), exact: [], words: [] })), at: NOW, stayed: {}, trail: null };
+  const messages = Array.from({ length: 2_000 }, (_, i) => ({ id: `new${i}`, status: "Actual", type: "Update", about: ["nobody"], sent: Date.parse("2026-12-29T11:00:00Z"), subject: "", speaks: [speaksOf(warning("", i))], warnings: [] }));
+  const began = performance.now();
+  const { out } = staying(before, Date.parse("2026-12-29T12:00:00Z"), { id: "mx", lists: "sent" }, { out: [], messages, gone: new Set(), doubted: new Set(), at: NOW, named: new Map([["x", NOW]]), gaps: ["x"] });
+  expect(performance.now() - began).toBeLessThan(1_000);
+  expect([out.length, out.filter((o) => o.warning.maybeWithdrawn).length]).toEqual([3_000, 2_000]);
 });
 
 describe("Japan", () => {
@@ -197,7 +382,9 @@ describe("Japan", () => {
     const second = reader(japan, WRITE_MS);
     const got = await second({ source: "jp", now: at, dir });
     expect(names(got)).toEqual(names(first));
-    expect("failed" in got ? 0 : got.read.unread).toBe(1);
+    // Both offices are read anew after a start.
+    expect("failed" in got ? 0 : got.read.unread).toBe(2);
+    web["20261228210314_0_VPWW61_180000"] = fixture("jp-thunder-snow");
     web["20261228212000_0_VPWW57_014100"] = fixture("jp-storm-surge-over");
     const third = await second({ source: "jp", now: at, dir });
     expect(names(third)).toHaveLength(2);

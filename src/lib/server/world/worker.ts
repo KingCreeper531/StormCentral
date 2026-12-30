@@ -8,4 +8,7 @@ import { reader } from "./reader";
 const answer = reader();
 process.on("message", async (asked: Asked) => process.send?.(await answer(asked)));
 // The app is gone, or has given up on this one.
-process.on("disconnect", () => process.exit());
+process.on("disconnect", () => {
+  answer.end();
+  process.exit();
+});

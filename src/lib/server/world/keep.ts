@@ -21,7 +21,7 @@ const WANTED_MS = 30 * 60_000;
 const PATIENCE_MS = 90_000;
 /** All of them for the first time takes a good minute. What hasn't come by then counts as one we can't get. */
 const FIRST_ROUND_MS = 3 * 60_000;
-/** After one that failed. Each time twice as long, up to its usual interval four times over. */
+/** After one that failed. Each time twice as long, up to its usual interval. */
 const AGAIN_MS = 15_000;
 /** Files of its list that didn't come are asked for again so soon, each time after the last: three times in a row, then with each round until the list is whole. */
 const MISSING_MS = [20_000, 60_000, 120_000];
@@ -31,7 +31,7 @@ const LOOK_MS = 25_000;
 const ROOM = 256;
 
 type Read = Exclude<Answered, { failed: string }>;
-export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed" | "missing"> {
+export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed" | "missing" | "came" | "waitMs" | "trail" | "empty"> {
   /** From before this server started, and its source hasn't answered since: told as an old list however new it is. */
   kept?: true;
   pack: string | null;
@@ -42,7 +42,7 @@ interface Due {
   failures: number;
   /** Next come only the files that didn't, and the list again at `round`. */
   again?: { round: number };
-  /** How often that was done since its list was last whole. */
+  /** How often that was done since its list was last whole, or a file came. */
   times?: number;
 }
 interface State {
@@ -138,12 +138,14 @@ function next(): void {
 }
 
 /** When a source that has answered is asked the next time, and for what. */
-function afterwards(due: Due | undefined, again: boolean, missing: boolean, everyMs: number): Due {
+function afterwards(due: Due | undefined, again: boolean, { missing, came, waitMs }: Pick<Read, "missing" | "came" | "waitMs">, everyMs: number): Due {
   const now = Date.now();
+  // "Too many requests": nothing for as long as it says, and never sooner than its usual time.
+  if (waitMs != null) return { at: now + Math.max(everyMs, waitMs), failures: 0 };
   const round = (again && due?.again?.round) || now + everyMs;
   if (!missing) return { at: round, failures: 0 };
   // One that had to yield until the round came isn't one.
-  const times = (due?.times ?? 0) + (again ? 1 : 0);
+  const times = came ? 0 : (due?.times ?? 0) + (again ? 1 : 0);
   const soon = now + (MISSING_MS[times] ?? Infinity);
   return soon < round ? { at: soon, failures: 0, again: { round }, times } : { at: round, failures: 0, times };
 }
@@ -160,12 +162,12 @@ async function one(source: WorldSource, again = false): Promise<void> {
   s.busy = false;
   if ("failed" in got) {
     const failures = (due?.failures ?? 0) + 1;
-    // With a gap in what we have it's never longer than a round.
-    const most = s.known.get(source.id)?.read.unread ? source.everyMs : source.everyMs * 4;
-    s.due.set(source.id, { at: Date.now() + Math.min(AGAIN_MS * 2 ** (failures - 1), most), failures, times: due?.times });
+    // Never longer than a round, or it would be silent for long after its service is back.
+    const pause = got.waitMs != null ? Math.max(source.everyMs, got.waitMs) : Math.min(AGAIN_MS * 2 ** (failures - 1), source.everyMs);
+    s.due.set(source.id, { at: Date.now() + pause, failures, times: due?.times });
     if (failures === 3) tell(`${source.id} can't be had: ${got.failed}`);
   } else {
-    s.due.set(source.id, afterwards(due, again, !!got.missing, source.everyMs));
+    s.due.set(source.id, afterwards(due, again, got, source.everyMs));
     put(source.id, got);
     if (got.unkept) tell(`the lists can't be kept for the next start: ${got.unkept}`);
   }

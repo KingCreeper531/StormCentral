@@ -6,7 +6,7 @@ import { JMA_MOST, jmaDanger, jmaLevel, jmaWords, readJma, type JmaReport } from
 import type { Out } from "../../world/in-effect";
 import { gravity } from "../../world/order";
 import type { WorldSource } from "../../world/sources";
-import { AGAIN_FOR_MS, type Ask, type Got } from "./gather";
+import { AGAIN_FOR_MS, ROUND_MS, type Ask, type Got } from "./gather";
 import { nameOf, together } from "./japan-areas";
 
 type Feed = Extract<WorldSource["feed"], { kind: "jma" }>;
@@ -28,7 +28,8 @@ export function newJapan(before: readonly Out[] = []): JapanMemory {
   const known: JapanMemory["known"] = new Map();
   for (const o of before) {
     const [, key, stamp] = /^jp:([A-Z0-9]+_\d+)_(\d{14})#\d+$/.exec(o.warning.id) ?? [];
-    if (key && stamp) known.set(key, { stamp, out: [...(known.get(key)?.out ?? []), o] });
+    // Without its time: its file is read again, by what this version of the app knows. Until then it stays.
+    if (key && stamp) known.set(key, { stamp: "", out: [...(known.get(key)?.out ?? []), o] });
   }
   return { known, waiting: new Map(), seen: "" };
 }
@@ -38,8 +39,6 @@ const LIST_MOST = 25_000_000;
 /** Its 58 offices and 7 dangers. A list that names more isn't one we know. */
 const KEYS_MOST = 1_000;
 const AT_ONCE = 4;
-/** At the start it's some 200 files. What isn't there after this long comes the next time, before the helper is taken for stuck (keep.ts). */
-const ENOUGH_MS = 50_000;
 
 /** What a list names of the warnings, and how far back it goes. */
 function look(list: string, feed: Feed): { files: Map<string, File[]>; first: string; last: string } {
@@ -90,7 +89,7 @@ function warningsOf(report: JmaReport, key: string, stamp: string, source: World
   });
 }
 
-export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask, listed: number | null = null): Promise<Got> {
+export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask, listed: number | null = null, end = Date.now() + ROUND_MS): Promise<Got> {
   const list = async (url: string) => {
     const got = await how(url, LIST_MOST, null);
     return look(got === "same" ? "" : new TextDecoder().decode(got.body), feed);
@@ -114,10 +113,12 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
   // Between two rounds only what's still waiting is asked for.
   if (listed == null) await news();
 
-  const until = Date.now() + (listed != null ? AGAIN_FOR_MS : ENOUGH_MS);
+  // At the start it's some 200 files: what isn't there at the end comes the next time.
+  const until = listed != null ? Date.now() + AGAIN_FOR_MS : end;
+  let came = false as boolean;
   const todo = [...memory.waiting.keys()];
   const next = async () => {
-    for (let key = todo.shift(); key && Date.now() < until; key = todo.shift()) {
+    for (let key = todo.shift(); key && Date.now() < Math.min(until, end); key = todo.shift()) {
       const files = memory.waiting.get(key)!;
       let withdrawn = false;
       let had = true;
@@ -147,6 +148,7 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
         memory.waiting.set(key, files);
         continue;
       }
+      came = true;
       memory.waiting.delete(key);
       const before = memory.known.get(key);
       // It took back the one we had: nobody can tell from here whether it holds. The next file says.
@@ -160,6 +162,6 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
   const out = [...memory.known.values()].flatMap((k) => k.out);
   out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
   const undrawn = out.filter((o) => !o.warning.area || o.warning.area.lacking).length;
-  return { read: { readAt: listed ?? now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out, ...(memory.waiting.size && { missing: true as const }) };
+  return { read: { readAt: listed ?? now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out, ...(memory.waiting.size && { missing: true as const }), ...(came && { came: true as const }) };
 }
 const doubted = (o: Out): Out => ({ ...o, warning: { ...o.warning, maybeWithdrawn: true } });

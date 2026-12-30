@@ -12,7 +12,7 @@ import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
 import { fetchStraight } from "../fetch-straight";
 import { germanAreas } from "./german-areas";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
-import { staying, type Before } from "./stay";
+import { EMPTY_MS, inDoubt, notOver, IN_ARCHIVE, staying, type Before, type Trail } from "./stay";
 import { unzip } from "./zip";
 
 export interface Got {
@@ -22,13 +22,21 @@ export interface Got {
   stayed?: Record<string, number>;
   /** Files it names that didn't come: asked for again soon, without the list (`again`). */
   missing?: true;
+  /** At least one file came that we didn't have. */
+  came?: true;
+  /** Its server wants to be left alone for so long. */
+  waitMs?: number;
+  /** For a restart (./stay). */
+  trail?: Trail;
+  /** The list named nothing, all of a sudden, and what's here is from the one before: that one stays the kept one. */
+  empty?: true;
 }
 /** What is remembered of a source from one time to the next. */
 export interface Memory {
   /** By address, */
   files: Map<string, Message>;
   /** when one was last asked for in vain, and how often something unusable came, */
-  tries: Map<string, { at: number; unusable: number }>;
+  tries: Map<string, { at: number; unusable: number; /** Its server says there's no such file. */ none: boolean }>;
   /** and of a list: what it said when it could last be read, and when it was changed. */
   lists: Map<string, { body: Buffer; tag: string | null }>;
   /** Epoch ms: until then its server wants to be left alone after an answer nobody could read. */
@@ -40,6 +48,8 @@ export interface Memory {
 }
 export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map() });
 
+/** Identifiers that are remembered over a restart. */
+const KNOWN_MOST = 500;
 const LIST_MOST = 3_000_000;
 const PLAIN_MOST = 1_000_000;
 const ZIP_MOST = 12_000_000;
@@ -50,10 +60,28 @@ const AT_ONCE = 3;
 /** One in whose place something unusable came so often (Mexico's server has a page of its own for some) is left alone for a while. Never one that only didn't come. */
 const TRIES = 8;
 const UNUSABLE_MS = 30 * 60_000;
-/** Of files that failed before, none is begun after this long, so that a slow service doesn't take the others' time; between two rounds also only one after the other. */
+/** Between two rounds one file after the other, and none is begun after this long: the others' rounds don't wait. */
 export const AGAIN_FOR_MS = 5_000;
+/** In a round, files that failed before: once one of them, or of the new ones, has kept us waiting, none is begun after this long. Room for two turns. */
+const FAILED_FOR_MS = 25_000;
+/** And this is the end for them then, for the other countries' sake. */
+const FAILED_END_MS = 35_000;
+/** An answer that long in coming, and then none, has kept us waiting. */
+const WAITED_MS = 10_000;
+/** For all of a source's round, whatever hangs: what was read by then counts, as a list with a gap. Before keep.ts takes the process for stuck, and all of it is lost. */
+export const ROUND_MS = 75_000;
+/** After 429, "too many requests": what its server asks for, but never so long that nobody knows any more. */
+const WAIT_MOST_MS = 60 * 60_000;
+/** What an address answered in place of the file. */
+export class Refused extends Error {
+  constructor(readonly status: number, host: string, readonly waitMs = 0) {
+    super(`${status} from ${host}`);
+  }
+}
+/** Seconds, or a date. */
+const secondsOf = (after: string | null) => (after == null ? 0 : /^\s*\d+\s*$/.test(after) ? Number(after) * 1000 : Math.max(0, Date.parse(after) - Date.now()) || 0);
 const PATIENCE_MS = 20_000;
-/** For all of a source's files. What isn't there by then counts as missing and comes the next time; later keep.ts takes the process for stuck, and what was loaded is lost. */
+/** So long files are begun. What isn't there then counts as missing and comes the next time. */
 const ENOUGH_MS = 50_000;
 /** Corners of one warning, and of all of a source's: everybody's places are looked up in them, in the app. Japan's 1,805 towns have 130,000 in all, once for each danger. */
 const CORNERS_MOST = 40_000;
@@ -71,7 +99,7 @@ export async function load(url: string, most: number, since: string | null, pati
   if (res.status === 304 && since) return "same";
   if (res.status !== 200 || !res.body) {
     await res.body?.cancel();
-    throw new Error(`${res.status} from ${new URL(url).host}`);
+    throw new Refused(res.status, new URL(url).host, res.status === 429 ? Math.min(secondsOf(res.headers.get("retry-after")), WAIT_MOST_MS) : 0);
   }
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -111,6 +139,17 @@ function linkOf(item: Node): string {
 
 const text = (b: Buffer) => new TextDecoder("utf-8").decode(b);
 
+class RoundOver extends Error {}
+/** Rejects whatever isn't answered when a round is over. */
+function within(ms: number, how: Ask): { how: Ask; end: number; over: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new RoundOver("the round is over")), ms);
+  });
+  late.catch(() => {});
+  return { how: (...asked) => Promise.race([how(...asked), late]), end: Date.now() + ms, over: () => clearTimeout(timer) };
+}
+
 /**
  * Throws when the source's list can't be had whole: what was known before then stays, with its age. `again`: only the files
  * that its last list names and that didn't come. The list isn't asked for, and what comes of it is as old as that is.
@@ -121,19 +160,30 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
   // Remembered only once it could be read: a page in its place would else be "not changed since" for hours.
   const fresh: Memory["lists"] = new Map();
   let goodMs = 0;
+  const round = within(ROUND_MS, how);
+  let waitMs: number | undefined;
   const heard: Ask = async (url, most, since) => {
-    const got = await how(url, most, since);
+    if (waitMs != null) throw new Error("its server wants to be left alone");
+    const got = await round.how(url, most, since).catch((err: unknown) => {
+      if (err instanceof Refused && err.status === 429) waitMs = Math.max(waitMs ?? 0, err.waitMs);
+      throw err;
+    });
     if (got !== "same") goodMs = Math.max(goodMs, got.goodMs ?? 0);
     return got;
   };
   try {
-    const got = await read(source, memory, now, heard, fresh, again && memory.before && (source.feed.kind === "list" ? source.feed.urls.every((url) => memory.lists.has(url)) : !!memory.japan?.seen) ? memory.before.at : null);
+    const { before } = memory;
+    const lists = source.feed.kind === "list" ? source.feed.urls.every((url) => memory.lists.has(url)) : !!memory.japan?.seen;
+    const got = await read(source, memory, now, heard, fresh, again && before && lists ? before.at : null, round.end);
     for (const [url, list] of fresh) memory.lists.set(url, list);
-    memory.before = { out: got.out, at: got.read.readAt, stayed: got.stayed ?? {} };
-    return limited(got);
+    // Nothing is remembered of an empty list: the last one that named something still counts.
+    if (!got.empty) memory.before = { out: got.out, at: got.read.readAt, stayed: got.stayed ?? {}, trail: got.trail ?? null };
+    return { ...limited(got), ...(waitMs != null && { waitMs }) };
   } catch (err) {
     if (goodMs) memory.notBefore = now + goodMs;
-    throw err;
+    throw waitMs != null ? Object.assign(new Error("429"), { waitMs }) : err;
+  } finally {
+    round.over();
   }
 }
 
@@ -153,8 +203,8 @@ export function limited({ read, out, ...rest }: Got, one = CORNERS_MOST, all = C
 }
 
 /** `listed`: when the list came that this goes by, or null to ask for it. */
-async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"], listed: number | null): Promise<Got> {
-  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how, listed);
+async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"], listed: number | null, end: number): Promise<Got> {
+  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how, listed, end);
   const get = async (url: string, most: number): Promise<Buffer> => {
     const before = memory.lists.get(url);
     if (listed != null) return before!.body;
@@ -170,10 +220,21 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent));
     return { read: { readAt: now, madeAt: null, unread, undrawn: out.length, newestAt }, out };
   }
+  /** The list's time. */
+  const at = listed ?? now;
+  const { before } = memory;
   const messages: Message[] = [];
-  let unread = 0;
-  let missing = 0;
-  let alone = 0;
+  const addressOf = new Map<Message, string>();
+  /** All it names, and since when; and those of them that couldn't be read, for whatever reason. */
+  const named = new Map<string, number>();
+  const name = (address: string) => void named.set(address, named.get(address) ?? before?.trail?.named[address] ?? at);
+  const gaps: string[] = [];
+  const have = (m: Message, address: string) => {
+    messages.push(m);
+    addressOf.set(m, address);
+  };
+  let missing = false as boolean;
+  let came = false as boolean;
   let madeAt: number | null = null;
   let newest = 0;
   const take = (file: Buffer): Message | null => {
@@ -188,63 +249,103 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     const { url } = source.feed;
     for (const file of unzip(await get(url, ZIP_MOST), { files: 2_000, bytes: UNZIPPED_MOST })) {
       const m = take(file);
-      if (m) messages.push(m);
-      else unread++;
+      if (m) have(m, IN_ARCHIVE);
+      else gaps.push(IN_ARCHIVE);
     }
     const made = Date.parse((fresh.get(url) ?? memory.lists.get(url))!.tag ?? "");
     if (Number.isFinite(made)) madeAt = made;
   } else {
-    const named = new Set<string>();
+    const files = new Set<string>();
+    let entries = 0;
     for (const url of source.feed.urls) {
       const list = readXml(text(await get(url, LIST_MOST)));
       const channel = list.tag === "rss" ? kids(list, "channel")[0] : list.tag === "feed" ? list : undefined;
       // An error page that is well-formed isn't an empty list.
       if (!channel) throw new Error("not a list");
       const all = [...kids(channel, "item"), ...kids(channel, "entry")];
+      entries += all.length;
       for (const item of all) newest = Math.max(newest, dateOf(item) || 0);
       const items = source.lists === "in-effect" ? all : all.filter((item) => !(now - dateOf(item) > OLD_MS));
       // One entry for each region, and the same file behind many of them (MeteoAlarm): each counts once.
       const links = [...new Set(items.map(linkOf))];
-      // Of those that are left out nobody knows what they say.
-      unread += Math.max(0, links.length - FILES_MOST);
-      for (const link of links.slice(0, FILES_MOST)) {
+      for (const [i, link] of links.entries()) {
         // Jamaica's says that there's nothing by an entry that is the list itself.
         if (link === url) continue;
-        // Nowhere but where the list itself is.
-        if (URL.canParse(link) && new URL(link).origin === new URL(url).origin) named.add(link);
-        else unread++;
+        name(link);
+        // Nowhere but where the list itself is. Of those that are left out nobody knows what they say.
+        if (i < FILES_MOST && URL.canParse(link) && new URL(link).origin === new URL(url).origin) files.add(link);
+        else gaps.push(link);
       }
     }
-    for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!named.has(url)) known.delete(url);
-    const tried = (url: string) => memory.tries.get(url) ?? { at: 0, unusable: 0 };
+    if (!entries && source.quietDays != null && before && now - before.at <= EMPTY_MS) {
+      const out = before.out.filter((o) => notOver(o, now)).map(inDoubt);
+      if (out.length) return { read: { readAt: now, madeAt, unread: 0, undrawn: out.filter((o) => !o.warning.area || o.warning.area.lacking).length, newestAt: null }, out, empty: true };
+    }
+    for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!files.has(url)) known.delete(url);
+    const tried = (url: string) => memory.tries.get(url) ?? { at: 0, unusable: 0, none: false };
     const leftAlone = (url: string) => tried(url).unusable >= TRIES && Date.now() - tried(url).at < UNUSABLE_MS;
     // New ones first, then the one that was asked for longest ago: else some that never answer would keep the others from their turn.
-    const todo = [...named].filter((url) => !memory.files.has(url) && !leftAlone(url)).sort((a, b) => tried(a).at - tried(b).at);
-    const [until, untilAgain] = [Date.now() + ENOUGH_MS, Date.now() + AGAIN_FOR_MS];
+    const todo = [...files].filter((url) => !memory.files.has(url) && !leftAlone(url) && !(listed != null && tried(url).none)).sort((a, b) => tried(a).at - tried(b).at);
+    const began = Date.now();
+    let waited = false;
+    const enough = (url: string) => (listed != null ? AGAIN_FOR_MS : tried(url).at && waited ? FAILED_FOR_MS : ENOUGH_MS);
+    const failed = within(FAILED_END_MS, how);
     const next = async () => {
-      for (let url = todo.shift(); url && Date.now() < (listed != null || tried(url).at ? untilAgain : until); url = todo.shift()) {
-        const got = await how(url, CAP_MOST, null).catch(() => null);
+      for (let url = todo.shift(); url && Date.now() - began < enough(url) && Date.now() < end; url = todo.shift()) {
+        const asked = Date.now();
+        let [none, cut] = [false, false];
+        const got = await (tried(url).at && waited ? failed.how : how)(url, CAP_MOST, null).catch((err: unknown) => {
+          none = err instanceof Refused && (err.status === 404 || err.status === 410);
+          cut = err instanceof RoundOver;
+          return null;
+        });
         const m = got && got !== "same" ? take(got.body) : null;
-        if (m) memory.files.set(url, m);
+        if (m) {
+          memory.files.set(url, m);
+          came = true;
+          continue;
+        }
         // Not had, or a page of the server's own in its place (Mexico's): missing until it comes.
-        else memory.tries.set(url, { at: Date.now(), unusable: tried(url).unusable + (got ? 1 : 0) });
+        if (!got && Date.now() - asked >= WAITED_MS) waited = true;
+        // One that was cut off is the first the next time: it may have been about to come.
+        memory.tries.set(url, { at: cut ? 1 : Date.now(), unusable: tried(url).unusable + (got ? 1 : 0), none });
       }
     };
     await Promise.all(Array.from({ length: listed != null ? 1 : AT_ONCE }, next));
-    for (const url of named) {
+    failed.over();
+    for (const url of files) {
       const m = memory.files.get(url);
-      if (m) messages.push(m);
-      else missing++;
+      if (m) {
+        have(m, url);
+        continue;
+      }
+      gaps.push(url);
+      if (!leftAlone(url) && !tried(url).none) missing = true;
     }
-    unread += missing;
-    alone = [...named].filter((url) => !memory.files.has(url) && leftAlone(url)).length;
   }
-  const { undrawn, lapsed, ...is } = inEffect(messages, source, now);
-  const read: CountryRead = { readAt: listed ?? now, madeAt, unread: unread + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null };
+  // For as long as the list names one that was taken back, it stays so: the message that did it may be gone, or not come.
+  const taken = Object.fromEntries(Object.entries(before?.trail?.taken ?? {}).filter(([, address]) => named.has(address)));
+  const read = new Set(messages.map((m) => m.id.toLowerCase()));
+  const known = new Set(source.lists === "sent" ? [...(before?.trail?.known ?? []).filter((id) => !read.has(id)), ...read] : []);
+  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: Object.keys(taken), known });
+  for (const [m, address] of addressOf) {
+    // One we haven't read itself goes by the address of what took it back.
+    if (source.lists === "sent" && m.status === "Actual") for (const id of m.about) if (is.gone.has(id) && !read.has(id)) taken[id] ??= address;
+  }
+  for (const [m, address] of addressOf) if (is.gone.has(m.id.toLowerCase())) taken[m.id.toLowerCase()] = address;
+  const from: Trail["from"] = {};
+  for (const [m, address] of addressOf) for (const w of m.warnings) from[w.warning.id] = address;
+  const says: CountryRead = { readAt: at, madeAt, unread: gaps.length + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null };
   // Only a list with a gap leaves room for what it doesn't show: one that lapsed was read like all the others.
-  const more = missing > alone ? { missing: true as const } : {};
-  if (!unread || !memory.before) return { read, out: is.out, ...more };
-  const { out, stayed } = staying(memory.before, now, source, { ...is, messages });
-  const lacking = out.filter((o) => stayed[o.warning.id] && (!o.warning.area || o.warning.area.lacking)).length;
-  return { read: { ...read, undrawn: undrawn + lacking }, out, ...(Object.keys(stayed).length && { stayed }), ...more };
+  const rest = gaps.length && before ? staying(before, now, source, { ...is, messages, at, named, gaps }) : { out: is.out, stayed: {}, from: {} };
+  const ids = new Set(rest.out.map((o) => o.warning.id));
+  const lacking = rest.out.filter((o) => rest.stayed[o.warning.id] && (!o.warning.area || o.warning.area.lacking)).length;
+  return {
+    read: { ...says, undrawn: undrawn + lacking },
+    out: rest.out,
+    ...(Object.keys(rest.stayed).length && { stayed: rest.stayed }),
+    ...(missing && { missing: true as const }),
+    ...(came && { came: true as const }),
+    trail: { named: Object.fromEntries(named), from: { ...Object.fromEntries(Object.entries(from).filter(([id]) => ids.has(id))), ...rest.from }, taken, known: [...known].slice(-KNOWN_MOST) },
+  };
 }

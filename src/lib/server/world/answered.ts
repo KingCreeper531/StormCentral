@@ -4,11 +4,12 @@ import { encodePack } from "../../hazard-packs";
 import type { Exact } from "../../world/shape";
 import type { CountryRead, IssuerWords, WorldWarning } from "../../world/types";
 import type { Got } from "./gather";
+import type { Trail } from "./stay";
 
 /** `dir`: where the last good lists are kept over a restart, null for nowhere. `kept`: not the source is asked, but what is kept of it. */
 export type Asked = { source: string; now: number; dir: string | null; kept?: true; /** Only its files that didn't come with the last list. */ again?: true };
 export type Answered =
-  | { source: string; failed: string }
+  | { source: string; failed: string; waitMs?: number }
   | {
       source: string;
       read: CountryRead;
@@ -27,6 +28,14 @@ export type Answered =
       stayed?: Record<string, number>;
       /** Some of its files didn't come: worth asking for again soon. */
       missing?: true;
+      /** One came that we didn't have. */
+      came?: true;
+      /** Its server wants to be left alone for so long. */
+      waitMs?: number;
+      /** For the next start (./stay): the app never gets it. */
+      trail?: Trail;
+      /** Its list named nothing, all of a sudden: the one before stays the kept one. */
+      empty?: true;
       /** Why it couldn't be kept for the next start. */
       unkept?: string;
     };
@@ -40,7 +49,7 @@ function around(shape: Exact): [number, number, number, number] {
   return box;
 }
 
-export function answered(id: string, { read, out, stayed, missing }: Got): Exclude<Answered, { failed: string }> {
+export function answered(id: string, { read, out, ...rest }: Got): Exclude<Answered, { failed: string }> {
   const kept = out.slice(0, WARNINGS_MOST);
   // By the shapes as they came: a splinter that the map leaves out can lie far from all that is drawn.
   const boxes = kept.filter((o) => o.exact.length).map((o) => around(o.exact));
@@ -55,7 +64,6 @@ export function answered(id: string, { read, out, stayed, missing }: Got): Exclu
     exact: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, o.exact])),
     boxes: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, around(o.exact)])),
     words: Object.fromEntries(kept.map((o) => [o.warning.id, o.words])),
-    ...(stayed && { stayed }),
-    ...(missing && { missing }),
+    ...rest,
   };
 }

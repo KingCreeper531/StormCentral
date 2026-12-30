@@ -24,9 +24,15 @@ export const inOrder = (a: Out, b: Out): number => gravity(b.warning) - gravity(
 
 const low = (m: Message) => m.id.toLowerCase();
 
+/** What is remembered of a source beyond what its list has now, by identifier in lower case: `taken` back by a message that isn't there any more, and all that were ever `known`. */
+export interface Remembered {
+  taken: Iterable<string>;
+  known: ReadonlySet<string>;
+}
+
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
-export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number; /** Taken back or replaced, and put in doubt: identifiers, in lower case. */ gone: Set<string>; doubted: Set<string> } {
-  const gone = new Set<string>();
+export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number, before?: Remembered): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number; /** Taken back or replaced, and put in doubt: identifiers, in lower case. */ gone: Set<string>; doubted: Set<string> } {
+  const gone = new Set<string>(before?.taken);
   const doubted = new Set<string>();
   for (const m of messages) {
     // An issuer's last word on a message counts; a test's, or a drill's, says only that something was meant for it.
@@ -38,7 +44,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
   // reference, most likely. In a list of what holds now an Update's old references are the rule, so there only a Cancel.
   const known = new Set(messages.map(low));
   for (const m of messages) {
-    if (m.status !== "Actual" || !(m.type === "Cancel" || (m.type === "Update" && source.lists === "sent")) || m.about.some((id) => known.has(id))) continue;
+    if (m.status !== "Actual" || !(m.type === "Cancel" || (m.type === "Update" && source.lists === "sent")) || m.about.some((id) => known.has(id) || before?.known.has(id))) continue;
     for (const o of messages) if (o !== m && o.sent <= m.sent && o.subject && o.subject === m.subject) doubted.add(low(o));
   }
   // The service has spoken again, later, of the same kind of weather in part of the same area, with an end that can be

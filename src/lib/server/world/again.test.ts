@@ -6,8 +6,10 @@ vi.mock("server-only", () => ({}));
 type Asked = { source: string; now: number; again?: true; kept?: true };
 const asked: (Asked & { at: number; answer: (a: unknown) => void })[] = [];
 vi.mock("./helper", () => ({ keptHelper: () => ({ ask: (q: Asked) => new Promise((answer) => asked.push({ ...q, at: Date.now(), answer })), stop() {} }) }));
+const fetched = vi.fn<(url: string, how: object) => Promise<Response>>();
+vi.mock("../fetch-straight", () => ({ fetchStraight: (url: string, how: object) => fetched(url, how) }));
 import { sourceOf } from "../../world/sources";
-import { gather, newMemory, type Ask } from "./gather";
+import { ask, gather, newMemory, Refused, ROUND_MS, type Ask } from "./gather";
 
 const NOW = Date.parse("2026-12-29T23:30:00Z");
 const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "../../world/fixtures", `${name}.xml`));
@@ -16,7 +18,7 @@ describe("the files of a list that didn't come", () => {
   const is = sourceOf("is")!;
   const LIST = "https://api.vedur.is/cap/v1/capbroker/active/feed/met";
   const url = (n: string) => `https://api.vedur.is/${n}`;
-  function service(names: string[], web: Record<string, Buffer>) {
+  function service(names: string[], web: Record<string, Buffer | Error>) {
     const calls: string[] = [];
     let [busy, most, slowMs] = [0, 0, 0];
     const how: Ask = async (u) => {
@@ -27,7 +29,7 @@ describe("the files of a list that didn't come", () => {
       busy--;
       if (u === LIST) return { body: Buffer.from(`<rss><channel>${names.map((n) => `<item><link>${url(n)}</link></item>`).join("")}</channel></rss>`), tag: null };
       const file = web[u.split("/").at(-1)!];
-      if (!file) throw new Error("timeout");
+      if (!file || file instanceof Error) throw file ?? new Error("timeout");
       return { body: file, tag: null };
     };
     return { how, web, taken: () => calls.splice(0), most: () => { const m = most; most = 0; return m; }, slow: (ms: number) => void (slowMs = ms) };
@@ -111,6 +113,65 @@ describe("the files of a list that didn't come", () => {
     expect(s.taken().length).toBeLessThanOrEqual(4);
   });
 
+  it("those that come are asked for one after the other to the end, however many had failed; after one that kept us waiting only two turns", async () => {
+    const names = Array.from({ length: 24 }, (_, i) => `f${i}`);
+    const s = service(names, {});
+    const memory = newMemory();
+    await gather(is, memory, NOW, s.how);
+    for (const n of names) s.web[n] = Buffer.from(fixture("is-snowstorm-allclear").toString().replace(/<identifier>[^<]*/, `<identifier>${n}`));
+    s.taken();
+    // Three at once: each step of this clock is a third of the six seconds one takes.
+    s.slow(2_000);
+    expect((await gather(is, memory, Date.now(), s.how)).read.unread).toBe(0);
+  });
+
+  it("one that its server doesn't have is asked for with the rounds, and isn't worth a look", async () => {
+    const s = service(["west", "gone"], { west: fixture("is-snowstorm-allclear"), gone: new Refused(404, "x") });
+    const memory = newMemory();
+    const got = await gather(is, memory, NOW, s.how);
+    expect([got.missing, got.read.unread]).toEqual([undefined, 1]);
+    // Beside another that didn't come a look asks for that one alone.
+    const t = service(["gone", "late"], { gone: new Refused(410, "x") });
+    const other = newMemory();
+    expect((await gather(is, other, NOW, t.how)).missing).toBe(true);
+    t.taken();
+    await gather(is, other, NOW, t.how, true);
+    expect(t.taken()).toEqual(["late"]);
+    await gather(is, other, NOW, t.how);
+    expect(t.taken().sort()).toEqual(["LIST", "gone", "late"]);
+  });
+
+  it("too many requests: no other one follows, and it hands on how long its server wants to be left alone", async () => {
+    const s = service(Array.from({ length: 9 }, (_, i) => `f${i}`), Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`f${i}`, new Refused(429, "x", 900_000)])));
+    const got = await gather(is, newMemory(), NOW, s.how);
+    expect([got.waitMs, got.read.unread]).toEqual([900_000, 9]);
+    expect(s.taken().length).toBeLessThanOrEqual(4);
+    await expect(gather(is, newMemory(), NOW, async () => Promise.reject(new Refused(429, "x", 5_000)))).rejects.toMatchObject({ waitMs: 5_000 });
+  });
+
+  it("reads how long from the answer: seconds, a date, nothing, or far too long", async () => {
+    for (const [after, ms] of [["120", 120_000], [new Date(NOW + 90_000).toUTCString(), 90_000], [null, 0], ["soon", 0], ["99999999", 3_600_000]] as const) {
+      fetched.mockResolvedValueOnce(new Response("", { status: 429, headers: after ? { "retry-after": after } : {} }));
+      await expect(ask("https://api.vedur.is/x", 100, null), String(after)).rejects.toMatchObject({ status: 429, waitMs: ms });
+    }
+    fetched.mockResolvedValueOnce(new Response("", { status: 503, headers: { "retry-after": "120" } }));
+    await expect(ask("https://api.vedur.is/x", 100, null)).rejects.toMatchObject({ status: 503, waitMs: 0 });
+  });
+
+  it("whatever hangs, a round is over in time, with what was read by then", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const s = service(["west", "a", "b", "c"], { west: fixture("is-snowstorm-allclear") });
+    const got = gather(is, newMemory(), NOW, (url, most, since) => (/\/[abc]$/.test(url) ? new Promise(() => {}) : s.how(url, most, since)));
+    let done = false;
+    void got.then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(ROUND_MS - 100);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await got).toMatchObject({ missing: true, read: { unread: 3 }, out: [{}] });
+    expect(ROUND_MS).toBeLessThan(90_000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("without a list that was read it's an ordinary round", async () => {
     const s = service(["west"], { west: fixture("is-snowstorm-allclear") });
     expect((await gather(is, newMemory(), NOW, s.how, true)).out).toHaveLength(1);
@@ -152,7 +213,7 @@ describe("when a source is asked again", () => {
   });
   const list = (source: string, missing: boolean) => ({ source, read: { readAt: Date.now(), madeAt: null, unread: missing ? 2 : 0, undrawn: 0, newestAt: Date.now() }, warnings: [], box: null, pack: new Uint8Array(1), exact: {}, boxes: {}, words: {}, ...(missing && { missing: true }) });
   /** Every other source is whole. `is`: Iceland's answers, one after the other, the last one for good. When it was asked, in seconds from the first time. */
-  async function times(is: ("gap" | "whole" | "fails")[], forMs: number) {
+  async function times(is: string[], forMs: number) {
     const { want } = await import("./keep");
     const got: string[] = [];
     let first = 0;
@@ -168,7 +229,8 @@ describe("when a source is asked again", () => {
         const how = is[Math.min(got.length, is.length - 1)]!;
         first ||= q.at;
         got.push(`${Math.round((q.at - first) / 1000)}${q.again ? "" : " list"}`);
-        q.answer(how === "fails" ? { source: "is", failed: "timeout" } : list("is", how === "gap"));
+        const waitMs = Number(/wait (\d+)/.exec(how)?.[1]) * 1000 || undefined;
+        q.answer(how === "fails" || how.startsWith("list wait") ? { source: "is", failed: "timeout", waitMs } : { ...list("is", how !== "whole"), waitMs, ...(how === "came" && { came: true }) });
       }
     }
     return got.map((g) => g.split(" ")).map(([at, l]) => [Number(at), l ?? "files"] as const);
@@ -184,9 +246,17 @@ describe("when a source is asked again", () => {
   it("as soon as nothing is missing at its usual times, and the next gap begins anew", async () => {
     near(await times(["gap", "whole", "gap", "whole"], 12 * 60_000), [[0, "list"], [20, "files"], [300, "list"], [320, "files"], [600, "list"]]);
   });
-  it("one that fails with a gap in what we have is never left alone for longer than a round; without one the pause grows as before", async () => {
-    const longest = (got: Awaited<ReturnType<typeof times>>) => Math.max(...got.slice(1).map(([at], i) => at - got[i]![0]));
-    expect(longest(await times(["gap", "fails"], 60 * 60_000))).toBeLessThanOrEqual(306);
+  for (const first of ["gap", "whole", "fails"] as const)
+    it(`one that fails for hours (${first} before) is never left alone for longer than a round`, async () => {
+      const got = await times([first, "fails"], 3 * 3_600_000);
+      expect(got.length).toBeGreaterThan(30);
+      expect(Math.max(...got.slice(1).map(([at], i) => at - got[i]![0]))).toBeLessThanOrEqual(306);
+    });
+  it("as long as files come, looks follow one another", async () => {
+    near(await times(["gap", "came", "came", "gap"], 6 * 60_000), [[0, "list"], [20, "files"], [40, "files"], [60, "files"], [120, "files"], [240, "files"], [300, "list"]]);
+  });
+  it("too many requests: nothing for as long as its server says, and never sooner than its usual time", async () => {
+    near(await times(["wait 900", "wait 10", "list wait 700", "whole"], 40 * 60_000), [[0, "list"], [900, "list"], [1_200, "list"], [1_900, "list"]]);
   });
   it("two slow services at once: Japan's and Germany's rounds go on, and the files that are missing come in between", async () => {
     const { want } = await import("./keep");
@@ -213,9 +283,5 @@ describe("when a source is asked again", () => {
     expect(longest("jp")).toBeLessThanOrEqual(180 + 2 * 45 + 25);
     expect(longest("de")).toBeLessThanOrEqual(180 + 2 * 45 + 25);
     expect(looks).toBe(6);
-  });
-  it("(without a gap)", async () => {
-    const got = await times(["whole", "fails"], 100 * 60_000);
-    expect(Math.max(...got.slice(1).map(([at], i) => at - got[i]![0]))).toBeGreaterThan(1_000);
   });
 });
