@@ -9,12 +9,12 @@ import { MatchedFrames } from "./intl-radar-layer";
 import { IntlRadarLayers } from "./intl-radar-part";
 
 // Which frames of another country's radar are on the map, and which one shows, by a manager that only takes notes.
-const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[], failed?: string[]) => void, retries: 0, holed: [] as string[], bare: [] as string[] }));
+const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[], failed?: string[]) => void, retries: 0, holed: [] as string[], bare: [] as string[], gaps: [] as string[] }));
 vi.mock("@/lib/radar/layer-manager", () => ({
   RadarLayerManager: class {
     frameList: { id: string }[] = [];
     constructor(_: unknown, opts: { onStatus: (s: object) => void }) {
-      on.says = (ready, failed = []) => opts.onStatus({ ready: this.frameList.map((f) => ready.includes(f.id)), failed: this.frameList.map((f) => failed.includes(f.id)), holed: this.frameList.map((f) => failed.includes(f.id) || on.holed.includes(f.id)), pictured: this.frameList.map((f) => !on.bare.includes(f.id)) });
+      on.says = (ready, failed = []) => opts.onStatus({ ready: this.frameList.map((f) => ready.includes(f.id)), failed: this.frameList.map((f) => failed.includes(f.id)), holed: this.frameList.map((f) => failed.includes(f.id) || on.holed.includes(f.id)), pictured: this.frameList.map((f) => !on.bare.includes(f.id)), bare: new Map(on.gaps.map((id) => [id, true])) });
     }
     sync(frames: { id: string }[]) {
       this.frameList = frames;
@@ -144,4 +144,26 @@ it("tells when the picture that should show failed, which would look like dry we
     vi.useRealTimers();
     listed.times = [];
   }
+});
+
+it("tells of an empty square while other tiles are still on their way, and without a break while the loop plays", async () => {
+  listed.times = ["2026-12-28T20:30:00Z", "2026-12-28T20:36:00Z"];
+  const loopTimes = listed.times.map((iso) => Date.parse(iso) + 60_000);
+  const map = (index: number, playing: boolean) => act(async () => root.render(createElement(IntlRadarLayers, { view: [-115, 54, -107, 59], loopTimes, index, playing, opacity: 1, crossfadeMs: 0 })));
+  const state = () => useAbroad.getState().states.eccc;
+  await map(0, false);
+  const [first, second] = on.list as [string, string];
+  expect(state()).toBe("loading");
+  on.gaps = [first];
+  await inNow();
+  expect(state()).toBe("failed");
+  await inNow(second);
+  await map(1, false);
+  expect(state()).toBe("in");
+  await map(1, true);
+  expect(state()).toBe("failed");
+  on.gaps = [];
+  await inNow(first, second);
+  expect(state()).toBe("in");
+  listed.times = [];
 });

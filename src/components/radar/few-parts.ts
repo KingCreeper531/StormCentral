@@ -21,4 +21,4 @@ export { SurgeKey } from "./surge-key";
 export { CloudsKey } from "./clouds-key";
 export { UnseenNote } from "./unseen-note";
 export { DamLine, RoadsNote } from "./water-notes";
-export { LostNote, NoScans } from "./lost-note";
+export { LostNote, NoIndex, NoScans, SaverNote } from "./lost-note";

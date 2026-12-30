@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { Fragment, memo } from "react";
+import { memo } from "react";
 import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useFarRadars } from "@/hooks/use-far-radars";
@@ -48,11 +48,6 @@ const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
 const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
-/** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
-function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
-  return text.split(/\{(\w+)\}/g).map((s, i) => (i % 2 ? <Fragment key={i}>{parts[s] ?? `{${s}}`}</Fragment> : s));
-}
-
 /** What the flood zones' patterns mean (flood-key), for who has them on. */
 export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line" | "key" }) {
   const t = useT();
@@ -61,6 +56,8 @@ export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line
 }
 
 const lostNote = () => import("./few-parts").then((m) => m.LostNote);
+const noIndex = () => import("./few-parts").then((m) => m.NoIndex);
+const saverNote = () => import("./few-parts").then((m) => m.SaverNote);
 const noScans = () => import("./few-parts").then((m) => m.NoScans);
 const surgeKey = () => import("./few-parts").then((m) => m.SurgeKey);
 
@@ -190,21 +187,23 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
 /** Comes in one file with the other countries' pictures: when that can't be had, this says so. */
 const abroadNote = () => import("../map/layers/intl-radar-part").then((m) => m.OwnRadarNote);
 
-const HOUR_MS = 3_600_000;
 /** What the loop can't show, which satellite picture is on, and what of the clouds and the lightning didn't come. These follow the loop. */
 function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
   const t = useT();
   const { loop, said } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
   const { site, isSite, productCode } = product;
-  const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
+  // A phone's map under a warning has to show the place (as ./lost-note does). Pictures from before are told with their time.
+  const phoneLed = !legends && led;
+  const short = phoneLed && !loop.old;
+  const failed = t("The radar pictures couldn't be loaded. Trying again automatically.");
   return (
     <>
       {said.satellite}
       {said.lightning}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
-      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
-      <CoverageNote data={d} brief={!legends && led} />
+      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: phoneLed, setRadar }} />}
+      <CoverageNote data={d} brief={phoneLed} />
       <LayerPart
         load={abroadNote}
         on={layers.intlRadar && !d.archived && abroadIn(d.bbox).length > 0}
@@ -221,12 +220,8 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
           <span>{t("The list of storms is from {time}, too old to show where they are now.", { time: untilIn(timeZone, d.cellsOld, d.now, t) })}</span>
         </p>
       )}
-      {loop.newestOnly && !loop.offline && !loop.lost && loop.liveCount > 1 && (
-        <p role="status" className="overlay px-2.5 py-1 text-xs text-ink-2">
-          {loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
-        </p>
-      )}
-      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: !loop.lost }} />}
+      {loop.newestOnly && !loop.offline && !loop.lost && loop.liveCount > 1 && <LayerPart load={saverNote} props={{ loop }} />}
+      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: loop.part, led: phoneLed }} />}
       {(loop.offline || loop.old) && loop.liveCount > 0 && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
@@ -234,23 +229,13 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
         </p>
       )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
-        <p role="status" className={NOTE}>
+        <p role="status" className={cn(NOTE, short && "-translate-y-(--foot-under,0px) py-1")}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{loop.unavailable === "offline" && loop.old ? loop.old.words(d.now, t) : loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
+          {short && <span aria-hidden>{t("Radar pictures missing")}</span>}
+          <span className={cn(short && "sr-only")}>{loop.unavailable === "failed" ? failed : loop.old ? loop.old.words(d.now, t) : t("No connection: the radar pictures can't be loaded.")}</span>
         </p>
       ) : loop.error ? (
-        <p role="status" className={NOTE}>
-          <CircleAlert className="mt-px size-3.5 shrink-0 text-nogo" aria-hidden />
-          <span>
-            {rich(t("Radar index unavailable for {product}. Try another product or site."), {
-              product: (
-                <span className="font-mono">
-                  {site?.icao ?? t("mosaic")} {productCode}
-                </span>
-              ),
-            })}
-          </span>
-        </p>
+        <LayerPart load={noIndex} props={{ icao: site?.icao, product: productCode }} says={{ loading: failed, failed, card: NOTE }} />
       ) : isSite && site && !loop.isLoading && loop.frames.length === 0 ? (
         <LayerPart load={noScans} props={{ icao: site.icao, setRadar }} />
       ) : null}

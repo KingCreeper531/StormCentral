@@ -13,7 +13,7 @@ import { formatDecoded, scaleForTiles } from "@/lib/pro/scales";
 import type { ResolvedSrvMotion } from "@/lib/pro/storm-tools";
 import { frameAt, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { AbroadWord } from "./abroad-word";
+import { AbroadWord, LostWord } from "./abroad-word";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { FAMILIES, legendGradient } from "@/lib/radar/products";
 import { getSite } from "@/lib/radar/site-utils";
@@ -89,6 +89,9 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
   const { probes, tools, sync, openLayers } = usePro();
   const [feed, setFeed] = useState<PaneFeed>(EMPTY_FEED);
   const [pictures, setPictures] = useState<BufferStatus | null>(null);
+  const [bare, setBare] = useState<BufferStatus["bare"]>();
+  // Mostly nothing is missing: then the panel isn't drawn anew for it.
+  const onBare = useCallback((s: BufferStatus) => setBare((was) => (was?.size || s.bare?.size ? s.bare : was)), []);
   const crosshair = useRef<HTMLDivElement>(null);
   const map = useRef<{ getZoom(): number } | null>(null);
   const def = PRO_PRODUCTS[config.product];
@@ -186,7 +189,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         <StreetLinesLayer />
         <CameraSync paneId={config.id} />
         <CursorSync paneId={config.id} crosshair={crosshair} />
-        <ProFrames frames={shown} opacity={config.opacity} crisp={crisp} onStatus={basis ? onBasisStatus : undefined} onPictures={def.kind === "intl" ? setPictures : undefined} />
+        <ProFrames frames={shown} opacity={config.opacity} crisp={crisp} onStatus={basis ? onBasisStatus : undefined} onPictures={def.kind === "intl" ? setPictures : isSatellite(config.product) ? undefined : onBare} />
         {config.warnings && <WarningsLayer alerts={alerts} selectedId={selectedAlert} onSelect={selectAlert} />}
         <LayerPart load={floodTicks} on={config.warnings && safeColors} props={{ alerts }} />
         {config.cells && <StormCellsLayer cells={cells} triangles={rotations} selectedId={selectedCell} onSelect={selectCell} />}
@@ -218,6 +221,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
       )}
       <PaneNotes photos={config.satelliteMap} scan={!layer && !isSatellite(config.product)} frames={shown} oneRadar={oneRadar} radar={(layer || oneRadar) && !archived ? (config.site ?? site) : null} alerts={alerts} cellsOld={config.cells ? cellsOld : null} />
       {!layer && def.kind === "intl" && !feed.empty && <AbroadWord frames={shown} status={pictures} />}
+      {!layer && def.kind !== "intl" && !isSatellite(config.product) && <LostWord frames={shown} bare={bare} />}
       {!layer && (feed.empty || (feed.loading && !feed.frames.length)) && (
         <div className={cn("pointer-events-none absolute inset-x-0 bottom-3 z-[5] text-center text-[11px]", feed.empty ? "text-caution" : "text-ink-2")}>
           {feed.note

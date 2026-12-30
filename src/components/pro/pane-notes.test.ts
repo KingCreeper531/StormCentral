@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { createProSync } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { LostWord } from "./abroad-word";
 import { UncheckedWinds } from "./pane-header";
 import { PaneNotes } from "./pane-notes";
 import { ProProvider, type ProContext } from "./pro-context";
@@ -34,4 +35,12 @@ describe("a wind that may still change", () => {
     expect(details(1)).toContain("couldn&#x27;t be checked");
     expect([details(0), details(2)]).toEqual(["", ""]);
   });
+});
+
+it("a panel whose picture didn't come, or not all of it, says so while that scan is on screen", () => {
+  const loop = [frame(1), frame(5), frame(9)];
+  const says = (index: number) => shown(createElement(LostWord, { frames: loop, bare: new Map([["5", false], ["9", true]]) }), loop, index);
+  expect(says(0)).toBe("");
+  expect(says(1)).toContain("The radar picture couldn&#x27;t be loaded.");
+  expect(says(2)).toContain("Part of the radar picture didn&#x27;t load.");
 });
