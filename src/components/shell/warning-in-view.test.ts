@@ -17,6 +17,10 @@ const alert = (event: string, more: object = {}) =>
   ({ id: event, event, tags: [], rank: 100, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(30), ends: at(30), references: [], motion: null, geometry: null, ...more }) as unknown as WeatherAlert;
 const model = (around: WeatherAlert[], opening: object = {}) => ({ around, opening: { alerts: [], warning: null, example: null, ...opening }, place: PLACE, say: { t: translator("en"), now: NOW, timeZone: "America/Chicago" } }) as unknown as OpeningModel;
 
+/** What Radar's closed panel names. */
+const panel = vi.hoisted(() => ({ names: "" }));
+vi.mock("./brief-bar", async (real) => ({ ...(await real<object>()), namedByPanel: (name: string) => (name === panel.names ? {} : undefined) }));
+
 describe("what the slim bar tells of", () => {
   it("the warning that leads: what to do, its name and until when", () => {
     const w = { alert: alert("Tornado Warning"), level: "red", name: "Tornado Warning", action: "Take cover now", until: "until 5:30 PM" };
@@ -47,7 +51,7 @@ describe("whether the warning's own block is in sight", () => {
     const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => {
         if (which.startsWith("[role=heading]")) return heading ? words : null;
         const line = which === "[data-named]" ? named : which === "[data-holds]" ? holds : undefined;
-        return line ? { getBoundingClientRect: () => rect(line) } : null;
+        return line ? { dataset: { holds: "Rain warning" }, getBoundingClientRect: () => rect(line) } : null;
       }, querySelectorAll: () => [{ top: 0, bottom: 0 }, { top: top + 90, bottom: top + 134 }].map((b) => ({ getBoundingClientRect: () => rect(b) })), contains: (e: unknown) => e === block, closest: (which: string) => ((phone && which === "[data-slab]") || (column && which === "[data-names-first]") ? {} : null) };
     const over = { closest: () => null };
     vi.stubGlobal("window", { innerHeight: 800, innerWidth: 400 });
@@ -83,6 +87,10 @@ describe("whether the warning's own block is in sight", () => {
     expect(seen(52, topBar, true, true, { rest: 200, lowered: 80 }, 40, { holds })).toBe(false);
     // Only heard, while the panel names it.
     expect(seen(52, topBar, false, true, half, 40, { holds: { top: 190, bottom: 191 } })).toBe(true);
+    // Nor while the closed panel names it.
+    panel.names = "Rain warning";
+    expect(seen(52, topBar, false, true, half, 40, { holds })).toBe(true);
+    panel.names = "";
     // Only on a phone's Radar: other pages scroll to it, and over Radar's column the bar kept its buttons from being pressed, for good.
     expect(seen(52, topBar, false, true, half, 40, { holds, phone: false })).toBe(true);
     expect(seen(52, { top: 200, bottom: 800 }, false, true, null, 40, { holds })).toBe(true);

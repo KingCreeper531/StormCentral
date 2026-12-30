@@ -65,9 +65,9 @@ function widgetWarnings(qc: QueryClient, loc: AppLocation, zone: string | null):
 }
 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
-function loadedForecast(qc: QueryClient, loc: AppLocation) {
+function loadedForecast(qc: QueryClient, loc: AppLocation, lang: Lang) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, withWord(qc, loc, withDaysNow(f), trueNow()).f, trueNow()) : null;
+  return f ? storedForecast(loc, withWord(qc, loc, withDaysNow(f), trueNow()).f, trueNow(), lang) : null;
 }
 
 /**
@@ -76,7 +76,7 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
  */
 function widgetOf(qc: QueryClient, cfg: WatchConfig, shown: AppLocation, unit: "F" | "C") {
   const place = widgetPlace(cfg, shown);
-  const forecast = loadedForecast(qc, place);
+  const forecast = loadedForecast(qc, place, cfg.lang ?? "en");
   return [place === shown || forecast ? buildWidget(qc, place, unit, cfg.lang ?? "en") : null, forecast] as const;
 }
 

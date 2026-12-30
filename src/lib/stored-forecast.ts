@@ -1,6 +1,8 @@
 import type { Forecast } from "./api/forecast-shape";
 import { chanceIn, isStorm, someChance, SOME_CHANCE, withDayChances } from "./day-chance";
 import { dayCourse, type DayCourse, type DayRun } from "./day-course";
+import type { Lang } from "./i18n/core";
+import { tomorrowSays, type Tomorrow } from "./alerting/tomorrow";
 import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
 import { fallsIn, hourCode } from "./weather/hour-row";
 import { currentHourIndex } from "./weather/view";
@@ -32,8 +34,10 @@ export interface StoredForecast {
   mixed?: true;
   /** From which chance (%) on a figure is due, where that isn't the usual 20 (`someChance`). */
   some?: number;
-  /** °C, m/s; `date` is the place's local date, `what` falls unless it's rain; `wet`: an amount or thunder in the forecast, whatever the chance. */
-  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null; what?: Falls; wet?: true; runs?: DayRun[] }[];
+  /** °C, m/s; `date` is the place's local date, `what` falls unless it's rain; `wet`: an amount or thunder in the forecast, whatever the chance; `next`: what a briefing says from noon on of the early hours after it. */
+  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null; what?: Falls; wet?: true; runs?: DayRun[]; next?: Tomorrow }[];
+  /** What the days' `next` is written in. */
+  lang?: Lang;
   /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
   hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null; left?: DayLeft }[];
   /** For the background script's next forecast of this place, which can't look it up itself (lib/valley). */
@@ -80,7 +84,7 @@ function leftOfDay(f: Forecast, i: number, now: number, whole: Map<number, strin
   return JSON.stringify(left) === whole.get(k) ? {} : { left };
 }
 
-export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number): StoredForecast {
+export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number, /** For `next`; without it there is none. */ lang?: Lang): StoredForecast {
   const { daily: d, hourly: h, utcOffsetSeconds } = f;
   const days: StoredForecast["days"] = [];
   for (let i = todayIndex(f, now); i < d.time.length && days.length < DAYS; i++) {
@@ -88,7 +92,9 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
     const date = new Date((d.time[i]! + utcOffsetSeconds + 43_200) * 1000).toISOString().slice(0, 10);
     const { kind } = dayFalls(f, i, now);
     const course = dayCourse(f, i, now);
-    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...runsOf(d.code[i], course) });
+    // It isn't kept for longer than that.
+    const next = lang && days.length < 2 && tomorrowSays(f, new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), lang);
+    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...runsOf(d.code[i], course), ...(next && { next }) });
   }
   const hours: StoredForecast["hours"] = [];
   const whole = new Map<number, string>();
@@ -97,5 +103,5 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), ...(someChance(f) !== SOME_CHANCE && { some: someChance(f) }), days, hours, ...(f.deep != null && { deep: f.deep }) };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), ...(someChance(f) !== SOME_CHANCE && { some: someChance(f) }), days, hours, ...(lang && { lang }), ...(f.deep != null && { deep: f.deep }) };
 }

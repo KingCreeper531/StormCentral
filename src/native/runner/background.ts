@@ -266,8 +266,8 @@ function readConfig(): WatchConfig | null {
 }
 
 /** Android's own code reads these (StoredForecast.java), so the widgets and the briefing say what the app says. */
-function store(key: string, at: { lat: number; lon: number }, f: Forecast) {
-  CapacitorKV.set(key, JSON.stringify(storedForecast(at, f, io.now())));
+function store(key: string, at: { lat: number; lon: number }, f: Forecast, cfg: WatchConfig) {
+  CapacitorKV.set(key, JSON.stringify(storedForecast(at, f, io.now(), cfg.lang ?? "en")));
 }
 
 /** The briefing's place gets a new forecast this often when it isn't the selected one, which every check loads anyway. */
@@ -281,7 +281,7 @@ async function storeHome(cfg: WatchConfig, shown: { lat: number; lon: number }, 
   const ready = loaded.get(home.id);
   if (!ready && last && samePlace(last, home) && Math.abs(io.now() - Date.parse(last.made)) < HOME_EVERY_MS) return;
   const f = ready ?? (await io.fetchForecast(home.lat, home.lon).catch(() => null));
-  if (f) store(STORED_HOME_KEY, home, f);
+  if (f) store(STORED_HOME_KEY, home, f, cfg);
 }
 
 function storedWidget(): WidgetSnapshot | null {
@@ -359,7 +359,7 @@ async function check() {
     }
   }
 
-  if (f) store(STORED_KEY, place, f);
+  if (f) store(STORED_KEY, place, f, cfg);
   const snapshot = { ...widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
   put(snapshot, f != null);

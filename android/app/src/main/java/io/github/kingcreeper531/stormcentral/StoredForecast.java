@@ -519,6 +519,12 @@ final class StoredForecast {
         boolean[] runMaybe = {};
         /** Begins more than an hour from now. */
         boolean[] runLater = {};
+        /** From noon on, what begins in the early hours after today, as the page has written it (lib/alerting/tomorrow.ts), its hours as "{4}"; null without any. */
+        String next;
+        /** It's rain or snow alone: only where today has none. */
+        boolean nextDry;
+        /** The language it's in. */
+        String lang;
     }
 
     /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
@@ -541,6 +547,10 @@ final class StoredForecast {
         t.uv = number(d, "uv");
         t.what = d.optString("what", "rain");
         t.wet = d.optBoolean("wet");
+        JSONObject next = clockHour(now, f.optLong("utcOffsetSeconds", 0)) < 12 ? null : d.optJSONObject("next");
+        t.next = next == null ? null : next.optString("text", null);
+        t.nextDry = next != null && next.optBoolean("dry");
+        t.lang = f.optString("lang", null);
         t.some = f.optInt("some", SOME_CHANCE);
         JSONObject left = left(f, now);
         if (left != null) {

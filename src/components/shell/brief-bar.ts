@@ -5,11 +5,16 @@ const LARGE_REM = 13.5;
 /** How often it looks again, ms: the panel, the letters and what lies over it change without a word. */
 const LOOK_MS = 300;
 
-/** Whether the closed panel of a phone's Radar shows this name at the moment, all of it: under no bar, no dialog, and not below the screen. */
-export function nameInPanel(name: string): boolean {
+/** Where the closed panel of a phone's Radar names it. Also while a warning's bar pushes that out of sight for the moment. */
+export function namedByPanel(name: string): Element | undefined {
   const sheet = document.querySelector("[data-sheet]");
-  if (sheet?.querySelector("section button[aria-expanded]")?.getAttribute("aria-expanded") !== "false") return false;
-  const own = [...sheet.querySelectorAll("[data-warning-line=fixed] span")].findLast((s) => s.textContent!.includes(name) && !s.classList.contains("sr-only"));
+  if (sheet?.querySelector("section button[aria-expanded]")?.getAttribute("aria-expanded") !== "false") return;
+  return [...sheet.querySelectorAll("[data-warning-line=fixed] span")].findLast((s) => s.textContent!.includes(name) && !s.classList.contains("sr-only"));
+}
+
+/** Whether it shows this name at the moment, all of it: under no bar, no dialog, and not below the screen. */
+export function nameInPanel(name: string): boolean {
+  const own = namedByPanel(name);
   if (!own) return false;
   const text = document.createRange();
   text.selectNodeContents(own);
@@ -29,14 +34,15 @@ function around(): string {
 /**
  * Whether the slim bar leaves out the warning's name: in letters so large that it kept a phone's map out of reach, and only
  * while Radar's closed panel shows that name. `rem`: 1rem as it's drawn, px. It's tried, and taken back before it's painted
- * where the name isn't in sight with it. "names": the panel is open. It has the times then, and needs the room.
+ * where the name isn't in sight with it. "names": the panel is open, or the page is
+ * another one. The times stand there, and need the room.
  */
 export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | undefined, rem: number): boolean | "names" {
   const large = !!name && rem > 0 && rem * LARGE_REM >= window.innerWidth;
   /** What it was like when the name wasn't there; empty while the panel still moved, which says nothing for later. */
   const [failed, setFailed] = useState<string | null>(null);
   const brief = large && failed === null;
-  const [open, setOpen] = useState(false);
+  const [names, setNames] = useState(false);
   const was = useRef<string>(undefined);
   useLayoutEffect(() => {
     if (!large) return;
@@ -50,7 +56,7 @@ export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | u
         watch.disconnect();
         if ((head = here)) watch.observe(head, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-expanded"] });
       }
-      setOpen(here?.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true");
+      setNames(here?.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") !== "false");
       const at = document.querySelector<HTMLElement>("[data-sheet]")?.style.transform;
       const now = at !== was.current ? "" : around();
       was.current = at;
@@ -67,5 +73,5 @@ export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | u
       watch.disconnect();
     };
   }, [bar, large, brief, failed, name]);
-  return large && open ? "names" : brief;
+  return large && names ? "names" : brief;
 }
