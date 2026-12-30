@@ -15,11 +15,13 @@ export const gravity = (w: Pick<WorldWarning, "level" | "severity">): number => 
 };
 
 /**
- * Of a place's warnings, in their order: the first of them, or the first that leads a page (`leads`). When that one is
- * still to come, also the gravest that holds already, whatever its level: it must not vanish behind the other.
+ * Of a place's warnings, in their order: the first that leads a page, else (without `leads`) the first of them. When
+ * that one is still to come, also the gravest that holds already, whatever its level: it must not vanish behind the
+ * other. One that leads goes before one that doesn't also between two countries, whose lists only stand one after the
+ * other: at the border river of Norway and Finland, one's yellow must not stand for the other's red.
  */
 export function foremost<W extends Pick<WorldWarning, "leads" | "begins">>(here: readonly W[], now: number, leads = false): { first: W | undefined; holds: W | undefined } {
   const begun = (w: W) => !(Date.parse(w.begins ?? "") > now);
-  const first = leads ? here.find((w) => w.leads) : here[0];
-  return { first, holds: first && !begun(first) ? here.find(begun) : undefined };
+  const first = here.find((w) => w.leads) ?? (leads ? undefined : here[0]);
+  return { first, holds: first && !begun(first) ? (here.find((w) => w.leads && begun(w)) ?? here.find(begun)) : undefined };
 }

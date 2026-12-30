@@ -33,6 +33,13 @@ it("the gravest is first also before it begins, and what holds already is named 
     expect(says(leads, { ...violet, ...before }, red)).toEqual(["violet", undefined]);
     expect(says(leads)).toEqual([undefined, undefined]);
   }
+  // Two countries' lists stand one after the other: a red of the second isn't behind a yellow of the first.
+  const yellow = w("yellow", "Minor", 1, before);
+  for (const leads of [true, false]) {
+    expect(says(leads, later, yellow, red)).toEqual(["red later", "red"]);
+    expect(says(leads, yellow, red)).toEqual(["red", undefined]);
+    expect(says(leads, yellow, later)).toEqual(["red later", "yellow"]);
+  }
   // Nothing of a level that leads: the page has no head, the closed sheet has both.
   expect(says(true, coming, w("yellow", "Minor", 1))).toEqual([undefined, undefined]);
   expect(says(false, coming, w("yellow", "Minor", 1))).toEqual(["orange later", "yellow"]);

@@ -21,7 +21,7 @@ import { useT } from "@/lib/i18n/use-t";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import { foremost } from "@/lib/world/order";
-import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
+import { bestLang, headOf, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
 import { warningsBeside } from "../opening/near-warning";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -151,7 +151,7 @@ const JUST_NOW_MS = 30 * 60_000;
 const isOld = (tells: CountryTells, now: number): tells is Extract<CountryTells, { is: "old" }> => tells.is === "old" && !(tells.looking && now - tells.asOf < JUST_NOW_MS);
 
 /**
- * First on the page: a warning of a level that its country's entry says leads (Germany's red and violet), in the
+ * First on the page: a warning of a level that its country's entry says leads (the table in docs/WORLD-WARNINGS.md), in the
  * issuer's words. Never "take cover" by a judgment of ours.
  */
 function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
@@ -166,11 +166,12 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   const lang = bestLang(Object.keys(lead.names), t)!;
   const text = words?.find((w) => w.lang === lang);
   const from = sources.find((s) => s.id === holds?.source);
+  const title = text?.headline ? headOf(text.headline) : lead.names[lang];
   return (
-    <section aria-label={text?.headline ?? lead.names[lang]} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}`, boxShadow: "inset 2px 0 0 rgb(255 255 255 / 0.8)" }}>
+    <section aria-label={title} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}`, boxShadow: "inset 2px 0 0 rgb(255 255 255 / 0.8)" }}>
       <p className="text-[0.90625rem] font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
       <h1 lang={lang} dir="auto" className={cn("font-bold break-words", bar ? "text-base leading-5" : "my-1 text-[1.625rem] leading-[1.15] tracking-[-0.02em]")}>
-        {text?.headline ?? lead.names[lang]}
+        {title}
       </h1>
       <p className="text-[0.90625rem] font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
       {lead.maybeWithdrawn && <p>{withdrawnText(source, t)}</p>}
