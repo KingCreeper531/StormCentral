@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -102,4 +103,14 @@ describe("whether the warning's own block is in sight", () => {
     expect(seen(52, topBar, false, false)).toBe(true);
     expect(seen(-200, topBar, false, false)).toBe(false);
   });
+});
+
+it("never leaves its place: fixed to the window on every page, and fades in only when there was none", () => {
+  const bar = readFileSync("src/components/shell/warning-in-view.tsx", "utf8");
+  expect(bar).toContain('"fixed right-0 print:hidden');
+  expect(bar).toContain("createPortal(drawn, spot instanceof HTMLElement ? spot : document.body)");
+  expect(bar).not.toContain("starting:");
+  expect(bar).toMatch(/el\.current\?\.animate\([^\n]*\n  \}, \[shown\]\);/);
+  // Radar's page follows a swipe on it only while its panel is closed (./bar-swipe).
+  expect(readFileSync("src/components/modes/severe-mode.tsx", "utf8")).toContain('data-bar-moves={(!desktop && detent === "peek") || undefined}');
 });

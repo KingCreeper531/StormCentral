@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Siren } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useHeight } from "@/hooks/use-height";
 import type { OpeningModel } from "@/hooks/use-opening";
@@ -15,6 +15,7 @@ import { isOver, isTest, placeInSentence, untilText, warningName } from "@/lib/o
 import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet-store";
+import { swipeOn } from "./bar-swipe";
 
 /** What the slim bar says of a warning: here and as the red bar of the pages about something else (./red-bar). */
 export interface BarWords {
@@ -188,6 +189,9 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   const spot = useSpot(bar && (label ? `[data-red-bar], main [aria-label=${JSON.stringify(label)}]` : "[data-red-bar], main [data-warning-line]"), bar && !label ? bar.name : null, sheet, bar?.id);
   const [box, height] = useHeight<HTMLDivElement>();
   useTitled(bar?.name ?? null);
+  const el = useRef<HTMLDivElement>(null);
+  const both = useCallback((d: HTMLDivElement | null) => ((el.current = d), box(d)), [box]);
+  const inPage = spot === "page";
   const shown = !!bar && !!spot;
   useLayoutEffect(() => {
     if (!shown || !height) return;
@@ -199,6 +203,10 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       style.removeProperty("--over-h");
     };
   }, [shown, height]);
+  // It fades in when it comes, and not anew where it only changes its place, over a dialog.
+  useLayoutEffect(() => {
+    if (shown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.current?.animate({ opacity: [0, 1] }, 150);
+  }, [shown]);
   const press = useCallback(() => {
     if (!bar) return;
     // What is open closes as with the Escape key, so that nothing lies over the steps.
@@ -209,15 +217,15 @@ export function WarningInView({ model }: { model: OpeningModel }) {
     else openWarningText(bar.alert);
   }, [bar]);
   if (!shown) return null;
-  const inPage = spot === "page";
-  const el = (
+  const drawn = (
     <div
-      ref={box}
+      ref={both}
       data-warning-bar={bar.id}
       {...WARNING_LINE}
+      onTouchStart={inPage ? (e) => swipeOn(e.nativeEvent) : undefined}
       className={cn(
         barSurface(bar.level),
-        "fixed right-0 transition-opacity duration-150 starting:opacity-0 print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
+        "fixed right-0 print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
         // Fixed also with very large text, so it has to stay low: its words stop growing.
         "[--bar-title:min(1rem,24px)] [--bar-words:min(0.875rem,20px)]",
         inPage ? "top-[var(--topbar-h)] left-[var(--rail-w)] z-[36]" : "top-0 left-0 z-[95] pt-[env(safe-area-inset-top)]",
@@ -226,5 +234,5 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       <BarButton bar={bar} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-[max(24px,env(safe-area-inset-left))]" />
     </div>
   );
-  return createPortal(el, spot instanceof HTMLElement ? spot : document.body);
+  return createPortal(drawn, spot instanceof HTMLElement ? spot : document.body);
 }

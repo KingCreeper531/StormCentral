@@ -397,6 +397,8 @@ export function SevereMode() {
       <RadarReading archived={archived} model={opening} />
       <Page
         ref={pageRef}
+        // A swipe on the slim bar of a warning moves it (shell/bar-swipe), but not behind the open panel.
+        data-bar-moves={(!desktop && detent === "peek") || undefined}
         // What the keyboard reaches here stops above the sheet, not under it.
         style={sheet && !desktop ? { scrollPaddingBottom: sheet.peek } : undefined}
         className={cn(
