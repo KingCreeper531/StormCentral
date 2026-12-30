@@ -33,9 +33,9 @@ for n in LISTS:
         assert set(d.day.map(days)) == {p} and d.notna().all().all() and d.day.is_monotonic_increasing, (p, n)
         q.append(d)
     q = pd.concat(q, ignore_index=True).sort_values("day", kind="stable", ignore_index=True)[[*WHERE, "score"]]
-    if where is None:
-        where = q[WHERE].astype({"id": str})
-    assert where.equals(q[WHERE].astype({"id": str})), n  # all four lists ask at the same places
+    same = q[["day", "t", "id"]].astype({"id": str})
+    where = same if where is None else where
+    assert where.equals(same), n  # all four lists have the same rows; "with" and its two parts put their marks at place 31
     q.to_parquet(f"{out}/{n}.parquet", index=False)
     said[n] = len(q), content(q)
 open("first-rows.txt", "w").write("".join(f"{n} {a} rows {b}\n" for n, (a, b) in said.items()))
