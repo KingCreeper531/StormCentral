@@ -20,7 +20,7 @@ import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet
 import { loadAbroad, useAbroadLeads } from "./abroad-ahead";
 import { useAbroadBar } from "./abroad-bar";
 import { swipeOn } from "./bar-swipe";
-import { useBriefBar } from "./brief-bar";
+import { namedByPanel, useBriefBar } from "./brief-bar";
 import { useModeNav } from "./use-mode-nav";
 
 /** What the slim bar says of a warning: here and as the red bar of the pages about something else (./red-bar). */
@@ -144,8 +144,9 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
     const { seen, first } = inSight(block, r);
     // In very large letters a headline from abroad is taller than a phone: then its beginning is all that can be seen, with our own line above it.
     if (!sheet && r.height > h / 2 && first && seen > h / 3 && whole(block, block.querySelector("[data-named]"))) return true;
-    // A phone's Radar panel can hide what holds already under a graver one that is still to come. The bar says both. (Beside a column it would lie over the column's own buttons, for good.)
-    if (sheet && block.closest("[data-slab]") && !whole(block, block.querySelector("[data-holds]"))) continue;
+    // A phone's Radar panel can hide what holds already under a graver one that is still to come. The bar says both. (Beside a column it would lie over the column's own buttons, for good.) Not while the closed panel names it, whether or not this bar pushes that out of sight: or it would stay for good.
+    const holds = sheet && block.closest("[data-slab]") && block.querySelector<HTMLElement>("[data-holds]");
+    if (holds && !whole(block, holds) && !namedByPanel(holds.dataset.holds!)) continue;
     // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
     const strip = sheet?.firstElementChild!.getBoundingClientRect();
     const under = (todo: Element) => {

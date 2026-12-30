@@ -24,7 +24,7 @@ const LINE_H = 44;
 const LIST_MIN = 200;
 
 /** Of two warnings from abroad both names come first: a phone held sideways shows little more. */
-const NAMES_FIRST = "[&_[data-abroad-lead]]:flex [&_[data-abroad-lead]]:flex-col [&_[data-named]]:-order-2 [&_[data-holds]]:-order-1";
+const NAMES_FIRST = "[&_[data-abroad-lead]]:flex [&_[data-abroad-lead]]:flex-col [&_[data-named]]:-order-2 [&_[data-holds]]:-order-1 [&_[data-holds]]:mb-1";
 
 export interface RadarColumnProps {
   data: RadarData;
