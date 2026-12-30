@@ -16,6 +16,7 @@
  */
 import "../../lib/civil-orders-known";
 import "../../lib/i18n/all";
+import { withClocks } from "./clocks";
 import { clockOff, readAlerts, type RawAlertFeature } from "../../lib/alerts";
 import type { AlertsResponse } from "../../lib/api/types";
 import { warnedByCanada } from "../../lib/canada";
@@ -26,7 +27,7 @@ import { checkRules } from "../../lib/alerting/rules";
 import { forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type WidgetSnapshot } from "../../lib/alerting/widget";
 import { askList, type WarnedList } from "../../lib/alerting/known-list";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
-import { homePlace } from "../../lib/alerting/watch";
+import { briefs, homePlace } from "../../lib/alerting/watch";
 import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData, modelToday } from "../../lib/forecast-source-ids";
@@ -266,8 +267,8 @@ function readConfig(): WatchConfig | null {
 }
 
 /** Android's own code reads these (StoredForecast.java), so the widgets and the briefing say what the app says. */
-function store(key: string, at: { lat: number; lon: number }, f: Forecast) {
-  CapacitorKV.set(key, JSON.stringify(storedForecast(at, f, io.now())));
+function store(key: string, at: { lat: number; lon: number }, f: Forecast, cfg: WatchConfig) {
+  CapacitorKV.set(key, JSON.stringify(withClocks(f, () => storedForecast(at, f, io.now(), briefs(cfg) ? (cfg.lang ?? "en") : undefined))));
 }
 
 /** The briefing's place gets a new forecast this often when it isn't the selected one, which every check loads anyway. */
@@ -281,7 +282,7 @@ async function storeHome(cfg: WatchConfig, shown: { lat: number; lon: number }, 
   const ready = loaded.get(home.id);
   if (!ready && last && samePlace(last, home) && Math.abs(io.now() - Date.parse(last.made)) < HOME_EVERY_MS) return;
   const f = ready ?? (await io.fetchForecast(home.lat, home.lon).catch(() => null));
-  if (f) store(STORED_HOME_KEY, home, f);
+  if (f) store(STORED_HOME_KEY, home, f, cfg);
 }
 
 function storedWidget(): WidgetSnapshot | null {
@@ -359,7 +360,7 @@ async function check() {
     }
   }
 
-  if (f) store(STORED_KEY, place, f);
+  if (f) store(STORED_KEY, place, f, cfg);
   const snapshot = { ...widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
   put(snapshot, f != null);

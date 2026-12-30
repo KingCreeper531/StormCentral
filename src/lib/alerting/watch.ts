@@ -250,3 +250,6 @@ export function oneAtATime(round: () => Promise<unknown>): () => void {
 /** "Notify me" is on and yet nothing can come: no place is watched. A custom alert brings a place of its own. */
 export const watchesNothing = ({ settings, watched, rules }: Pick<WatchConfig, "settings" | "rules"> & { watched: readonly SavedPlace[] }): boolean =>
   settings.enabled && !watched.length && !(settings.custom !== false && rules.some((r) => r.enabled));
+
+/** Whether a daily briefing is on: then the forecast stored for Android has its sentences (lib/stored-forecast). */
+export const briefs = (cfg: WatchConfig): boolean => !!(cfg.settings.enabled && cfg.settings.briefing?.enabled);

@@ -156,7 +156,9 @@ it("briefing: an unknown chance of rain isn't a little one", () => {
   const cfg = { units: { temp: "F", wind: "mph" } } as unknown as WatchConfig;
   expect(briefingText(f, cfg, NOW)).toContain("No data on the chance of rain.");
   expect(briefingText(f, { ...cfg, lang: "es" }, NOW)).toContain("Sin datos sobre la probabilidad de lluvia.");
-  expect(briefingText(forecast(), cfg, NOW)).toContain("No rain expected.");
+  // Known, it's the page's own sentence, or the day's own words where that is missing.
+  expect(briefingText(forecast(), cfg, NOW)).toMatch(/^Dry and sunny for the rest of the day\./);
+  expect(briefingText(forecast(), cfg, NOW, false, true)).toContain("No rain expected.");
 });
 
 it("widget: unknown weather isn't clear", () => {

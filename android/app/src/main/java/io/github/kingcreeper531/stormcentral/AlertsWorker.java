@@ -948,6 +948,7 @@ public final class AlertsWorker extends Worker {
         t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
         t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
         t.rainHour = peakRainHour(res);
+        t.hour = StoredForecast.clockHour(System.currentTimeMillis(), res.optLong("utc_offset_seconds", 0));
         StoredForecast.course(t, StoredForecast.snowAt(d.getJSONArray("weather_code").optInt(0, -1), t.loC, from), hoursAhead(res, from), res.optLong("utc_offset_seconds", 0), System.currentTimeMillis());
         // The largest hour's chance, which runs low: as for places elsewhere (someChance in lib/day-chance.ts).
         t.some = 10;

@@ -84,7 +84,7 @@ describe("600 made-up days with everything in them", () => {
       const at = f.hourly.time.flatMap((t, i) => (t * 1000 > now && t <= f.daily.time[1]! ? [i] : []));
       const s = storedForecast(f, f, now);
       const later = Math.min(now + 3 * 3_600_000, f.daily.time[1]! * 1000 - 60_000);
-      const words = (when: number, lang: "en" | "es") => briefingText(withDayChances(f, null, when), cfg(lang), when).split(/ (?=High|Máxima)/)[0]!;
+      const words = (when: number, lang: "en" | "es") => briefingText(withDayChances(f, null, when), cfg(lang), when, false, true).split(/ (?=High|Máxima)/)[0]!;
       const { kind } = dayFalls(f, 0, now);
       // All hours of the day, as the app stores them: without the last ones an hour that isn't known looks as if it were over.
       return JSON.stringify({

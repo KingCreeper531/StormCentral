@@ -14,6 +14,7 @@ import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { translator, type Lang } from "@/lib/i18n/core";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
+import { briefs } from "@/lib/alerting/watch";
 import { writeShared } from "@/lib/native/runner-bridge";
 import { syncRunner } from "@/lib/native/sync-runner";
 import { storedForecast } from "@/lib/stored-forecast";
@@ -65,9 +66,9 @@ function widgetWarnings(qc: QueryClient, loc: AppLocation, zone: string | null):
 }
 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
-function loadedForecast(qc: QueryClient, loc: AppLocation) {
+function loadedForecast(qc: QueryClient, loc: AppLocation, cfg: WatchConfig) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, withWord(qc, loc, withDaysNow(f), trueNow()).f, trueNow()) : null;
+  return f ? storedForecast(loc, withWord(qc, loc, withDaysNow(f), trueNow()).f, trueNow(), briefs(cfg) ? (cfg.lang ?? "en") : undefined) : null;
 }
 
 /**
@@ -76,7 +77,7 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
  */
 function widgetOf(qc: QueryClient, cfg: WatchConfig, shown: AppLocation, unit: "F" | "C") {
   const place = widgetPlace(cfg, shown);
-  const forecast = loadedForecast(qc, place);
+  const forecast = loadedForecast(qc, place, cfg);
   return [place === shown || forecast ? buildWidget(qc, place, unit, cfg.lang ?? "en") : null, forecast] as const;
 }
 

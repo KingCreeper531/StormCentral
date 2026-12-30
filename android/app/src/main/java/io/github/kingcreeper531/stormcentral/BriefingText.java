@@ -5,6 +5,8 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** What the morning briefing says. Nothing of Android in here, so it's tested without a phone. */
 final class BriefingText {
@@ -23,7 +25,10 @@ final class BriefingText {
                 : "rain or freezing rain".equals(t.what) ? "lluvia o lluvia helada" : "snow or freezing rain".equals(t.what) ? "nieve o lluvia helada"
                 : "rain, snow or freezing rain".equals(t.what) ? "lluvia, nieve o lluvia helada" : "lluvia";
         boolean unsaid = warned && pop >= 0 && pop < t.some;
-        if (t.code >= 0 && !unsaid) s.append(course(t, es ? describeEs(t.code) : describe(t.code), es, h24)).append(". ");
+        // The page's own sentence, which looks into the night.
+        String own = (es ? "es" : "en").equals(t.lang) ? (warned ? t.wary : t.say) : null;
+        if (own != null && !own.isEmpty()) s.append(h24 ? in24(own) : own).append(" ");
+        if (own == null && t.code >= 0 && !unsaid) s.append(course(t, es ? describeEs(t.code) : describe(t.code), es, h24)).append(". ");
         double hi = t.hiC;
         double lo = t.loC;
         if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
@@ -32,7 +37,9 @@ final class BriefingText {
             s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, f))).append(" ");
         }
 
-        if (pop < 0) {
+        if (own != null) {
+            // The sentence has said it.
+        } else if (pop < 0) {
             s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
         } else if (pop >= t.some) {
             String peak = t.rainHour < 0 ? null : hourText(t.rainHour, es, h24);
@@ -41,7 +48,9 @@ final class BriefingText {
                     : Lang.fill(Lang.pick(es, "{pop}% chance of {what}.", "{pop}% de probabilidad de {what}."), "pop", pop, "what", what)).append(" ");
         } else if (!unsaid) {
             // Under 5 % "none" is fair, as on the page (NO_CHANCE in lib/day-chance.ts).
-            s.append(Lang.fill(pop < 5 && !t.wet ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
+            boolean none = pop < 5 && !t.wet;
+            // In the evening that would be read as the night's, which isn't known here.
+            if (!none || t.hour < 17) s.append(Lang.fill(none ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
         }
         double gust = t.gustKmh;
         if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", Units.wind(gust, wind))).append(" ");
@@ -51,6 +60,21 @@ final class BriefingText {
         }
         // A Spanish hour ends in a dot of its own.
         return s.toString().trim().replace(". m..", ". m.");
+    }
+
+    private static final Pattern HOUR = Pattern.compile("(?:(las?) )?(?:\\b(\\d{1,2})(?::(\\d\\d))?[\\s\\u00a0\\u202f](AM|PM|a\\.m\\.|p\\.m\\.)|\\b(noon|midnight)\\b)");
+
+    /** The page writes "3 PM" where the app is set to follow the phone; on a phone with 24 hours that's "15:00". */
+    static String in24(String text) {
+        Matcher m = HOUR.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            int hour = m.group(5) != null ? ("noon".equals(m.group(5)) ? 12 : 0) : Integer.parseInt(m.group(2)) % 12 + (Character.toLowerCase(m.group(4).charAt(0)) == 'p' ? 12 : 0);
+            // The dot of "a.m." may have been the sentence's own.
+            boolean end = m.group(4) != null && m.group(4).endsWith(".") && (m.end() == text.length() || text.substring(m.end()).matches("(?s)\\s[^\\p{Ll}(,].*") && !text.substring(m.end()).matches("(?s)\\s(?:GMT|[A-Z]{2}).*"));
+            m.appendReplacement(out, (m.group(1) == null ? "" : hour == 1 ? "la " : "las ") + String.format(Locale.US, "%02d:", hour) + (m.group(3) == null ? "00" : m.group(3)) + (end ? "." : ""));
+        }
+        return m.appendTail(out).toString();
     }
 
     /** One thing that falls, and the clock hours it begins at and its worst does ({@code -1}: heavy snow, heavy freezing rain and hail never). */

@@ -30,6 +30,8 @@ export interface Say {
   noDry?: boolean;
   /** The same of the days ahead: a warning of rain or snow is listed, for whenever. */
   noAhead?: boolean;
+  /** Without the temperature behind the first sentence: a briefing has its own. */
+  noTemp?: boolean;
 }
 
 const MIN = 60_000;
@@ -730,7 +732,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   const { text, more, full } = withUnsaid(f, say, first, there, dry && first !== there);
   first = text;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
-  const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
+  const temp = say.noTemp ? null : peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   const said = [oneStop(first), temp].filter(Boolean).join(" ");
   // The first screen of a small phone has room for so much: the danger stays, the temperature goes.
   return (full || ((dangers.length || turns || more) && said.length > ROOM) ? oneStop(first) : said) || null;
@@ -743,6 +745,9 @@ export function iceAhead(f: Forecast, { t, now }: Say): string | null {
   const ice = list && dangerAhead(f, now, list, "freezing", falls ? now : null, falls);
   return ice ? oneStop(`${upper(fromThen(f, now, ice, t))}.`) : null;
 }
+
+/** The hour of something ahead as the first sentence has it: "7 AM", by day "7 AM Wednesday" past midnight. */
+export const hourSaid = (f: Forecast, now: number, at: number, t: Translator): string => (period(f, now).night ? atHour(f.timezone, at, t) : hourAhead(f, now, at, t));
 
 /** Up to when "today" or "tonight" reaches (ms); null for a forecast that doesn't have now. */
 export const lastHour = (f: Forecast, now: number): number | null => (hourNow(f, now) < 0 ? null : period(f, now).end);
