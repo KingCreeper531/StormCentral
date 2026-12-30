@@ -151,6 +151,42 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(p.head("es")).toMatch(/^Tormentas eléctricas ahora.*, de nuevo desde las 7/);
     expect(page(17, [{ code: ICE, from: 29, to: 32 }]).head()).toMatch(/^Dry [^,]*, freezing rain from 5 AM/);
   });
+  it("isn't dry where nobody knows: hours without a chance, or without a code either", () => {
+    const p = page(20, []);
+    const late = <T,>(list: T[]) => list.map((x, i) => (i > 24 ? null : x));
+    const none = p.f.hourly.precipProb.map(() => null);
+    for (const hourly of [{ precipProb: late(p.f.hourly.precipProb) }, { code: late(p.f.hourly.code), precipProb: none }]) expect(quietHeading({ ...p.f, hourly: { ...p.f.hourly, ...hourly } } as Forecast, p.say("en"))).toMatch(/^Dry until at least midnight CST\./);
+    // A source that has no chances at all goes by its amounts.
+    expect(quietHeading({ ...p.f, hourly: { ...p.f.hourly, precipProb: none } } as Forecast, p.say("en"))).toMatch(/^Dry and cloudy tonight\./);
+  });
+  it("a danger's possible hour well before its first likely one, where there's room", () => {
+    const rain = { code: 63, from: 22, to: 28, p: 98 };
+    expect(page(13, [{ code: 95, from: 15, to: 17, p: 32 }, rain, { code: 95, from: 28, to: 31, p: 70 }], { temp: 18 }).head()).toMatch(/[Tt]hunderstorms possible from 3 PM CST, likely from 4 AM CST Wednesday/);
+    expect(page(13, [{ code: 95, from: 15, to: 17, p: 32 }, { code: 95, from: 20, to: 23, p: 70 }], { temp: 18 }).head()).toMatch(/3 PM CST/);
+    // Not an hour before it, nor under 20%.
+    expect(page(13, [{ code: ICE, from: 19, to: 20, p: 32 }, { code: ICE, from: 20, to: 23, p: 90 }]).head()).not.toMatch(/7 PM/);
+    expect(page(13, [{ code: ICE, from: 15, to: 16, p: 12 }, { code: ICE, from: 20, to: 23, p: 90 }]).head()).not.toMatch(/3 PM/);
+    // The line about the next rain keeps its own words.
+    expect(page(13, [{ code: 95, from: 15, to: 17, p: 32 }, rain, { code: 95, from: 28, to: 31, p: 70 }], { temp: 18 }).line()).not.toMatch(/likely/);
+  });
+  it("no figure for an hour of which nobody knows the chance", () => {
+    const p = page(20, [{ code: 75, from: 22, to: 26 }], { quarters: false });
+    const f = { ...p.f, hourly: { ...p.f.hourly, precipProb: p.f.hourly.precipProb.map((x, i) => (i > 22 && i <= 26 ? null : 0)) } } as Forecast;
+    expect(quietHeading(f, p.say("en"))).toMatch(/^Heavy snow from about 10/);
+  });
+  it("behind \"dry until\" an hour nobody knows the first likely rain, and no such hour close by", () => {
+    const of = (from: number, to: number) => {
+      const p = page(14, [{ code: 63, from: 24, to: 28 }], { temp: 6, quarters: false });
+      return quietHeading({ ...p.f, hourly: { ...p.f.hourly, precipProb: p.f.hourly.precipProb.map((x, i) => (i > from && i <= to ? null : x)) } } as Forecast, p.say("en"));
+    };
+    expect(of(18, 24)).toMatch(/^Dry until at least 6.PM CST, rain from midnight CST\./);
+    expect(of(15, 24)).toMatch(/^Rain from midnight CST\./);
+  });
+  it("heavy snow in the hour we're in is now, however little is left of it", () => {
+    const p = page(23.5, [{ code: 75, from: 23, to: 30 }], { quarters: false });
+    const f = { ...p.f, hourly: { ...p.f.hourly, precip: p.f.hourly.precip.map((x, i) => (i === 24 ? 0.02 : x)), snowfall: p.f.hourly.snowfall.map((x, i) => (i === 24 ? 0.02 : x)) } } as Forecast;
+    expect(quietHeading(f, p.say("en"))).toMatch(/^Heavy snow now(?!.*midnight)/);
+  });
   it("tells the risk of thunder in the early morning when it names it", () => {
     const p = page(22, [{ code: 95, from: 31, to: 34 }], { temp: 18 });
     expect(thunderIn(p.head(), p.f, p.say("en"))).toBe(p.now + 9 * H * 1000);

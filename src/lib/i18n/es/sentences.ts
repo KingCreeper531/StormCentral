@@ -66,6 +66,7 @@ export const SENTENCES: Record<string, string> = {
   "heavy snow possible": "posible nieve fuerte",
   "thunderstorms possible from {time}": "posibles tormentas eléctricas desde {time}",
   "freezing rain possible from {time}": "posible lluvia helada desde {time}",
+  "heavy snow possible from {time}": "posible nieve fuerte desde {time}",
   "Below freezing from {from}, down to {temp} by {time}.": "Por debajo del punto de congelación desde {from}, hasta {temp} para {time}.",
   "Below freezing from {time}.": "Por debajo del punto de congelación desde {time}.",
   "{what} now, and on through the night": "{what} ahora, y durante toda la noche",
