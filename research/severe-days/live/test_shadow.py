@@ -10,7 +10,7 @@ class Daily(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.data = t.name
 
-    def go(self, when, *answers, version=True):
+    def go(self, when, *answers, version=[]):
         """One start at that time; `answers`: what each attempt gives, in the order they're made. -> exit code, what was printed, the days attempted"""
         asked, left, said = [], list(answers), io.StringIO()
         def attempt(day, J): asked.append(str(day)); return left.pop(0) if left else (GOOD, 0)
@@ -52,31 +52,68 @@ class Daily(unittest.TestCase):
 
     def test_yesterday_is_worked_out_again(self):
         self.go(self.at(2, 1)); code, _, asked = self.go(self.at(2, 2))
-        self.assertEqual((code, asked), (0, ["2027-02-01", "2027-02-02"]))
+        self.assertEqual((code, asked), (0, ["2027-02-02", "2027-02-01"]))
         self.assertTrue(all(self.file("2027-02-01")["again"]["same"].values()))
         self.assertEqual(self.go(self.at(2, 2, 7))[2], [])
 
-    def test_a_difference_is_said(self):
+    def test_a_difference_is_worked_out_a_third_time(self):
         self.go(self.at(2, 1)); other = {**GOOD, 5: GOOD[5] + 1e-4}
-        code, said, _ = self.go(self.at(2, 2), (other, 0))
-        self.assertEqual(code, 1); self.assertIn("days [5]", said); self.assertEqual(self.file("2027-02-02")["complete"], True)
-        self.assertEqual(self.go(self.at(2, 2, 7))[0], 0)
+        code, said, asked = self.go(self.at(2, 2), (GOOD, 0), (other, 0), (GOOD, 0))
+        self.assertEqual((code, asked), (1, ["2027-02-02", "2027-02-01", "2027-02-01"]))
+        self.assertIn("days 5; the third time: {'5': 'as the first'}, at most 100 millionths", said)
+        self.assertEqual(self.file("2027-02-01")["again"]["same"]["5"], False)
+        self.assertEqual(self.go(self.at(2, 2, 7))[::2], (0, []))
 
     def test_late_is_tried_again_and_missing_is_said(self):
         with self.clock(6): code, _, _ = self.go(self.at(2, 1), (None, "maps didn't load"))
         self.assertEqual(code, 0)
         with self.clock(8): code, said, _ = self.go(self.at(2, 1, 8), (None, "maps didn't load"))
         self.assertEqual(code, 1); self.assertIn("missing: maps didn't load", said); self.assertEqual(self.file("2027-02-01")["tries"], 2)
-        code, _, _ = self.go(self.at(2, 2), (GOOD, 0), (GOOD, 0))
+        code, _, _ = self.go(self.at(2, 2))
         self.assertEqual((code, self.file("2027-02-01")["complete"], self.file("2027-02-01")["again"]["same"]), (0, False, None))
 
-    def test_a_day_without_a_start_is_said(self):
-        self.go(self.at(2, 1)); code, said, _ = self.go(self.at(2, 3))
-        self.assertEqual(code, 1); self.assertIn("no job was started", said)
+    def test_the_second_time_is_tried_until_it_comes(self):
+        self.go(self.at(2, 1)); lost = (None, "one lost connection")
+        with self.clock(6): self.assertEqual(self.go(self.at(2, 2), (GOOD, 0), lost)[0], 0)
+        with self.clock(8): code, said, asked = self.go(self.at(2, 2, 8), lost)
+        self.assertEqual((code, asked), (1, ["2027-02-01"])); self.assertIn("2027-02-01 still couldn't be worked out a second time", said)
+        self.assertEqual(self.go(self.at(2, 3))[2], ["2027-02-03", "2027-02-01", "2027-02-02"])
+        self.assertTrue(all(self.file("2027-02-01")["again"]["same"].values()))
+
+    def test_every_day_without_a_start_is_said(self):
+        self.go(self.at(2, 1)); code, said, asked = self.go(self.at(2, 5))
+        self.assertEqual((code, asked), (1, ["2027-02-05", "2027-02-01", "2027-02-02", "2027-02-03", "2027-02-04"]))
+        for d in ("02", "03", "04"): self.assertIn(f"2027-02-{d}: no job was started", said); self.assertEqual(self.file(f"2027-02-{d}")["tries"], 0)
+        self.assertEqual(self.go(self.at(2, 5, 7))[0], 0)
+
+    def test_what_is_kept_fits_its_seal(self):
+        near = {**GOOD, 7: np.array([0.1496, 0.15, 0.1500004])}
+        self.go(self.at(3, 1), (near, 0))
+        kept = self.file("2027-03-01", "chances")["chances"]
+        self.assertEqual(kept["7"], [149600, 150000, 150000])
+        self.assertEqual({l: shadow.sha(np.array(v, "<i4").tobytes()) for l, v in kept.items()}, self.file("2027-03-01")["seal"])
+
+    def test_clean_days_in_a_row(self):
+        def told():
+            b = io.StringIO()
+            with contextlib.redirect_stdout(b): code = shadow.clean(self.data)
+            return code, b.getvalue()
+        first = self.at(2, 1)
+        for k in range(28): self.go(first + dt.timedelta(k))
+        self.assertEqual(told(), (1, "27 days in a row since 2027-02-01, 0 of them missing by our fault or late (at most 2)\n"))  # the last day's second time is on March 1
+        self.go(first + dt.timedelta(28))
+        self.assertEqual(told()[0], 0)
+        def change(day, **q):
+            r = self.file(day); r.update(q); json.dump(r, open(f"{self.data}/runs/{day}.json", "w"))
+        change("2027-02-04", complete=False, again=dict(complete=False, why="not there"))
+        for d in ("2027-02-06", "2027-02-07"): change(d, complete=False, again=dict(complete=True, same=None))
+        self.assertEqual(told()[0], 0)
+        change("2027-02-08", complete=False, again=dict(complete=True, same=None)); self.assertEqual(told()[0], 1)
+        change("2027-02-08", complete=True, again=dict(complete=True, same={"2": False})); self.assertIn("20 days in a row since 2027-02-09", told()[1])
 
     def test_a_new_ensemble_is_said(self):
-        code, said, _ = self.go(self.at(2, 1), version=False)
-        self.assertEqual(code, 1); self.assertIn("has NOAA changed it", said)
+        code, said, _ = self.go(self.at(2, 1), version=["other fields"])
+        self.assertEqual(code, 1); self.assertIn("Has NOAA changed it", said)
 
     def test_only_counted_months_can_be_tried(self):
         for d in ("2026-02-28", "2026-08-25", "2026-11-20", "2025-06-01"):

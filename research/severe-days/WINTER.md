@@ -35,5 +35,13 @@ Any other season that didn't pass may only be asked again with rules of its own 
 - **Nobody holds a chance for a day of these months against what came:** no page, no count, no session, no text or video about a single storm. That goes by the **forecast day**, not by the run: a run of February 26 has days in March.
 - **The exception to "every outlook is counted in public from its first day"** (`RULES.md`, "Does it hold for today's ensemble?", 4): forecast days from September to February are kept, but counted only after this count. The public count from March 1, 2027, takes forecast days from March 1 on.
 - **The shadow run** starts on February 1, 2027, at the earliest, and keeps nothing for forecast days before that. For forecast days in February only a checksum, whether the run was complete and whether both ways of working it out agreed go on the public branch, not the chances.
+- **28 clean days** before anything of it is shown, in a row from the first day of the job. A day is clean when its run was complete and came out the same the second time.
+  A difference that isn't explained: the cause is found first, then the 28 days begin again. A day without its second time isn't clean.
+  A gap is allowed when NOAA's archive doesn't have the run on the next day either. If it's there then, the gap was ours or it came late; that is told, and at most 2 of the 28 may be like that.
+  February 2027 has 28 days, and the second time of the last one is on March 1: so nothing can be shown on March 1 itself. The public count begins on that day all the same.
+- **Whether NOAA has changed the ensemble:** on the first of each month, beginning in February 2027, somebody reads NOAA's service change notices for the GEFS and writes the date into the table below. The job compares the list of fields as well.
 - **While it is built,** it is tried on runs of March to August 2026. If it has to be a run of these months, it prints only whether it was complete and whether both ways agree: no map, no chance.
 - At the top of its branch stands: "Kept for a closed count. Please don't compare with reports before it's done."
+
+| Notices read on | By | Anything for the GEFS? |
+|---|---|---|

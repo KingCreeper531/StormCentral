@@ -1,5 +1,6 @@
 """The shadow run (paper/DESIGN.md, WINTER.md): works out each day's chances with the very programs that were counted, and keeps whether that went well. Nothing of it is in the app.
-  shadow.py day DATA            today's 00 UTC run, and yesterday's once more from the start; DATA: the checked-out data branch. Not before START
+  shadow.py day DATA            today's 00 UTC run, and those of the days before once more from the start; DATA: the checked-out data branch. Not before START
+  shadow.py clean DATA          how many clean days in a row, by the rules of WINTER.md
   shadow.py try DATE ...        runs of March 1 to August 24, 2026, that were counted: whether they come out as in the count. Keeps nothing and prints no chance
 
 What is kept goes by the forecast day (WINTER.md): before February 1, 2027, nothing. In February only a checksum. From March 1 on the chances too."""
@@ -8,6 +9,7 @@ import contextlib, datetime as dt, hashlib, io, json, lzma, os, shutil, sys, tem
 HERE = os.path.dirname(os.path.abspath(__file__)); CODE = os.path.dirname(HERE)
 START, OPEN, SHUT = dt.date(2027, 2, 1), (dt.date(2027, 3, 1), dt.date(2027, 8, 31)), 8  # SHUT: from this UTC hour on a run that isn't there is missing, not late
 VERSION = {"generatingProcessIdentifier": 107, "numberOfForecastsInEnsemble": 30}  # as in 2021, 2025 and 2026
+BACK = 10  # days: a run that couldn't be worked out a second time is tried for as long
 LEADS = [2, 3, 4, 5, 6, 7]
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
@@ -28,14 +30,32 @@ def ready(at):
     return J
 
 
+def ask(url, headers={}):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60).read()
+
+
+def fields(day):
+    """Which fields each kind of file holds: names, levels and hours, nothing of the weather."""
+    at = f"https://noaa-gefs-pds.s3.amazonaws.com/gefs.{day:%Y%m%d}/00/atmos/"
+    out = {}
+    for k, f in (("s", "pgrb2sp25/gep01.t00z.pgrb2s.0p25.f036"), ("a", "pgrb2ap5/gep01.t00z.pgrb2a.0p50.f036"), ("b", "pgrb2bp5/gep01.t00z.pgrb2b.0p50.f036")):
+        out[k] = sorted(":".join(l.split(":")[3:6]) for l in ask(at + f + ".idx").decode().split("\n") if l)
+    return out
+
+
 def version(day):
-    """Whether the ensemble still names itself as it did. A new version might not say so: NOAA's notices have to be read as well."""
+    """What about the ensemble isn't as it was, in words; empty when all is. The list of fields is that of December 29, 2026 (fields.json), and the same since December 19, 2025; before that only cloud water had another name (CLWMR)."""
     import eccodes as E
     u = f"https://noaa-gefs-pds.s3.amazonaws.com/gefs.{day:%Y%m%d}/00/atmos/pgrb2sp25/gep01.t00z.pgrb2s.0p25.f036"
-    x = [l.split(":") for l in urllib.request.urlopen(u + ".idx", timeout=60).read().decode().split("\n") if l]
+    x = [l.split(":") for l in ask(u + ".idx").decode().split("\n") if l]
     k = next(i for i, r in enumerate(x) if r[3] == "TMP" and r[4] == "2 m above ground")
-    g = E.codes_new_from_message(urllib.request.urlopen(urllib.request.Request(u, headers={"Range": f"bytes={x[k][1]}-{int(x[k + 1][1]) - 1}"}), timeout=60).read())
-    return all(E.codes_get(g, q) == v for q, v in VERSION.items())
+    g = E.codes_new_from_message(ask(u, {"Range": f"bytes={x[k][1]}-{int(x[k + 1][1]) - 1}"}))
+    was, now = json.load(open(f"{HERE}/fields.json")), fields(day)
+    out = [f"{q} is {E.codes_get(g, q)}, not {v}" for q, v in VERSION.items() if E.codes_get(g, q) != v]
+    for f, n in (("s", "quarter-degree"), ("a", "half-degree a"), ("b", "half-degree b")):
+        gone, new = sorted(set(was[f]) - set(now[f])), sorted(set(now[f]) - set(was[f]))
+        if gone or new: out.append(f"in the {n} files {len(gone)} fields are gone ({', '.join(gone[:3])}) and {len(new)} new ({', '.join(new[:3])})")
+    return out
 
 
 def chances(day, J):
@@ -61,10 +81,15 @@ def chances(day, J):
     return out, int(said.split("broken maps ")[1].split()[0])
 
 
+def whole(p):
+    """The chances in millionths, as whole numbers: what is kept, and what the checksum is made of."""
+    import numpy as np
+    return np.round(np.asarray(p) * 1e6).astype("<i4")
+
+
 def seal(p):
     """A checksum of the chances to the millionth: the same on every machine, and nothing can be read from it."""
-    import numpy as np
-    return sha(np.round(p * 1e6).astype("<i4").tobytes())
+    return sha(whole(p).tobytes())
 
 
 def attempt(day, J):
@@ -72,42 +97,95 @@ def attempt(day, J):
     except Exception as e: return None, repr(e)[:200]
 
 
+def again(r, day, J):
+    """The run once more from the start. If it differs a third time, as two checksums alone don't say which of them was wrong."""
+    p, more = attempt(day, J)
+    if p is None: return dict(complete=False, why=more), None
+    if not r["complete"]: return dict(complete=True, broken=more, same=None), None
+    second = {str(l): seal(v) for l, v in p.items() if str(l) in r["seal"]}
+    out = dict(complete=True, broken=more, same={l: s == r["seal"][l] for l, s in second.items()})
+    other = [l for l, s in out["same"].items() if not s]
+    if not other: return out, None
+    q, _ = attempt(day, J)
+    if q is None: out["third"] = None; told = "the third time couldn't be worked out"
+    else:
+        third = {l: seal(q[int(l)]) for l in other}
+        out["third"] = {l: "as the first" if third[l] == r["seal"][l] else "as the second" if third[l] == second[l] else "like neither" for l in other}
+        out["apart"] = {l: int(abs(whole(p[int(l)]) - whole(q[int(l)])).max()) for l in other}  # second and third, millionths
+        told = f"the third time: {out['third']}, at most {max(out['apart'].values())} millionths from the second"
+    return out, f"{day} came out differently the second time, days {', '.join(other)}; {told}"
+
+
 def daily(data, J, now):
     today = now.date()
     if today < START: raise SystemExit(f"not before {START}")
-    os.makedirs(f"{data}/runs", exist_ok=True); os.makedirs(f"{data}/chances", exist_ok=True)
+    for f in ("runs", "chances"): os.makedirs(f"{data}/{f}", exist_ok=True)
     at = lambda d: f"{data}/runs/{d}.json"
     ahead = lambda d, l: d + dt.timedelta(l - 1)
-    kept = lambda d, l: ahead(d, l) >= START
-    trouble = []
-    # yesterday's once more, loaded again from the archive
-    y = today - dt.timedelta(1)
-    if y >= START and not (os.path.exists(at(y)) and "again" in json.load(open(at(y)))):
-        p, more = attempt(y, J)
-        if not os.path.exists(at(y)): trouble.append(f"Nothing was tried for the run of {y}: no job was started that day")
-        r = json.load(open(at(y))) if os.path.exists(at(y)) else dict(run=str(y), complete=False)
-        if p is None: r["again"] = dict(complete=False, why=more)
-        else: r["again"] = dict(complete=True, broken=more, same={l: seal(v) == r["seal"][str(l)] for l, v in p.items() if str(l) in r["seal"]} if r["complete"] else None)
-        if r["again"].get("same") and not all(r["again"]["same"].values()): trouble.append(f"{y} came out differently the second time: days {[l for l, s in r['again']['same'].items() if not s]}")
-        json.dump(r, open(at(y), "w"), indent=1)
-        print(f"{y} again: {'complete' if p else 'not complete'}, the same: {r['again'].get('same')}")
-    r = json.load(open(at(today))) if os.path.exists(at(today)) else None
+    def read(d):
+        if not os.path.exists(at(d)): return None
+        with open(at(d)) as f: return json.load(f)
+    def write(d, r):
+        with open(at(d), "w") as f: json.dump(r, f, indent=1)
+    trouble, days = [], sorted(dt.date.fromisoformat(f[:10]) for f in os.listdir(f"{data}/runs"))
+    # every day since the last one with a file on which nothing was started
+    d = days[-1] + dt.timedelta(1) if days else today
+    while d < today:
+        write(d, dict(run=str(d), complete=False, tries=0, why="no job was started that day"))
+        trouble.append(f"{d}: no job was started")
+        d += dt.timedelta(1)
+    # today's first: the others can wait
+    r = read(today)
     if not (r and r["complete"]):
         tries = (r or {}).get("tries", 0) + 1
         p, more = attempt(today, J)
         made = dt.datetime.now(dt.timezone.utc)
-        r = dict(run=str(today), complete=bool(p), tries=tries, made=f"{made:%Y-%m-%dT%H:%MZ}", **(dict(broken=more, seal={l: seal(v) for l, v in p.items() if kept(today, l)}) if p else dict(why=more)))
+        r = dict(run=str(today), complete=bool(p), tries=tries, made=f"{made:%Y-%m-%dT%H:%MZ}", **(dict(broken=more, seal={str(l): seal(v) for l, v in p.items() if ahead(today, l) >= START}) if p else dict(why=more)))
         if p:
             try: r["version"] = version(today)
-            except Exception as e: r["version"] = None; print("the ensemble's version couldn't be read:", repr(e)[:100])
-            if r["version"] is False: trouble.append("The ensemble names itself differently: has NOAA changed it? Then this comes down until it's counted again")
-            late = {l: [round(float(x), 3) for x in v] for l, v in p.items() if OPEN[0] <= ahead(today, l) <= OPEN[1]}
-            if late: json.dump(dict(run=str(today), days={l: str(ahead(today, l)) for l in late}, chances=late), open(f"{data}/chances/{today}.json", "w"), separators=(",", ":"))
+            except Exception as e: r["version"] = None; print("what the ensemble says of itself couldn't be read:", repr(e)[:100])
+            if r["version"]: trouble.append(f"The ensemble isn't as it was: {'; '.join(r['version'])}. Has NOAA changed it? Then this comes down until it's counted again")
+            late = {str(l): whole(v).tolist() for l, v in p.items() if OPEN[0] <= ahead(today, l) <= OPEN[1]}
+            if late:
+                with open(f"{data}/chances/{today}.json", "w") as f: json.dump(dict(run=str(today), unit="millionths", days={l: str(ahead(today, int(l))) for l in late}, chances=late), f, separators=(",", ":"))
         elif made.hour >= SHUT: trouble.append(f"The run of {today} is missing: {more}")
-        json.dump(r, open(at(today), "w"), indent=1)
+        write(today, r)
         print(f"{today}: {'complete, ' + str(more) + ' broken maps replaced' if p else 'not complete'}, try {tries}")
+    # and those of the days before that haven't been worked out a second time yet
+    for k in range(BACK, 0, -1):
+        d = today - dt.timedelta(k)
+        r = read(d)
+        if r is None or r.get("again", {}).get("complete"): continue
+        r["again"], said = again(r, d, J)
+        if said: trouble.append(said)
+        if not r["again"]["complete"] and dt.datetime.now(dt.timezone.utc).hour >= SHUT: trouble.append(f"{d} still couldn't be worked out a second time: {r['again']['why']}")
+        write(d, r)
+        print(f"{d} again: {'complete' if r['again']['complete'] else 'not complete'}, the same: {r['again'].get('same')}")
     for t in trouble: print(f"::error::{t}")
     return 1 if trouble else 0
+
+
+def clean(data):
+    """The 28 days of WINTER.md: a day is clean when it was complete and came out the same the second time. One that NOAA's archive didn't have the next day either is allowed, of the others at most two."""
+    n, own, since, told = 0, 0, None, []
+    files = sorted(os.listdir(f"{data}/runs"))
+    for f in files:
+        with open(f"{data}/runs/{f}") as g: r = json.load(g)
+        a = r.get("again", {})
+        if r["complete"] and a.get("complete") and all(a["same"].values()): kind = "clean"
+        elif r["complete"] and a.get("complete"): kind = "DIFFERENT"
+        elif r["complete"]: kind = "without its second time"
+        elif a.get("complete"): kind = "ours or late"
+        elif a: kind = "not in the archive"
+        else: kind = "not looked at again yet"
+        if f == files[-1] and not a.get("complete"): continue  # its second time comes tomorrow
+        if kind != "clean": told.append(f"{r['run']} {kind}")
+        if kind in ("DIFFERENT", "without its second time", "not looked at again yet"): n, own, since = 0, 0, None; continue
+        since = since or r["run"]
+        n += 1; own += kind == "ours or late"
+    print(f"{n} days in a row since {since}, {own} of them missing by our fault or late (at most 2)")
+    for t in told: print("  " + t)
+    return 0 if n >= 28 and own <= 2 else 1
 
 
 def tried(dates, J):
@@ -124,6 +202,7 @@ def tried(dates, J):
 
 if __name__ == "__main__":
     what, rest = sys.argv[1], sys.argv[2:]
+    if what == "clean": sys.exit(clean(rest[0]))
     if what == "day": rest = [os.path.abspath(rest[0])]
     with tempfile.TemporaryDirectory() as at:
         J = ready(at)
