@@ -121,10 +121,15 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
     const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
     const x = Math.min(w - 1, Math.max(0, r.left + Math.min(r.width / 2, 40)));
     let seen = 0;
+    let first = false;
     for (let y = Math.max(0, r.top) + 1; y < Math.min(h, edge, r.bottom); y += 4) {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
-      if (at && block.contains(at)) seen += 4;
+      if (!at || !block.contains(at)) continue;
+      seen += 4;
+      first ||= y < r.top + 2;
     }
+    // In very large letters a headline from abroad is taller than a phone: then its beginning is all that can be seen.
+    if (!sheet && r.height > h / 2 && first && seen > h / 3) return true;
     // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
     const strip = sheet?.firstElementChild!.getBoundingClientRect();
     const under = (todo: Element) => {
