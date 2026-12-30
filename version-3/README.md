@@ -1,1 +1,2 @@
 Rows of version 3's tries, for counting again. `try-2-rows.parquet`: the 29,881 rows of `teach` that teach or are judged; y: 1 a tornado touches down 3 to 30 minutes later, 0 none, -1 neither; T<one of so many days><seed>: the kept network of each point, log odds, from the left-out fold (T81: an eighth, seed 1; T11: all, seed 1); A, W: the two old networks.
+version-2-rows-308.parquet: version 2's rows from a chance of 0.02 on, on the 308 days of version 3, no outcome; part: where they come from (PACKAGE.md on tornado-ai-2).
