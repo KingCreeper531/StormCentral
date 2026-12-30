@@ -151,6 +151,33 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(p.head("es")).toMatch(/^Tormentas eléctricas ahora.*, de nuevo desde las 7/);
     expect(page(17, [{ code: ICE, from: 29, to: 32 }]).head()).toMatch(/^Dry [^,]*, freezing rain from 5 AM/);
   });
+  it("one danger's possible hour well before its likely one, and nothing else changes", () => {
+    const thunder: Falls[] = [{ code: 95, from: 15, to: 17, p: 32 }, { code: 63, from: 22, to: 28, p: 98 }, { code: 95, from: 28, to: 31, p: 70 }];
+    expect(page(13, thunder, { temp: 18 }).head()).toMatch(/[Tt]hunderstorms possible from 3 PM CST, likely from 4 AM CST Wednesday/);
+    expect(page(13, thunder, { temp: 18 }).head("es")).toMatch(/osibles tormentas eléctricas desde las 3 p\.\s?m\.[^,]*, probablemente desde las 4 a\.\s?m\./);
+    // A figure stays where it was, and from 90% on it isn't only "likely".
+    expect(page(13, [{ code: ICE, from: 15, to: 16, p: 30 }, { code: ICE, from: 20, to: 24, p: 95 }]).head()).toMatch(/^Freezing rain possible from 3 PM CST, 9\d% chance from about 8 PM CST\./);
+    expect(page(13, [{ code: 95, from: 15, to: 17, p: 32 }, { code: 63, from: 22, to: 28, p: 98 }, { code: 95, from: 28, to: 31, p: 95 }], { temp: 18 }).head()).toMatch(/possible from 3 PM CST, from 4 AM CST Wednesday/);
+    // Not an hour before it, not under 20%, and not where the hour we're in has it already.
+    for (const [from, p] of [[19, 32], [15, 12], [13, 32]] as const) expect(page(13.2, [{ code: ICE, from, to: from + 1, p }, { code: ICE, from: 20, to: 23, p: 90 }], { quarters: false }).head()).not.toMatch(/possible from.*8 PM/);
+    // The line about the next rain keeps its own words.
+    expect(page(13, thunder, { temp: 18 }).line()).not.toMatch(/likely/);
+  });
+  it("no danger loses its place for another one's hour, in nights with three", () => {
+    const codes = [ICE, 75, 95];
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]])
+      for (const start of [15, 18, 20]) {
+        const falls = order.flatMap((k, i): Falls[] => [{ code: codes[k]!, from: start + 1 + i, to: start + 2 + i, p: 30 }, { code: codes[k]!, from: start + 5 + 3 * i, to: start + 7 + 3 * i, p: 85 }]);
+        const head = page(start, falls, { quarters: false }).head()!;
+        expect(head, head).not.toMatch(/, [A-Z]/);
+        expect((head.match(/possible from [^,]*, (?:likely |\d+% chance )?from/g) ?? []).length, head).toBeLessThanOrEqual(1);
+      }
+  });
+  it("a possible danger without a figure where nobody knows its hour's chance", () => {
+    const p = page(20, [{ code: 75, from: 22, to: 26 }], { quarters: false });
+    const f = { ...p.f, hourly: { ...p.f.hourly, precipProb: p.f.hourly.precipProb.map((_, i) => (i > 22 && i <= 26 ? null : 0)) } } as Forecast;
+    expect(quietHeading(f, p.say("en"))).toMatch(/^Heavy snow possible from 10/);
+  });
   it("tells the risk of thunder in the early morning when it names it", () => {
     const p = page(22, [{ code: 95, from: 31, to: 34 }], { temp: 18 });
     expect(thunderIn(p.head(), p.f, p.say("en"))).toBe(p.now + 9 * H * 1000);
