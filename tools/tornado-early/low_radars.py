@@ -172,6 +172,16 @@ def compare(st, m, t, a, b, W):
     return "\n".join(out)
 
 
+def dealt(d, y, g):
+    """d's share of y, low minus region, and in how many of 100 dealings of the label among radars in their state it is as low."""
+    d = d[g[0] | g[1]].assign(y=y, low=g[0])
+    u = d.groupby(["radar", "low"]).y.agg(["sum", "size"]).reset_index()
+    diff = lambda k: 100 * ((k @ u["sum"]) / (k @ u["size"]) - ((1 - k) @ u["sum"]) / ((1 - k) @ u["size"]))
+    real = u.low.to_numpy(float)
+    k = np.random.default_rng(1).permuted(np.tile(real, (10_000, 1)), axis=1)
+    return f"{int(real.sum())} units low, {int((1 - real).sum())} same region; difference {diff(real[None])[0]:+.1f}, as low in {100 * (diff(k) <= diff(real[None])[0] + 1e-9).mean():.1f} of 100 dealings"
+
+
 def count(work):
     import count as C
 
@@ -192,10 +202,12 @@ def count(work):
         g = lambda k: tuple(d.group == k for d in (st, m, t))
         print("low, same region, difference [99%]")
         print(compare(st, m, t, g("low"), g("region"), W))
-        print("the same radars, low, before, difference [99%]")
+        for what, d, y in (("right", m, "right"), ("found", t, "found")):
+            print(f"  labels dealt out, {what}:", dealt(d, d[y], (d.group == "low", d.group == "region")))
+        print("only shown, no verdict: the same radars, low, before, difference [99%]")
         print(compare(st, m, t, *(tuple(f(d) for d in (st, m, t)) for f in (after, before)), W))
         k = m[m.group == "low"].groupby("radar").right.agg(["size", "sum"])
-        print("  marks and right ones by low radar:", " ".join(f"{s} {a}/{b}" for s, a, b in k.itertuples()))
+        print("  only output, nothing is said about a single radar; marks/right ones by low radar:", " ".join(f"{s} {a}/{b}" for s, a, b in k.itertuples()))
     looked(R)
 
 
