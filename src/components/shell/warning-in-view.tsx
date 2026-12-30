@@ -114,22 +114,33 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   const sheet = document.querySelector<HTMLElement>("[data-sheet]");
   // Also for the sheet's own lines, which never count: with two tornado warnings its line can name the far one, and its open list scrolls past the near one.
   const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - +sheet.dataset.sheet! : h;
-  for (const block of blocks) {
-    const words = block.querySelector("[role=heading], h1, h3");
-    const r = (words ?? block).getBoundingClientRect();
-    if (!r.width) continue;
-    const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
+  /** How much of it is in sight, px, and whether its beginning is. */
+  const inSight = (block: Element, r: DOMRect) => {
     const x = Math.min(w - 1, Math.max(0, r.left + Math.min(r.width / 2, 40)));
-    let seen = 0;
-    let first = false;
+    let [seen, first] = [0, false];
     for (let y = Math.max(0, r.top) + 1; y < Math.min(h, edge, r.bottom); y += 4) {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
       if (!at || !block.contains(at)) continue;
       seen += 4;
       first ||= y < r.top + 2;
     }
-    // In very large letters a headline from abroad is taller than a phone: then its beginning is all that can be seen.
-    if (!sheet && r.height > h / 2 && first && seen > h / 3) return true;
+    return { seen, first };
+  };
+  const whole = (block: Element, el: Element | null) => {
+    const r = el?.getBoundingClientRect();
+    // (A line that's only heard is 1 px.)
+    return !r || r.height < 2 || inSight(block, r).seen >= r.height - 4;
+  };
+  for (const block of blocks) {
+    const words = block.querySelector("[role=heading], h1, h3");
+    const r = (words ?? block).getBoundingClientRect();
+    if (!r.width) continue;
+    const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
+    const { seen, first } = inSight(block, r);
+    // In very large letters a headline from abroad is taller than a phone: then its beginning is all that can be seen, with our own line above it.
+    if (!sheet && r.height > h / 2 && first && seen > h / 3 && whole(block, block.querySelector("[data-named]"))) return true;
+    // On Radar the panel, or a low screen, can hide what holds already under a graver one that is still to come. The bar says both.
+    if (block.closest("[data-radar-page]") && !whole(block, block.querySelector("[data-holds]"))) continue;
     // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
     const strip = sheet?.firstElementChild!.getBoundingClientRect();
     const under = (todo: Element) => {
