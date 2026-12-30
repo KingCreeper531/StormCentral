@@ -1,8 +1,9 @@
+import { createExpression } from "@maplibre/maplibre-gl-style-spec";
 import { beforeAll, expect, it } from "vitest";
 import { knownIn48 } from "@/lib/us-outline";
 import { touchesWarned } from "./world-warnings-layer";
 import { SLOTS } from "@/lib/map/dress";
-import { onDark, WORLD_SLOT, worldFeatures } from "./world-warnings-style";
+import { onDark, WORLD_SLOT, worldFeatures, worldLayers } from "./world-warnings-style";
 import type { WorldWarning } from "@/lib/world/types";
 
 /** What a computer's map shows around a place at zoom 7. */
@@ -61,4 +62,15 @@ it("of two on the same ground the graver one lies on top, also where the country
   // A level counts before the word for the severity, whatever that is.
   expect(top(["Unknown", 3], ["Extreme", 2])).toEqual(["Unknown", 3]);
   expect(top(["Severe", 2], ["Moderate", 2])).toEqual(["Severe", 2]);
+});
+
+it("the line of one that leads lets no other color through, also before it begins; any other's is paler then, and every wash", () => {
+  const of = (layer: string, property: string, later: number, strong: number) => {
+    const paint = worldLayers().find((l) => l.id === layer)!.paint as Record<string, unknown>;
+    const made = createExpression(paint[property], `${layer}.paint.${property}`);
+    if (made.result === "error") throw new Error(JSON.stringify(made.value));
+    return made.value.evaluate({ zoom: 7 }, { type: 3, properties: { later, strong, lost: 0, by: "regions" } } as never) as number;
+  };
+  for (const [layer, property] of [["world-line", "line-opacity"], ["world-dot", "circle-opacity"]] as const) expect([[1, 1], [0, 1], [0, 0], [1, 0]].map(([later, strong]) => of(layer, property, later!, strong!))).toEqual([1, 1, 1, 0.6]);
+  expect(of("world-fill", "fill-opacity", 1, 1)).toBeLessThan(of("world-fill", "fill-opacity", 0, 1));
 });
