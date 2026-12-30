@@ -71,8 +71,8 @@ describe("whether the warning's own block is in sight", () => {
   });
 
   it("and then only with our own line above them", () => {
-    expect(seen(100, topBar, true, true, null, 700, { named: { top: 104, bottom: 126 } })).toBe(true);
-    expect(seen(30, topBar, true, true, null, 700, { named: { top: 34, bottom: 56 } })).toBe(false);
+    expect(seen(100, topBar, true, true, null, 760, { named: { top: 104, bottom: 126 } })).toBe(true);
+    expect(seen(30, topBar, true, true, null, 760, { named: { top: 34, bottom: 56 } })).toBe(false);
   });
 
   it("on Radar with what holds already under a graver one that is still to come: the bar says both", () => {
