@@ -412,3 +412,7 @@ Answer: not usable now, and the published gain near a storm in the first hour is
 - Its low-level rotation tracks in the first hour: 46 of 100 found, 45 of 100 false (63 days of 2017 and 2018; noaa/26116).
 - New storms are its weak side: found 3 in 10 when they come up 2 to 3 hours after the start, 7 to 9 in 10 when an hour old at the start (noaa/45431).
 - RRFS: regular since 2026-11-03, hourly, with subhourly fields, free on AWS (noaa-rrfs-ops-pds, from 2026-08-13): all of it lies in closed days. One run and not 18, so nearer to the HRRR than to WoFS.
+
+## 2026-12-30: 289 older radar days read for RADAR-ONLY.md
+
+No try of this path, and no outcome was read. The frozen reader went over the 289 days of `first-half-2-start.txt` (2015 to 2019-09-25): 446,468 rows, 83,352 of them above the reading border of 0.02049, and of 100 of these 98 had at least one reading from the radar. No day had to be left aside. On one day (2015-05-17) the archive has no radar files at the hours needed, so its 49 rows stay without a reading. The lists, checksums and what was missing by day: `first-2/` on the branch radar-only-data; `teach-pictures-2.parquet` there has the checksums of the pictures of 244 days of `teach` (the pictures, about 960 MB, aren't in git). Six tries are left, and the 205 days are untouched.
