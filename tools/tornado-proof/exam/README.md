@@ -56,3 +56,5 @@ The 55 days are used up for this version and for small changes of it.
 **How it was run.** Path 1's part is version 1's own exam rows (cc4d7913…), because the final model has learned days next to these. Path 2's kept models and the line leave out 3 days on both sides by themselves. The 52,241 rows were done at 13:38 UTC, and their SHA-256 (327d902e7a8451978c84bafbb0d79eae152b26c6a444655a807bf6910f30e499) was pushed before any tornado was read for them (a766b1d59). On three days NOAA's archive lacks one or two of path 2's 381 radar grids. Counted a second way by the keeper: the same 25 of 77, 24 tornadoes found.
 
 The 55 days are used up for version 2 too.
+
+*The rows themselves* lie here since 2026-12-30 13:36 UTC, `rows-version-2.csv.gz`; unpacked they have the checksum above. They hold no outcome. The builder of version 3 needs them for the brake of the radar-only package (`VERSION-3.md`): the 55 days are among its days to learn and to be judged on.
