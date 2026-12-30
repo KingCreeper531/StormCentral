@@ -51,3 +51,12 @@ The keeper's yes is for one count, with these four:
 4. If it isn't closed, a cleaned key is a new idea with a rule of its own, not part of version 3's, and it doesn't touch path 1's tries.
 
 The line on tornadoes with clear debris is given with its count and its 90% range. It decides nothing.
+
+## The first count is void: my mistake (2026-12-30, 06:34 UTC)
+Counted once at 06:33 UTC with 7936c3146. **Every look stood about 6 km off its place.** The table's direction and distance (`az`, `km`) lead to the storm list's place, but rotations and debris are measured from where the tornado usually is (5 km behind, 3.7 km to the right). The program took one for the other. It showed because the rule "moved" 14 of 36 tornadoes of EF2 and stronger, the best surveyed ones, and changed more than for a made-up key.
+
+What it said, for the record only: 19.4 of 100 [99%: 11.7 to 30.9] changed, 1 of 6 confirmed starts moved all the same, 1 of 31 with clear debris early (`results/answer-key-wrong-places.txt`). By the letter that is closed too (1 of 6 is more than 1 in 20), but it says nothing about the record.
+
+**Mended:** `middle()` in `answer_key.py`, with a test. Nothing else is changed: not the rule, not the stop, not the days. Checked without the record on 817 looks of 40 days against the frozen package's own place: 0.1 km apart in the middle, 3.5 km at 95 of 100 (there the row that was asked for isn't in the small table). With made-up tornadoes the mended program changes 19.5 of 100, 16.2 with rule 4 cut.
+
+**A second count needs the keeper's yes.** Known by then: the numbers above, so it is no longer blind.

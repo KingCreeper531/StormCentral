@@ -16,6 +16,7 @@ import pandas as pd
 
 KM = 111.195
 NEAR_RADAR, TOGETHER, GAP_S, EARLY_S = 100, 10, 720, 300
+BEHIND, RIGHT = 5.0, 3.7  # km, tornado-proof/judge.py
 
 
 def off(la, lo, lb, lob):
@@ -24,6 +25,15 @@ def off(la, lo, lb, lob):
 
 def moved(la, lo, e, n, s):
     return la + n * s / 1000 / KM, lo + e * s / 1000 / (KM * math.cos(math.radians(la)))
+
+
+def middle(site, az, km, e, n):
+    """The table gives the way to the storm list's place; rotations and debris are measured from where the tornado usually is."""
+    la = site[0] + km * math.cos(math.radians(az)) / KM
+    lo = site[1] + km * math.sin(math.radians(az)) / (KM * math.cos(math.radians(la)))
+    v = math.hypot(e, n)
+    e, n = (e / v, n / v) if v > 1 else (0.0, 0.0)
+    return la - (BEHIND * n + RIGHT * e) / KM, lo + (RIGHT * n - BEHIND * e) / (KM * math.cos(math.radians(la)))
 
 
 def clear(looks, loose=False):
@@ -149,6 +159,8 @@ def test():
     assert len(o) == 1 and (o[0]["t0"], o[0]["t1"]) == (3000, 3900)
     assert len(f([deb(3000, 3900), deb(3000, 3900)], [])[0]) == 1
     assert f([[look(0), look(300, 1.2, 16), look(600)]], [])[0] == [] and len(f([[look(0), look(300, 1.2, 16), look(600)]], [], loose=True)[0]) == 1
+    a, b = middle((35.0, -97.0), 90, 50, 10.0, 0.0)  # a storm 50 km east that moves east: 5 km behind is west, 3.7 km to the right is south
+    assert abs((a - 35) * KM + 3.7) < 0.05 and abs((b + 97) * KM * math.cos(math.radians(35)) - 45) < 0.05
     print("the rule does what the page says")
 
 
@@ -189,10 +201,8 @@ def count(tools, looks, rows, work, base):
                 L = []
                 for x in v.itertuples():
                     i = scan.SITES.index(x.site)
-                    a = math.radians(x.az)
-                    la = scan.SLAT[i] + x.km * math.cos(a) / KM
-                    lo = scan.SLON[i] + x.km * math.sin(a) / (KM * math.cos(math.radians(la)))
                     j = int(np.abs(t - x.start).argmin())
+                    la, lo = middle((scan.SLAT[i], scan.SLON[i]), x.az, x.km, float(e[j]), float(n[j]))
                     sp = json.loads(x.spots) if isinstance(x.spots, str) else []
                     c = [(p[2], p) for p in sp if math.hypot(p[0], p[1]) <= 7]
                     p = max(c, key=lambda q: q[0])[1] if c else (0, 0)

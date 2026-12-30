@@ -1,0 +1,22 @@
+47499 examples on 183 of 244 days, weight 8844: yes 159, left out 217, no 8468
+rule       changed for each 100 yes: 19.4 [99%: 11.7 to 30.9]; become yes 16.8, stop being yes 2.6; of all examples 0.35
+without 4  changed for each 100 yes: 10.8 [99%: 5.0 to 18.5]; become yes 8.3, stop being yes 2.5; of all examples 0.19
+loose      changed for each 100 yes: 156.0 [99%: 109.5 to 225.0]; become yes 143.4, stop being yes 12.7; of all examples 2.80
+rule 4 makes yes of a no, for each 1,000 noes: days without a recorded tornado 0.59, with one 1.69
+with rule 4 cut by that: 16.2
+
+297 tornadoes with a look near the start within 100 km
+rule: {'0 unchanged': 241, '2 place': 49, '3 later': 6, '1 earlier': 1}  looser sign: {'0 unchanged': 196, '2 place': 43, '3 later': 32, '1 earlier': 26}
+              tornadoes  time_moved  place  with_debris  debris_early
+group                                                                
+EF0, unknown        133           1     14            8             0
+EF1                 128           1     21           10             0
+EF2+                 36           5     14           13             1
+           tornadoes  time_moved  place  with_debris  debris_early
+far                                                               
+0-50 km          118           1     21           16             1
+50-100 km        179           6     28           15             0
+of 31 with clear debris 1 had it 5 minutes or more before the recorded start
+  of 100: 3.2 [90%: 0.0 to 11.1]
+starts the radar confirms, their debris left out: 1 of 6 moved by rules 2 and 3 all the same
+moved 10 minutes later by hand, of those with clear debris in the first 10 minutes: 1 of 18 moved back
