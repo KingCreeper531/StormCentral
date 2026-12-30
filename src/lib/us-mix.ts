@@ -14,7 +14,6 @@
 import type { Forecast } from "./api/forecast-shape";
 import { isIce, isStorm, withDayChances } from "./day-chance";
 import { skyCode } from "./weather/sky";
-import { depthsAt, snowAt, withItsSnow } from "./weather/warm-snow";
 
 type Series = (number | null)[];
 
@@ -214,10 +213,8 @@ function rainyByQuarters(base: Forecast, chance: Series): boolean[] {
  * The best match with the National Blend mixed in (pure). Hours and days the Blend doesn't have stay as they were.
  * `deep`: how deep the place lies below the land around it (lib/valley `valleyDepth`).
  */
-export function mixUs(single: Forecast, nbm: Blend, now = single.fetchedAt / 1000, deep = 0): Forecast {
-  if (!covers(nbm, now)) return single;
-  // Its snow is judged by the mixed temperatures (`withDayChances` at the end).
-  const base = withItsSnow(single);
+export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, deep = 0): Forecast {
+  if (!covers(nbm, now)) return base;
   // What was moved to the place's height stays as it is: the valleys' cold was measured on the squares' own lows.
   if (!isNum(nbm.ground)) deep = 0;
   const h = base.hourly;
@@ -341,7 +338,6 @@ export function mixUs(single: Forecast, nbm: Blend, now = single.fetchedAt / 100
   // The wind higher up is the best match's alone: never less than what blows at the ground.
   for (const key of ["wind80", "wind120", "wind180"] as const) hourly[key] = h[key].map((v, i) => (has[i] && isNum(v) && isNum(hourly.wind10[i]) ? Math.max(v, hourly.wind10[i]!) : v));
 
-  hourly.snowfall = depthsAt(hourly.snowfall, hourly.temp);
   // The Blend's codes have no freezing rain, so the best match's stays: ice is what people have to know about.
   // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky. Thunder keeps its own (`isStorm`).
   const own = hourly.code.map((code, i) => {
@@ -393,7 +389,7 @@ export function mixUs(single: Forecast, nbm: Blend, now = single.fetchedAt / 100
     // Sure to rain, and none of its hours or the Blend says so: then as in its likeliest hour.
     if ((f.daily.precipProbMax[k] ?? 0) >= SURE && !isWet(f.daily.code[k]!)) {
       const most = falls.reduce((a, b) => ((hourly.precipProb[b] ?? 0) > (hourly.precipProb[a] ?? 0) ? b : a), falls[0]!);
-      f.daily.code[k] = snowAt(wetCode(hourly.precip[most] ?? null, hourly.snowfall[most] ?? null, hourly.temp[most] ?? null), hourly.temp[most]);
+      f.daily.code[k] = wetCode(hourly.precip[most] ?? null, hourly.snowfall[most] ?? null, hourly.temp[most] ?? null);
     }
   }
   return f;

@@ -18,7 +18,7 @@ import { withoutWarmSnow } from "./weather/warm-snow";
 import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
-type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes" | "warmSnow"> & {
+type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes" | "mixed"> & {
   hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code"> & Partial<Pick<Forecast["hourly"], "cloud" | "isDay" | "precip" | "snowfall" | "temp">>;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
   current?: Forecast["current"];
@@ -218,7 +218,7 @@ function restOfToday<F extends Chances>(f: F, now: number): F {
  * models that have chances of their own, it stays the largest hour's, as Open-Meteo has it: nobody has measured those. `own`: the hours' codes, where unlikely ones have the sky's already (`Forecast.codes`).
  */
 export function withDayChances<F extends Chances>(raw: F, model: string | null = null, now = raw.fetchedAt, codes = raw.codes ?? raw.hourly.code): F {
-  const f = withoutWarmSnow({ ...raw, codes });
+  const f = model === "ncep_nbm_conus" ? { ...raw, codes } : withoutWarmSnow({ ...raw, codes }, !model && (!raw.source || raw.source === "auto") && (raw.us ?? in48(raw.lat, raw.lon)) === true);
   const own = f.codes!;
   if (!WITH_BLEND.has(model) || !worksOutDays(f)) return skyWhereUnlikely(restOfToday(f, now), now, own);
   const sixHourly = sixHourlyFrom(f);

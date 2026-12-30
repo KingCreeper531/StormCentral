@@ -77,7 +77,7 @@ describe("600 made-up days with everything in them", () => {
       { code: 95, parts: [[8, 9, 61, 90], [9, 11, 95, 30]] },
     ].map(({ code, parts, own = false }) => {
       const at = any.hourly.time.map((_, i) => parts.find(([a, b]) => i > a! && i <= b!) ?? [0, 0, 3, 3]);
-      const f = { ...any, codes: undefined, hourly: { ...any.hourly, code: at.map((p) => p[2]!), precipProb: at.map((p) => p[3]!), precip: at.map((p) => (p[2]! > 50 ? 1.5 : 0)), snowfall: at.map((p) => (p[2] === 75 ? 2 : 0)) }, daily: { ...any.daily, code: [code, ...any.daily.code.slice(1)] } };
+      const f = { ...any, codes: undefined, hourly: { ...any.hourly, code: at.map((p) => p[2]!), precipProb: at.map((p) => p[3]!), precip: at.map((p) => (p[2]! > 50 ? 1.5 : 0)), snowfall: at.map((p) => (p[2] === 75 ? 2 : 0)), temp: at.map((p, i) => (p[2] === 75 ? -1 : any.hourly.temp[i]!)) }, daily: { ...any.daily, code: [code, ...any.daily.code.slice(1)] } };
       return { f: withDayChances(f, null, then), now: then, own };
     });
     const of = [...some.map((d) => ({ ...d, own: false })), ...made].map(({ f, now, own }) => {

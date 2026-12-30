@@ -23,7 +23,7 @@ function forecast(hours: HourOf[], { daily = 73, tMax = 16.1, tMin = -1.7 } = {}
   return {
     lat: 41.71, lon: -72.21, elevation: 80, timezone: "America/New_York", utcOffsetSeconds: -18_000, fetchedAt: NOW, minutely15: null,
     current: { time: NOW / 1000, temp: 14.4, feelsLike: 14, code: 63, cloud: 100, isDay: 0, precip: 1, windSpeed: 3, windDir: 180, windGust: 5 },
-    hourly: { time: n.map((i) => MIDNIGHT / 1000 + i * 3600), code: n.map((i) => of(i)[0]), precipProb: n.map((i) => of(i)[1]), precip: n.map((i) => of(i)[2] ?? 0), snowfall: n.map((i) => of(i)[3] ?? 0), temp: n.map((i) => (i <= 8 ? 14 : 1)), cloud: n.map(() => 90), wind10: n.map(() => 3), gust10: n.map(() => 5) },
+    hourly: { time: n.map((i) => MIDNIGHT / 1000 + i * 3600), code: n.map((i) => of(i)[0]), precipProb: n.map((i) => of(i)[1]), precip: n.map((i) => of(i)[2] ?? 0), snowfall: n.map((i) => of(i)[3] ?? 0), temp: n.map((i) => (i <= 8 && of(i)[0] < 70 ? 14 : 1)), cloud: n.map(() => 90), wind10: n.map(() => 3), gust10: n.map(() => 5) },
     daily: { time: [MIDNIGHT / 1000, MIDNIGHT / 1000 + 86_400], code: [daily, 3], tMax: [tMax, 3], tMin: [tMin, -4], precipSum: [12, 0], precipProbMax: [100, 2], windMax: [5, 5], gustMax: [8, 8], uvMax: [1, 1] },
   } as unknown as Forecast;
 }

@@ -372,25 +372,29 @@ final class StoredForecast {
         return cloud <= 12.5 ? 0 : cloud <= 37.5 ? 1 : cloud <= 62.5 ? 2 : cloud <= 87.5 ? MOSTLY_CLOUDY : 3;
     }
 
-    /** °C: under the first a forecast's snow is snow, from the second on rain, and both between them (lib/weather/warm-snow.ts, held to warm-snow.json). */
-    private static final double SNOW_UNDER = 4;
-    private static final double RAIN_FROM = 5;
+    /**
+     * From how many °C on a forecast's snow is rain (lib/weather/warm-snow.ts has the count): Open-Meteo's best match in the
+     * lower 48, which the page has stored as the mix, any other, and the National Blend, whose word holds.
+     */
+    static double rainFrom(JSONObject stored, String model) {
+        if ("ncep_nbm_conus".equals(model)) return Double.POSITIVE_INFINITY;
+        return model == null && stored != null && stored.optBoolean("mixed") ? 3 : 5;
+    }
 
-    /** What a forecast's code comes to at so many °C: snow at 10 °C is a mountain's. Any other code stays, and so does snow where nobody knows how warm it is. */
-    static int snowAt(int code, double cold) {
-        if (!isSnow(code) || Double.isNaN(cold) || cold < SNOW_UNDER) return code;
-        if (cold < RAIN_FROM) return 68;
+    /** What a code comes to at so many °C: any but snow stays, and so does snow where nobody knows how warm it is. */
+    static int snowAt(int code, double cold, double from) {
+        if (!isSnow(code) || Double.isNaN(cold) || cold < from) return code;
         return code == 71 ? 61 : code == 73 ? 63 : code == 75 ? 65 : code == 77 ? 51 : code == 85 ? 80 : 82;
     }
 
     /** The colder end of an hour, by what is known of it. */
-    static double colder(double from, double to) {
-        return Double.isNaN(from) ? to : Double.isNaN(to) ? from : Math.min(from, to);
+    static double colder(double begin, double end) {
+        return Double.isNaN(begin) ? end : Double.isNaN(end) ? begin : Math.min(begin, end);
     }
 
-    /** An hour with its snow only where it's cold enough. */
-    static Hour hour(long at, int code, double chance, double mm, double cm, double cold) {
-        return new Hour(at, snowAt(code, cold), chance, mm, cold >= RAIN_FROM ? 0 : cm);
+    /** An hour with snow, and its centimeters, only where it's cold enough. */
+    static Hour hour(long at, int code, double chance, double mm, double cm, double cold, double from) {
+        return new Hour(at, snowAt(code, cold, from), chance, mm, cold >= from ? 0 : cm);
     }
 
     /** The higher code, but an overcast sky before a mostly cloudy one. */
