@@ -28,8 +28,9 @@ export type Answered =
       stayed?: Record<string, number>;
       /** Some of its files didn't come: worth asking for again soon. */
       missing?: true;
-      /** One came that we didn't have. */
+      /** One came that we didn't have, or one is missing that wasn't before. */
       came?: true;
+      anew?: true;
       /** Its server wants to be left alone for so long. */
       waitMs?: number;
       /** For the next start (./stay): the app never gets it. */
@@ -52,7 +53,10 @@ function around(shape: Exact): [number, number, number, number] {
 }
 
 export function answered(id: string, { read, out, ...rest }: Got): Exclude<Answered, { failed: string }> {
-  const kept = out.slice(0, WARNINGS_MOST);
+  // Those that only stay go first where there are too many.
+  const stays = (o: Got["out"][number]) => !!rest.stayed && o.warning.id in rest.stayed;
+  const most = new Set(out.length > WARNINGS_MOST ? [...out.filter((o) => !stays(o)), ...out.filter(stays)].slice(0, WARNINGS_MOST) : out);
+  const kept = out.filter((o) => most.has(o));
   // By the shapes as they came: a splinter that the map leaves out can lie far from all that is drawn.
   const boxes = kept.filter((o) => o.exact.length).map((o) => around(o.exact));
   const pick = (i: 0 | 1 | 2 | 3, how: (...n: number[]) => number) => boxes.reduce((a, b) => how(a, b[i]), boxes[0]![i]);

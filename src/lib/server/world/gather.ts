@@ -22,8 +22,10 @@ export interface Got {
   stayed?: Record<string, number>;
   /** Files it names that didn't come: asked for again soon, without the list (`again`). */
   missing?: true;
-  /** At least one file came that we didn't have. */
+  /** At least one file came that we didn't have, */
   came?: true;
+  /** or one is missing that wasn't before. */
+  anew?: true;
   /** Its server wants to be left alone for so long. */
   waitMs?: number;
   /** For a restart (./stay). */
@@ -41,12 +43,21 @@ export interface Memory {
   lists: Map<string, { body: Buffer; tag: string | null }>;
   /** Epoch ms: until then its server wants to be left alone after an answer nobody could read. */
   notBefore?: number;
+  /** Files that got "too many requests", and until when their server wants to be left alone, epoch ms; and all of them, after two such answers in a row. Neither is asked for between two rounds. */
+  refused: Map<string, number>;
+  allRefused?: number;
+  /** What was missing the last time (Japan's: by office and danger, with its newest file). */
+  missed: ReadonlySet<string>;
   /** What the last answer had, from before a restart too. */
   before?: Before;
   /** Japan's alone. */
   japan?: JapanMemory;
 }
-export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map() });
+export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map(), refused: new Map(), missed: new Set() });
+
+/** Whether a file is left alone now. `again`: between two rounds. */
+export type Rests = (url: string, again: boolean) => boolean;
+const restsIn = (memory: Memory, stopped: () => boolean): Rests => (url, again) => stopped() || [memory.allRefused, memory.refused.get(url)].some((until) => until != null && (again || Date.now() < until));
 
 /** Identifiers that are remembered over a restart. */
 const KNOWN_MOST = 500;
@@ -62,6 +73,8 @@ const TRIES = 8;
 const UNUSABLE_MS = 30 * 60_000;
 /** Between two rounds one file after the other, and none is begun after this long: the others' rounds don't wait. */
 export const AGAIN_FOR_MS = 5_000;
+/** And no more than so many: one that refuses at once would get hundreds of requests a minute. */
+export const AGAIN_MOST = 20;
 /** In a round, files that failed before: once one of them, or of the new ones, has kept us waiting, none is begun after this long. Room for two turns. */
 const FAILED_FOR_MS = 25_000;
 /** And this is the end for them then, for the other countries' sake. */
@@ -162,19 +175,38 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
   let goodMs = 0;
   const round = within(ROUND_MS, how);
   let waitMs: number | undefined;
+  const listed: readonly string[] = source.feed.kind === "list" || source.feed.kind === "plain" ? source.feed.urls : source.feed.kind === "jma" ? [source.feed.url, source.feed.week] : [source.feed.url];
+  if (!again && Date.now() >= (memory.allRefused ?? 0)) memory.allRefused = undefined;
+  /** Files refused with 429, one after the other as their answers come. */
+  let inRow = 0;
+  let stopped = false;
   const heard: Ask = async (url, most, since) => {
     if (waitMs != null) throw new Error("its server wants to be left alone");
+    const isList = listed.includes(url);
     const got = await round.how(url, most, since).catch((err: unknown) => {
-      if (err instanceof Refused && err.status === 429) waitMs = Math.max(waitMs ?? 0, err.waitMs);
+      if (err instanceof Refused) {
+        if (err.status !== 429) inRow = 0;
+        else if (isList) waitMs = Math.max(waitMs ?? 0, err.waitMs);
+        else {
+          memory.refused.set(url, Date.now() + err.waitMs);
+          if (++inRow < 2) throw err;
+          stopped = true;
+          memory.allRefused = Math.max(memory.allRefused ?? 0, Date.now() + err.waitMs);
+        }
+      }
       throw err;
     });
+    if (!isList) {
+      inRow = 0;
+      memory.refused.delete(url);
+    }
     if (got !== "same") goodMs = Math.max(goodMs, got.goodMs ?? 0);
     return got;
   };
   try {
     const { before } = memory;
     const lists = source.feed.kind === "list" ? source.feed.urls.every((url) => memory.lists.has(url)) : !!memory.japan?.seen;
-    const got = await read(source, memory, now, heard, fresh, again && before && lists ? before.at : null, round.end);
+    const got = await read(source, memory, now, heard, fresh, again && before && lists ? before.at : null, round.end, restsIn(memory, () => stopped));
     for (const [url, list] of fresh) memory.lists.set(url, list);
     // Nothing is remembered of an empty list: the last one that named something still counts.
     if (!got.empty) memory.before = { out: got.out, at: got.read.readAt, stayed: got.stayed ?? {}, trail: got.trail ?? null };
@@ -203,8 +235,8 @@ export function limited({ read, out, ...rest }: Got, one = CORNERS_MOST, all = C
 }
 
 /** `listed`: when the list came that this goes by, or null to ask for it. */
-async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"], listed: number | null, end: number): Promise<Got> {
-  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how, listed, end);
+async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"], listed: number | null, end: number, rests: Rests): Promise<Got> {
+  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how, listed, end, memory, rests);
   const get = async (url: string, most: number): Promise<Buffer> => {
     const before = memory.lists.get(url);
     if (listed != null) return before!.body;
@@ -235,6 +267,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   };
   let missing = false as boolean;
   let came = false as boolean;
+  let anew = false as boolean;
   let madeAt: number | null = null;
   let newest = 0;
   const take = (file: Buffer): Message | null => {
@@ -295,17 +328,19 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
       const had = emptied();
       if (had) return had;
     }
-    for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!files.has(url)) known.delete(url);
+    for (const known of [memory.files, memory.tries, memory.refused]) for (const url of known.keys()) if (!files.has(url)) known.delete(url);
     const tried = (url: string) => memory.tries.get(url) ?? { at: 0, unusable: 0, none: false };
     const leftAlone = (url: string) => tried(url).unusable >= TRIES && Date.now() - tried(url).at < UNUSABLE_MS;
     // New ones first, then the one that was asked for longest ago: else some that never answer would keep the others from their turn.
-    const todo = [...files].filter((url) => !memory.files.has(url) && !leftAlone(url) && !(listed != null && tried(url).none)).sort((a, b) => tried(a).at - tried(b).at);
+    const again = listed != null;
+    const todo = [...files].filter((url) => !memory.files.has(url) && !leftAlone(url) && !(again && tried(url).none)).sort((a, b) => tried(a).at - tried(b).at).slice(0, again ? AGAIN_MOST : undefined);
     const began = Date.now();
     let waited = false;
     const enough = (url: string) => (listed != null ? AGAIN_FOR_MS : tried(url).at && waited ? FAILED_FOR_MS : ENOUGH_MS);
     const failed = within(FAILED_END_MS, how);
     const next = async () => {
       for (let url = todo.shift(); url && Date.now() - began < enough(url) && Date.now() < end; url = todo.shift()) {
+        if (rests(url, again)) continue;
         const asked = Date.now();
         let [none, cut] = [false, false];
         const got = await (tried(url).at && waited ? failed.how : how)(url, CAP_MOST, null).catch((err: unknown) => {
@@ -322,11 +357,13 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
         // Not had, or a page of the server's own in its place (Mexico's): missing until it comes.
         if (!got && Date.now() - asked >= WAITED_MS) waited = true;
         // One that was cut off is the first the next time: it may have been about to come.
-        memory.tries.set(url, { at: cut ? 1 : Date.now(), unusable: tried(url).unusable + (got ? 1 : 0), none });
+        // Something unusable counts once a round: between two of them a file that is just being made would use up all its tries.
+        memory.tries.set(url, { at: cut ? 1 : Date.now(), unusable: tried(url).unusable + (got && !again ? 1 : 0), none });
       }
     };
     await Promise.all(Array.from({ length: listed != null ? 1 : AT_ONCE }, next));
     failed.over();
+    const missed = new Set<string>();
     for (const url of files) {
       const m = memory.files.get(url);
       if (m) {
@@ -334,8 +371,11 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
         continue;
       }
       gaps.push(url);
-      if (!leftAlone(url) && !tried(url).none) missing = true;
+      missed.add(url);
+      if (!memory.missed.has(url)) anew = true;
+      if (!leftAlone(url) && !tried(url).none && !rests(url, true)) missing = true;
     }
+    memory.missed = missed;
   }
   const read = new Set(messages.map((m) => m.id.toLowerCase()));
   const known = new Set(source.lists === "sent" ? [...(before?.trail?.known ?? []).filter((id) => !read.has(id)), ...read] : []);
@@ -355,6 +395,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     ...(Object.keys(rest.stayed).length && { stayed: rest.stayed }),
     ...(missing && { missing: true as const }),
     ...(came && { came: true as const }),
+    ...(anew && { anew: true as const }),
     trail: { named: Object.fromEntries(named), from: { ...Object.fromEntries(Object.entries(from).filter(([id]) => ids.has(id))), ...rest.from }, taken: takenBy(kept.taken, addressOf, named, at, source.lists === "sent"), known: [...known].slice(-KNOWN_MOST) },
   };
 }

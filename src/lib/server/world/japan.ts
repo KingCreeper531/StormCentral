@@ -6,7 +6,7 @@ import { JMA_MOST, jmaDanger, jmaLevel, jmaWords, readJma, type JmaReport } from
 import type { Out } from "../../world/in-effect";
 import { gravity } from "../../world/order";
 import type { WorldSource } from "../../world/sources";
-import { AGAIN_FOR_MS, ROUND_MS, type Ask, type Got } from "./gather";
+import { AGAIN_FOR_MS, AGAIN_MOST, ROUND_MS, type Memory, type Rests, type Ask, type Got } from "./gather";
 import { nameOf, together } from "./japan-areas";
 
 type Feed = Extract<WorldSource["feed"], { kind: "jma" }>;
@@ -89,7 +89,7 @@ function warningsOf(report: JmaReport, key: string, stamp: string, source: World
   });
 }
 
-export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask, listed: number | null = null, end = Date.now() + ROUND_MS): Promise<Got> {
+export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask, listed: number | null = null, end = Date.now() + ROUND_MS, all: Pick<Memory, "missed"> = { missed: new Set() }, rests: Rests = () => false): Promise<Got> {
   const list = async (url: string) => {
     const got = await how(url, LIST_MOST, null);
     return look(got === "same" ? "" : new TextDecoder().decode(got.body), feed);
@@ -116,10 +116,12 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
   // At the start it's some 200 files: what isn't there at the end comes the next time.
   const until = listed != null ? Date.now() + AGAIN_FOR_MS : end;
   let came = false as boolean;
-  const todo = [...memory.waiting.keys()];
+  const again = listed != null;
+  const todo = [...memory.waiting.keys()].slice(0, again ? AGAIN_MOST : undefined);
   const next = async () => {
     for (let key = todo.shift(); key && Date.now() < Math.min(until, end); key = todo.shift()) {
       const files = memory.waiting.get(key)!;
+      if (rests(files[0]!.url, again)) continue;
       let withdrawn = false;
       let had = true;
       for (const { url, stamp } of files) {
@@ -161,7 +163,10 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
 
   const out = [...memory.known.values()].flatMap((k) => k.out);
   out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
+  const files = [...memory.waiting.values()].map((f) => f[0]!.url);
+  const anew = files.some((url) => !all.missed.has(url));
+  all.missed = new Set(files);
   const undrawn = out.filter((o) => !o.warning.area || o.warning.area.lacking).length;
-  return { read: { readAt: listed ?? now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out, ...(memory.waiting.size && { missing: true as const }), ...(came && { came: true as const }) };
+  return { read: { readAt: listed ?? now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out, ...(files.some((url) => !rests(url, true)) && { missing: true as const }), ...(came && { came: true as const }), ...(anew && { anew: true as const }) };
 }
 const doubted = (o: Out): Out => ({ ...o, warning: { ...o.warning, maybeWithdrawn: true } });

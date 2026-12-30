@@ -141,12 +141,94 @@ describe("the files of a list that didn't come", () => {
     expect(t.taken().sort()).toEqual(["LIST", "gone", "late"]);
   });
 
-  it("too many requests: no other one follows, and it hands on how long its server wants to be left alone", async () => {
-    const s = service(Array.from({ length: 9 }, (_, i) => `f${i}`), Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`f${i}`, new Refused(429, "x", 900_000)])));
-    const got = await gather(is, newMemory(), NOW, s.how);
-    expect([got.waitMs, got.read.unread]).toEqual([900_000, 9]);
-    expect(s.taken().length).toBeLessThanOrEqual(4);
+  it("too many requests for one file: the others are asked for all the same, that one not between two rounds, nor before its time", async () => {
+    const s = service(["busy", "west", "slow"], { busy: new Refused(429, "x", 400_000), west: fixture("is-snowstorm-allclear") });
+    const memory = newMemory();
+    const got = await gather(is, memory, NOW, s.how);
+    expect([got.waitMs, got.missing, got.read.unread]).toEqual([undefined, true, 2]);
+    s.taken();
+    await gather(is, memory, NOW, s.how, true);
+    expect(s.taken()).toEqual(["slow"]);
+    for (const [at, files] of [[300_000, ["LIST", "slow"]], [600_000, ["LIST", "busy", "slow"]]] as const) {
+      vi.setSystemTime(NOW + at);
+      await gather(is, memory, Date.now(), s.how);
+      expect(s.taken().sort(), String(at)).toEqual(files);
+    }
+    // The only one that's missing isn't worth a look.
+    s.web.slow = fixture("is-snowstorm-update-allclear");
+    vi.setSystemTime(NOW + 1_200_000);
+    expect((await gather(is, memory, Date.now(), s.how)).missing).toBeUndefined();
+  });
+
+  it("two in a row end the round for all files, for as long as their server says; the list is asked with each round all the same", async () => {
+    for (const waitMs of [900_000, 0]) {
+      vi.setSystemTime(NOW);
+      const names = Array.from({ length: 9 }, (_, i) => `f${i}`);
+      const s = service(names, Object.fromEntries(names.map((n) => [n, new Refused(429, "x", waitMs)])));
+      const memory = newMemory();
+      const got = await gather(is, memory, NOW, s.how);
+      expect([got.waitMs, got.missing, got.read.unread]).toEqual([undefined, undefined, 9]);
+      expect(s.taken().length).toBeLessThanOrEqual(5);
+      await gather(is, memory, NOW, s.how, true);
+      expect(s.taken()).toEqual([]);
+      vi.setSystemTime(NOW + 300_000);
+      await gather(is, memory, Date.now(), s.how);
+      expect(s.taken().length, String(waitMs)).toBe(waitMs ? 1 : 4);
+      for (const n of names) s.web[n] = Buffer.from(fixture("is-snowstorm-allclear").toString().replace(/<identifier>[^<]*/, `<identifier>${n}`));
+      vi.setSystemTime(NOW + 1_300_000);
+      expect((await gather(is, memory, Date.now(), s.how)).read.unread).toBe(0);
+    }
+  });
+
+  it("with another answer between them they aren't in a row; for the list itself nothing follows at all", async () => {
+    const names = ["a", "west", "b", "c"];
+    let last = Promise.resolve();
+    const s = service(names, { a: new Refused(429, "x", 0), west: fixture("is-snowstorm-allclear"), b: new Refused(429, "x", 0), c: fixture("is-snowstorm-update-allclear") });
+    // One after the other, as they're asked for.
+    const how: Ask = (...q) => {
+      const mine = last.then(() => s.how(...q));
+      last = mine.then(() => {}, () => {});
+      return mine;
+    };
+    expect((await gather(is, newMemory(), NOW, how)).out).toHaveLength(2);
     await expect(gather(is, newMemory(), NOW, async () => Promise.reject(new Refused(429, "x", 5_000)))).rejects.toMatchObject({ waitMs: 5_000 });
+  });
+
+  it("at a storm's start: a file that answers with something unusable for minutes is there with the next round, however many looks there were", async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `f${i}`);
+    const page = Buffer.from("<html></html>");
+    const s = service(names, Object.fromEntries(names.map((n) => [n, page])));
+    const memory = newMemory();
+    await gather(is, memory, NOW, s.how);
+    const real = (n: string) => Buffer.from(fixture("is-snowstorm-allclear").toString().replace(/<identifier>[^<]*/, `<identifier>${n}`));
+    for (let i = 0; i < 11; i++) {
+      s.web[names[i]!] = real(names[i]!);
+      vi.setSystemTime(NOW + (i + 1) * 20_000);
+      expect(await gather(is, memory, Date.now(), s.how, true)).toMatchObject({ came: true, missing: true });
+    }
+    s.web.f11 = real("f11");
+    vi.setSystemTime(NOW + 300_000);
+    expect((await gather(is, memory, Date.now(), s.how)).read.unread).toBe(0);
+  });
+
+  it("no more than twenty in a look, each in its turn; and it says when another one is missing than the last time", async () => {
+    const names = Array.from({ length: 50 }, (_, i) => `f${i}`);
+    const s = service(names, {});
+    const memory = newMemory();
+    expect((await gather(is, memory, NOW, s.how)).anew).toBe(true);
+    s.taken();
+    const asked: string[] = [];
+    for (let i = 1; i <= 3; i++) {
+      vi.setSystemTime(NOW + i * 20_000);
+      expect((await gather(is, memory, Date.now(), s.how, true)).anew).toBeUndefined();
+      const now = s.taken();
+      expect(now).toHaveLength(20);
+      asked.push(...now);
+    }
+    expect(new Set(asked).size).toBe(50);
+    names.push("new");
+    expect((await gather(is, memory, Date.now(), s.how)).anew).toBe(true);
+    expect((await gather(is, memory, Date.now(), s.how)).anew).toBeUndefined();
   });
 
   it("reads how long from the answer: seconds, a date, nothing, or far too long", async () => {
@@ -197,6 +279,39 @@ describe("the files of a list that didn't come", () => {
     for (let i = 0; i < 2; i++) expect(await gather(jp, memory, Date.now(), how, true)).toMatchObject({ missing: true, read: { readAt: NOW } });
     expect(calls.map((u) => u.slice(feed.files.length, -4)).sort()).toEqual([...names].sort());
   });
+
+  it("Japan's refusals: one office waits alone, two in a row end the round, and its lists are asked all the same", async () => {
+    const jp = sourceOf("jp")!;
+    const feed = jp.feed as Extract<typeof jp.feed, { kind: "jma" }>;
+    const names = Array.from({ length: 8 }, (_, i) => `20261228210314_0_VPWW61_18000${i}`);
+    let busy = new Set([names[0]!]);
+    const files: string[] = [];
+    const how: Ask = async (u) => {
+      if (u === feed.url || u === feed.week) return { body: Buffer.from(`<feed xmlns="x">${names.map((n) => `<entry><id>${feed.files}${n}.xml</id></entry>`).join("")}</feed>`), tag: null };
+      const name = u.slice(feed.files.length, -4);
+      files.push(name);
+      if (busy.has(name)) throw new Refused(429, "x", 400_000);
+      return { body: fixture("jp-thunder-snow"), tag: null };
+    };
+    const memory = newMemory();
+    const first = await gather(jp, memory, NOW, how);
+    expect([first.read.unread, first.missing, first.waitMs]).toEqual([1, undefined, undefined]);
+    files.length = 0;
+    await gather(jp, memory, NOW, how, true);
+    vi.setSystemTime(NOW + 180_000);
+    await gather(jp, memory, Date.now(), how);
+    expect(files).toEqual([]);
+    vi.setSystemTime(NOW + 540_000);
+    busy = new Set();
+    expect((await gather(jp, memory, Date.now(), how)).read.unread).toBe(0);
+    expect(files).toEqual([names[0]]);
+    // All of them, after a start.
+    busy = new Set(names);
+    files.length = 0;
+    const other = newMemory();
+    expect((await gather(jp, other, Date.now(), how)).missing).toBeUndefined();
+    expect(files.length).toBeLessThanOrEqual(5);
+  });
 });
 
 describe("when a source is asked again", () => {
@@ -230,7 +345,7 @@ describe("when a source is asked again", () => {
         first ||= q.at;
         got.push(`${Math.round((q.at - first) / 1000)}${q.again ? "" : " list"}`);
         const waitMs = Number(/wait (\d+)/.exec(how)?.[1]) * 1000 || undefined;
-        q.answer(how === "fails" || how.startsWith("list wait") ? { source: "is", failed: "timeout", waitMs } : { ...list("is", how !== "whole"), waitMs, ...(how === "came" && { came: true }) });
+        q.answer(how === "fails" || how.startsWith("list wait") ? { source: "is", failed: "timeout", waitMs } : { ...list("is", how !== "whole"), waitMs, ...(how === "came" && { came: true }), ...(how === "another" && { anew: true }), ...(how === "nothing" && { empty: true, missing: undefined }) });
       }
     }
     return got.map((g) => g.split(" ")).map(([at, l]) => [Number(at), l ?? "files"] as const);
@@ -254,6 +369,18 @@ describe("when a source is asked again", () => {
     });
   it("as long as files come, looks follow one another", async () => {
     near(await times(["gap", "came", "came", "gap"], 6 * 60_000), [[0, "list"], [20, "files"], [40, "files"], [60, "files"], [120, "files"], [240, "files"], [300, "list"]]);
+  });
+  it("another one that's missing has looks of its own, whatever an old one has used up; the same one coming and going makes no more than three a round", async () => {
+    near(await times(["gap", "gap", "gap", "gap", "another", "gap"], 11 * 60_000), [[0, "list"], [20, "files"], [80, "files"], [200, "files"], [300, "list"], [320, "files"], [380, "files"], [500, "files"], [600, "list"]]);
+  });
+  it("(a whole hour of it)", async () => {
+    // With each list another one is missing, and with none it comes in between.
+    const got = await times(Array.from({ length: 400 }, () => "another"), 3_600_000);
+    expect(got.filter(([, what]) => what === "list").length).toBeGreaterThanOrEqual(11);
+    expect(got.length).toBeLessThanOrEqual(3_600 / 20 + 12);
+  });
+  it("an empty list all of a sudden is asked for again after 20 s and one minute more, then with its rounds", async () => {
+    near(await times(["whole", "nothing", "nothing", "nothing", "nothing", "whole", "nothing", "whole"], 40 * 60_000), [[0, "list"], [300, "list"], [320, "list"], [380, "list"], [680, "list"], [980, "list"], [1_280, "list"], [1_300, "list"], [1_600, "list"]]);
   });
   it("too many requests: nothing for as long as its server says, and never sooner than its usual time", async () => {
     near(await times(["wait 900", "wait 10", "list wait 700", "whole"], 40 * 60_000), [[0, "list"], [900, "list"], [1_200, "list"], [1_900, "list"]]);

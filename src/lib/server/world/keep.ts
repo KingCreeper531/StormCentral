@@ -25,13 +25,15 @@ const FIRST_ROUND_MS = 3 * 60_000;
 const AGAIN_MS = 15_000;
 /** Files of its list that didn't come are asked for again so soon, each time after the last: three times in a row, then with each round until the list is whole. */
 const MISSING_MS = [20_000, 60_000, 120_000];
+/** A list that has nothing in it all of a sudden is asked for again so soon, twice: it may be there again. */
+const EMPTY_AGAIN_MS = [20_000, 60_000];
 /** A look at those can take: one is begun within its first five seconds, and has twenty to answer (AGAIN_FOR_MS, PATIENCE_MS in ./gather). */
 const LOOK_MS = 25_000;
 /** Its memory, in MB. What's over it ends that process, not the app. */
 const ROOM = 256;
 
 type Read = Exclude<Answered, { failed: string }>;
-export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed" | "missing" | "came" | "waitMs" | "trail" | "empty" | "emptySince"> {
+export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed" | "missing" | "came" | "anew" | "waitMs" | "trail" | "empty" | "emptySince"> {
   /** From before this server started, and its source hasn't answered since: told as an old list however new it is. */
   kept?: true;
   pack: string | null;
@@ -42,8 +44,10 @@ interface Due {
   failures: number;
   /** Next come only the files that didn't, and the list again at `round`. */
   again?: { round: number };
-  /** How often that was done since its list was last whole, or a file came. */
+  /** How often that was done since its list was last whole, a file came, or another one was missing. */
   times?: number;
+  /** How often in a row its list had nothing in it, all of a sudden. */
+  empty?: number;
 }
 interface State {
   known: Map<string, Known>;
@@ -138,14 +142,18 @@ function next(): void {
 }
 
 /** When a source that has answered is asked the next time, and for what. */
-function afterwards(due: Due | undefined, again: boolean, { missing, came, waitMs }: Pick<Read, "missing" | "came" | "waitMs">, everyMs: number): Due {
+function afterwards(due: Due | undefined, again: boolean, { missing, came, anew, empty, waitMs }: Pick<Read, "missing" | "came" | "anew" | "empty" | "waitMs">, everyMs: number): Due {
   const now = Date.now();
   // "Too many requests": nothing for as long as it says, and never sooner than its usual time.
   if (waitMs != null) return { at: now + Math.max(everyMs, waitMs), failures: 0 };
+  if (empty) {
+    const n = due?.empty ?? 0;
+    return { at: now + Math.min(EMPTY_AGAIN_MS[n] ?? everyMs, everyMs), failures: 0, empty: n + 1 };
+  }
   const round = (again && due?.again?.round) || now + everyMs;
   if (!missing) return { at: round, failures: 0 };
   // One that had to yield until the round came isn't one.
-  const times = came ? 0 : (due?.times ?? 0) + (again ? 1 : 0);
+  const times = came || anew ? 0 : (due?.times ?? 0) + (again ? 1 : 0);
   const soon = now + (MISSING_MS[times] ?? Infinity);
   return soon < round ? { at: soon, failures: 0, again: { round }, times } : { at: round, failures: 0, times };
 }

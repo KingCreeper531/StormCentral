@@ -28,11 +28,11 @@ export function reader(how: Ask = ask, writeEveryMs?: number) {
     let memory = memories.get(id);
     if (!memory) memories.set(id, (memory = { ...newMemory(), before: beforeOf(lists?.of(id, now)) }));
     try {
-      const { empty, missing, came, waitMs, ...got } = answered(id, await gather(source, memory, now, how, again));
+      const { empty, missing, came, anew, waitMs, ...got } = answered(id, await gather(source, memory, now, how, again));
       if (!empty) lists?.got(got, now);
       else if (memory.before?.emptySince != null) lists?.empty(id, memory.before.emptySince, now);
       const unkept = lists?.trouble();
-      return forTheApp({ ...got, missing, came, waitMs, ...(unkept && { unkept }) });
+      return forTheApp({ ...got, empty, missing, came, anew, waitMs, ...(unkept && { unkept }) });
     } catch (err) {
       const { message, waitMs } = err instanceof Error ? (err as Error & { waitMs?: number }) : { message: "?" };
       return { source: id, failed: message.slice(0, 200), ...(waitMs != null && { waitMs }) };

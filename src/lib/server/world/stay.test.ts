@@ -9,7 +9,7 @@ import { placeIn } from "../../world/shape";
 import { sourceOf } from "../../world/sources";
 import { tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
-import type { Answered } from "./answered";
+import { answered, type Answered } from "./answered";
 import type { Ask } from "./gather";
 import { NAME } from "./kept-lists";
 import { reader } from "./reader";
@@ -555,6 +555,13 @@ describe("a list of what was sent", () => {
       expect(got.ids).toContain(ID);
       expect(got.doubt).toEqual([]);
     });
+});
+
+it("where there are more than can be told, those that were read come before those that only stay", () => {
+  const w = (id: string, severity: string) => ({ warning: { id, severity, area: null, level: null } as unknown as WorldWarning, exact: [], words: [] });
+  const out = [...Array.from({ length: 2_000 }, (_, i) => w(`old${i}`, "Extreme")), ...Array.from({ length: 2_000 }, (_, i) => w(`new${i}`, "Minor"))];
+  const got = answered("mx", { read: { readAt: NOW, madeAt: null, unread: 1, undrawn: 0, newestAt: null }, out, stayed: Object.fromEntries(out.slice(0, 2_000).map((o) => [o.warning.id, NOW])) });
+  expect([got.warnings.length, got.warnings.filter((x) => x.id.startsWith("new")).length, got.read.unread, got.warnings[0]!.id]).toEqual([3_000, 2_000, 1_001, "old0"]);
 });
 
 it("thousands that stay beside thousands that were read, with hundreds of places each: at once", () => {
