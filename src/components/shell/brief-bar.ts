@@ -29,13 +29,14 @@ function around(): string {
 /**
  * Whether the slim bar leaves out the warning's name: in letters so large that it kept a phone's map out of reach, and only
  * while Radar's closed panel shows that name. `rem`: 1rem as it's drawn, px. It's tried, and taken back before it's painted
- * where the name isn't in sight with it.
+ * where the name isn't in sight with it. "names": the panel is open. It has the times then, and needs the room.
  */
-export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | undefined, rem: number): boolean {
+export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | undefined, rem: number): boolean | "names" {
   const large = !!name && rem > 0 && rem * LARGE_REM >= window.innerWidth;
   /** What it was like when the name wasn't there; empty while the panel still moved, which says nothing for later. */
   const [failed, setFailed] = useState<string | null>(null);
   const brief = large && failed === null;
+  const [open, setOpen] = useState(false);
   const was = useRef<string>(undefined);
   useLayoutEffect(() => {
     if (!large) return;
@@ -49,6 +50,7 @@ export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | u
         watch.disconnect();
         if ((head = here)) watch.observe(head, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-expanded"] });
       }
+      setOpen(here?.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true");
       const at = document.querySelector<HTMLElement>("[data-sheet]")?.style.transform;
       const now = at !== was.current ? "" : around();
       was.current = at;
@@ -65,5 +67,5 @@ export function useBriefBar(bar: RefObject<HTMLElement | null>, name: string | u
       watch.disconnect();
     };
   }, [bar, large, brief, failed, name]);
-  return brief;
+  return large && open ? "names" : brief;
 }

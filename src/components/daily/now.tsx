@@ -145,8 +145,8 @@ const fit = (text: string, rem: number, icon: number, cqi: number) => `min(${rem
 /** The size at which the heading's longest word fills the line, with large text on a small phone; a time with its zone is one word. In an `@container`. Android's own large letters come on top of that: then a word breaks rather than being cut off. */
 const longest = (text: string) => ({ overflowWrap: "anywhere", "--word": wordFits(text.replace(/[\u00a0\u202f]/g, "_")) }) as React.CSSProperties;
 
-/** Each sentence starts on a line of its own when it fits on one. "Desde la 1 a.m. CST del jueves" is one: neither a small letter nor a zone begins the next. */
-export const sentencesOf = (text: string) => text.split(/(?<=\.) (?=[\p{Lu}\d¿¡−-])(?![A-Z]{2})/u);
+/** Each sentence starts on a line of its own when it fits on one. "Desde la 1 a.m. CST del jueves" is one: neither a small letter nor a zone begins the next. Nor does one end behind "St. John's" or a single letter. */
+export const sentencesOf = (text: string) => text.split(/(?<=\.)(?<!\b(?:Ste?|Ft|Mt|Lt|\p{Lu})\.) (?=[\p{Lu}\d¿¡−-])(?![A-Z]{2})/u);
 const Sentences = ({ children }: { children: string }) => sentencesOf(children).map((x, i) => (
   <span key={i} className="inline-block pr-[0.25em]">
     {x}

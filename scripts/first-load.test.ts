@@ -34,7 +34,8 @@ const PAGES = {
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
   // Half a KB of it is room: two lines more anywhere in here move the whole by up to 0.25 KB either way, as it packs differently.
   // 0.7 KB add to the first sentence what begins in the night before 9 AM, "freezing rain from 6 AM", and to a storm's page the ice to come.
-  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 120.8 },
+  // And whether a danger comes again or is only likelier later, by the figure the sentence has: 0.1 KB.
+  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 121 },
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.

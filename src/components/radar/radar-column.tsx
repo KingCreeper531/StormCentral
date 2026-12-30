@@ -23,6 +23,9 @@ const LINE_H = 44;
 /** With less than this left for a tab's list, choosing the tab brings it to the top. */
 const LIST_MIN = 200;
 
+/** Of two warnings from abroad both names come first: a phone held sideways shows little more. */
+const NAMES_FIRST = "[&_[data-abroad-lead]]:flex [&_[data-abroad-lead]]:flex-col [&_[data-named]]:-order-2 [&_[data-holds]]:-order-1";
+
 export interface RadarColumnProps {
   data: RadarData;
   opening: OpeningModel;
@@ -105,7 +108,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
         {/* Hidden, not taken away, while a detail is in front: the list keeps its place for the way back. */}
         <div ref={box} inert={!!detail} className={cn("absolute inset-0 overflow-y-auto overscroll-contain", detail && "invisible")}>
           <div>
-            <div ref={lead} className="[--bar-beside:9.75rem] [--bar-pl:1.5rem]">
+            <div ref={lead} data-names-first className={cn("[--bar-beside:9.75rem] [--bar-pl:1.5rem]", NAMES_FIRST)}>
               <OpeningLead model={opening} size={low ? "bar" : "full"} mapped={mapped && "keyed"} />
             </div>
             <StormTracking model={opening} mapped={mapped && "keyed"} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
@@ -145,7 +148,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
 export function HiddenColumn({ opening, mapped, count, onShow, className }: { opening: OpeningModel; mapped: boolean; /** Warnings nearby. */ count: number; onShow: () => void; className?: string }) {
   const t = useT();
   return (
-    <div {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto min-w-0 overflow-hidden", className)}>
+    <div {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto min-w-0 overflow-hidden", NAMES_FIRST, className)}>
       <PlaceHeader
         className="bg-transparent! pl-4"
         right={
@@ -155,7 +158,9 @@ export function HiddenColumn({ opening, mapped, count, onShow, className }: { op
           </IconButton>
         }
       />
-      <OpeningLead model={opening} size="bar" mapped={mapped && "keyed"} />
+      <div data-names-first>
+        <OpeningLead model={opening} size="bar" mapped={mapped && "keyed"} />
+      </div>
       {/* A storm lost from sight, or due and not seen, has nothing on the map: here it would go unsaid. Under a warning the slab says what to do. */}
       {opening.trackNote && !opening.opening.warning && <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} className="border-t border-line" />}
     </div>

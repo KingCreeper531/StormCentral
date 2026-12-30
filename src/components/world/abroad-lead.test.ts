@@ -58,5 +58,9 @@ it("in very large letters leaves out only what Radar's panel names: itself, or t
   expect(two.parts).toEqual({ name: "Already in effect: Wind warning · Yellow level.", until: expect.stringMatching(/^From .* until [^.]*$/), panel: "Wind warning · Yellow level" });
   const html = renderToStaticMarkup(createElement(BarButton, { bar: two, brief: true, onPress: () => {}, leads: "Read the warning" }));
   expect(html).toContain('<span class="sr-only">Already in effect: Wind warning · Yellow level. </span>');
+  // Beside the open panel, which has the times.
+  const names = renderToStaticMarkup(createElement(BarButton, { bar: two, brief: "names", onPress: () => {}, leads: "Read the warning" }));
+  expect(names).toMatch(/font-medium">Already in effect: Wind warning · Yellow level\. <span class="sr-only">From /);
+  expect(renderToStaticMarkup(createElement(BarButton, { bar: bar([red])!, brief: "names", onPress: () => {}, leads: "" }))).toBe(renderToStaticMarkup(createElement(BarButton, { bar: bar([red])!, onPress: () => {}, leads: "" })));
   expect(html).toMatch(/tracking-\[-0\.01em\]">Wind warning · Violet level</);
 });

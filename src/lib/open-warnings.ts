@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** What opens the warnings in the panel of a phone's Radar (modes/severe-mode), for whatever tells of one outside of it. Null where there is no such panel. */
+/** What opens the warnings in Radar's panel (modes/severe-mode), for whatever tells of one outside of it. Null where there is no such panel. */
 let opens: (() => void) | null = null;
 /** The warning from abroad whose own text was asked for, until its line in the panel (world/warning-item) shows it. */
 let asked: string | null = null;
