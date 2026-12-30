@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { Fragment, memo } from "react";
+import { Fragment, memo, useEffect } from "react";
 import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useFarRadars } from "@/hooks/use-far-radars";
@@ -197,14 +197,22 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
   const { loop, said } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
   const { site, isSite, productCode } = product;
+  // A phone's map under a warning has to show the place (as ./lost-note does). Pictures from before are told with their time.
+  const phoneLed = !legends && led;
+  const short = phoneLed && !loop.old;
+  // With the first picture that comes, that note takes over from the one that there's none: without a gap, so its file is there by then.
+  const none = loop.unavailable === "failed";
+  useEffect(() => {
+    if (none) lostNote().catch(() => {});
+  }, [none]);
   const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
   return (
     <>
       {said.satellite}
       {said.lightning}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
-      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
-      <CoverageNote data={d} brief={!legends && led} />
+      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: phoneLed, setRadar }} />}
+      <CoverageNote data={d} brief={phoneLed} />
       <LayerPart
         load={abroadNote}
         on={layers.intlRadar && !d.archived && abroadIn(d.bbox).length > 0}
@@ -226,7 +234,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
           {loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
-      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: !loop.lost }} />}
+      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: loop.part, led: phoneLed }} />}
       {(loop.offline || loop.old) && loop.liveCount > 0 && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
@@ -234,9 +242,10 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
         </p>
       )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
-        <p role="status" className={NOTE}>
+        <p role="status" className={cn(NOTE, short && "-translate-y-(--foot-under,0px) py-1")}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{loop.unavailable === "offline" && loop.old ? loop.old.words(d.now, t) : loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
+          {short && <span aria-hidden>{t("Radar pictures missing")}</span>}
+          <span className={cn(short && "sr-only")}>{loop.unavailable === "failed" ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.old ? loop.old.words(d.now, t) : t("No connection: the radar pictures can't be loaded.")}</span>
         </p>
       ) : loop.error ? (
         <p role="status" className={NOTE}>

@@ -507,7 +507,7 @@ export function SevereMode() {
             <div
               className={cn("pointer-events-none absolute z-[33] flex flex-wrap items-end justify-between gap-2", !small ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
               // Phones: above the sheet while it's half open.
-              style={sheetOver || footUp ? { bottom: (sheetOver || footUp) + 10 } : undefined}
+              style={sheetOver || footUp ? { bottom: (sheetOver || footUp) + 10 } : ({ "--foot-under": `${footUnder}px` } as React.CSSProperties)}
             >
               {/* A row of its own on a phone; beside the buttons where that would reach up to a warning, on the map or its slab. */}
               {!beside && says}

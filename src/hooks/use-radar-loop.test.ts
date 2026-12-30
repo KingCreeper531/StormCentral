@@ -476,10 +476,11 @@ it("names the frame in view when nothing but errors came for it, and which one t
 
 it("names a frame with an empty square: the one on the map, or any while the loop plays", async () => {
   await draw();
+  let some = true;
   const says = (bare: (f: RadarFrame, i: number) => boolean) =>
     act(async () => {
       const list = loop.drawn.frames;
-      loop.onStatus({ ready: list.map(() => true), failed: list.map(() => false), holed: [], pictured: [], bare: new Set(list.filter(bare).map((f) => f.id)), loaded: list.length, total: list.length, pictures: true });
+      loop.onStatus({ ready: list.map(() => some), failed: list.map(() => false), holed: [], pictured: [], bare: new Map(list.filter(bare).map((f, i) => [f.id, some && !i])), loaded: list.length, total: list.length, pictures: true });
     });
   await says(() => false);
   expect(loop.bare).toBeUndefined();
@@ -495,4 +496,9 @@ it("names a frame with an empty square: the one on the map, or any while the loo
     expect(loop.bare?.id).toBe(loop.drawn.frames[0]!.id);
     await pass(400);
   }
+  expect(loop.part).toBe(true);
+  // Nothing of any of them is there: that isn't a part.
+  some = false;
+  await says(() => true);
+  expect([loop.bare?.id, loop.part]).toEqual([loop.drawn.frames[0]!.id, false]);
 });

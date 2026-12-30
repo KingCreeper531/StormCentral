@@ -3,19 +3,22 @@
 import { CircleAlert } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 import type { RadarData } from "./use-radar-data";
 
 /**
  * Nothing but errors came for the picture in view, or the one the loop is going to: the empty map there would pass for a
- * dry one. `part`: only a part of it is missing.
+ * dry one. `part`: only a part of it is missing. `led`: a phone under a warning, whose map has to show the place: one
+ * short line there (all of it is read out), above the panel that may lie over the map's foot (`--foot-under`).
  */
-export function LostNote({ frame, part }: { frame: RadarFrame; part: boolean }) {
+export function LostNote({ frame, part, led = false }: { frame: RadarFrame; part: boolean; led?: boolean }) {
   const t = useT();
   return (
-    <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-[min(0.75rem,16px)] leading-[1.33] text-ink-2">
+    <p role="status" className={cn("overlay flex items-start gap-2 px-3 py-2 text-[min(0.75rem,16px)] leading-[1.33] text-ink-2", led && "-translate-y-(--foot-under,0px) py-1")}>
       <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-      <span>
+      {led && <span aria-hidden>{t(part ? (frame.forecast ? "Part of the forecast is missing" : "Part of the radar is missing") : frame.forecast ? "Forecast pictures missing" : "Radar pictures missing")}</span>}
+      <span className={cn(led && "sr-only")}>
         {part ? (
           <>
             {t(frame.forecast ? "Part of the forecast picture didn't load." : "Part of the radar picture didn't load.")}{" "}

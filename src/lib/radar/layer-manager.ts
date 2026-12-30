@@ -110,8 +110,8 @@ export interface BufferStatus {
   holed: boolean[];
   /** Per frame: a tile of it really came. Our own server has one for every place, so a frame of its that is loaded without any is empty, not dry. (Others answer 404 for a dry one.) */
   pictured: boolean[];
-  /** The frames (by id) with an empty square in view, where a tile failed and no coarser one stands in, for some seconds already. */
-  bare?: ReadonlySet<string>;
+  /** The frames (by id) with an empty square in view, where a tile failed and no coarser one stands in, for some seconds already; and whether it has any picture at all. */
+  bare?: ReadonlyMap<string, boolean>;
   loaded: number;
   total: number;
   /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
@@ -205,7 +205,7 @@ export class RadarLayerManager {
   /** With the tiles that ./mend, which may be hard to get over the same line, hasn't been given yet. */
   readonly failed = new Map<string, unknown[]>();
   /** See `BufferStatus`. */
-  bare: ReadonlySet<string> = new Set();
+  bare: ReadonlyMap<string, boolean> = new Map();
   /** The frame that was on screen when it left the loop. It goes once the next one has faded in over it. */
   private leaving: { id: string; timer: ReturnType<typeof setTimeout> } | null = null;
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
@@ -696,7 +696,7 @@ export class RadarLayerManager {
   /** From ./mend: the frames without a failed tile any more, and `bare`. */
   mended(ids: readonly string[], bare: ReadonlySet<string>) {
     for (const id of ids) this.failed.delete(id);
-    this.bare = bare;
+    this.bare = new Map([...bare].map((id) => [id, this.pictured.has(id)]));
     this.scheduleStatus();
   }
 
@@ -705,11 +705,14 @@ export class RadarLayerManager {
     return this.failed.has(id) && !this.pictured.has(id);
   }
 
+  private none = false;
   private hasPictures(loaded: readonly boolean[]): boolean | null {
     const scans = this.frames.filter((f) => !f.forecast);
-    if (scans.some((f) => f.sweep || this.pictured.has(f.id))) return true;
+    if (scans.some((f) => f.sweep || this.pictured.has(f.id))) return !(this.none = false);
     const done = scans.filter((f) => loaded[this.frames.indexOf(f)]);
-    return done.length > 0 && done.every((f) => this.failed.has(f.id)) ? false : null;
+    // While they're asked for again some don't count as finished: that isn't news of a picture, and what the page says of it stays.
+    this.none = (done.length > 0 && done.every((f) => this.failed.has(f.id))) || (this.none && scans.some((f) => this.failed.has(f.id)));
+    return this.none ? false : null;
   }
 
   private scheduleStatus() {

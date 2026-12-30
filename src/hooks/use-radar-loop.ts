@@ -100,8 +100,10 @@ export interface RadarLoop {
   lost: RadarFrame | undefined;
   /** A frame with an empty square in view where its picture didn't come: the one on the map, or any while the loop plays, so that it's said without a break. */
   bare: RadarFrame | undefined;
+  /** The rest of it is there, or while the loop plays any picture. */
+  part: boolean;
   /** All of those, by id. */
-  holes: ReadonlySet<string> | undefined;
+  holes: BufferStatus["bare"];
   /** Another layer at the loop's times loads something for the frame it is going to: the loop goes there once all of it is in. */
   onWait: (layer: string, waits: boolean) => void;
   ready: boolean[];
@@ -514,6 +516,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const lost = aimed && !ready[aim] && (failed[aim] || aimed.id === lostId) ? aimed : undefined;
   if ((lost?.id ?? null) !== lostId) setLostId(lost?.id ?? null);
 
+  const holed = holes?.size ? shown.filter((f, i) => holes.has(f.id) && (playing || i === drawn.index)) : [];
+
   return {
     frames: shown,
     index: named ? drawn.index : 0,
@@ -538,7 +542,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     newestOnly,
     going: named ? going : -1,
     lost,
-    bare: holes?.size ? shown.find((f, i) => holes.has(f.id) && (playing || i === drawn.index)) : undefined,
+    bare: holed[0],
+    part: holed.some((f) => holes!.get(f.id)) || (playing && ready.some(Boolean)),
     holes,
     onWait,
     ready: named ? ready : NOT_READY,

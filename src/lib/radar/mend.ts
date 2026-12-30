@@ -4,9 +4,11 @@ import { viewOf, type View } from "./near-tiles";
 /** What of MapLibre's tiles this needs. */
 export interface TileLike {
   state: string;
+  /** Counts up from one tile to the next: in this order they stand in MapLibre's queue. */
+  uid: number;
   tileID: { key: string; overscaledZ: number; wrap: number; canonical: { z: number; x: number; y: number } };
   hasData(): boolean;
-  abortController?: { abort(): void };
+  abortController?: { abort(): void; readonly signal: { readonly aborted: boolean } };
 }
 interface TilesLike {
   _inViewTiles: { getAllTiles(): TileLike[]; getTileById(key: string): TileLike | undefined };
@@ -29,16 +31,28 @@ const AT_ONCE = 4;
  * time that happens the next one gets twice as long, or on a line that takes 20 seconds none would ever come.
  */
 export const PATIENCE_MS = 15_000;
-const MOST_PATIENCE_MS = 60_000;
+const MOST_PATIENCE_MS = 240_000;
+/** Once it's known how long an answer takes, the next ones get this many times as long. */
+const LEEWAY = 2;
 /**
  * And one that was asked for the first time, in a frame where others failed: MapLibre itself waits for as long as the
- * browser does, some minutes, and the frame with it. Not sooner, and only when no other tile of the loop has come for as
- * long either: on a slow line it's still on its way, or waits in MapLibre's own queue.
+ * browser does, some minutes, and the frame with it. Not sooner, and counted from when the last tile of the loop came:
+ * until then it may wait in MapLibre's own queue. That one goes in order, so once a tile asked for later has come, this
+ * one is on its way for certain, and new scans that come in don't change that. Twice as long the next time, as above.
  */
 export const FIRST_MS = 45_000;
 /** An empty square seen this long is told of: with the looks a second apart and the note's own file, some five seconds after the tile failed. */
 export const TOLD_MS = 3_500;
 const LOOK_MS = 1_000;
+/** MapLibre has so many tiles on their way at most. With more than that waiting and nothing coming, one more that is late is given up on this often: a server that is back must get a new one to answer. */
+const LANES = 16;
+const PROBE_MS = 5_000;
+/** A question from a silence that's over gets at least this long: newer ones were answered. */
+const STALE_MS = 5_000;
+/** The browser's word on when a tile was sent comes within so long of the tile. */
+const NEWS_MS = 3_000;
+/** Looks further apart than this: the page slept. */
+const SLEPT_MS = 5_000;
 
 const id = ({ tileID: { wrap, canonical: { z, x, y } } }: TileLike) => ({ wrap, z, x, y });
 /** Whether `a` lies over all of `b`, as a coarser tile does. */
@@ -90,11 +104,51 @@ class Mender {
   private patience = PATIENCE_MS;
   /** The frames in trouble, until all of their tiles are in, and since when each tile in them has been on its way. */
   private readonly trouble = new Set<string>();
-  private readonly asked = new WeakMap<TileLike, number>();
+  private readonly asked = new WeakMap<TileLike, { at: number; patience: number }>();
   private readonly came = new WeakSet<TileLike>();
   private heard = 0;
+  private first = FIRST_MS;
+  /** The latest that any tile which has come was asked for, and since when it's known of others that they were sent. */
+  private passed = 0;
+  private readonly sent = new WeakMap<TileLike, number>();
+  /** How long an answer took lately; and whether the browser says it, or it's judged by when the tiles came. */
+  private took = 0;
+  private exact = false;
+  /** When the looks last began to come regularly, and the last of them. */
+  private awake = 0;
+  private looked = 0;
+  /** When a tile that was late was given up on, to see whether another question is answered; and the others that were late then. */
+  private probed: number | undefined;
+  private overdue: TileLike[] = [];
+  private probedLast = 0;
+  /** When the last question was sent that has been answered since, or waited for in vain. */
+  private tested = 0;
+  /** When the server last answered anything, be it that it's busy. */
+  private spoke = 0;
+  private readonly watch: PerformanceObserver | undefined;
 
-  constructor(private readonly loop: RadarLayerManager) {}
+  constructor(private readonly loop: RadarLayerManager) {
+    // The browser knows when each one was really sent, and MapLibre's queue isn't in it.
+    try {
+      this.watch = new PerformanceObserver((list) => this.answered(list.getEntries() as PerformanceResourceTiming[]));
+      this.watch.observe({ type: "resource" });
+    } catch {
+      /* then it goes by the tiles alone */
+    }
+  }
+
+  private answered(entries: readonly PerformanceResourceTiming[]) {
+    const ours = new Set(this.loop.frameList.map((f) => f.tileUrl.split(/[?{]/)[0]!).filter(Boolean));
+    for (const { name, startTime, duration, responseStatus } of entries) {
+      // One that was given up on has no status, nor has any in an older browser.
+      if (!responseStatus || ![...ours].some((url) => name.startsWith(url))) continue;
+      this.tested = Math.max(this.tested, performance.timeOrigin + startTime);
+      this.spoke = Date.now();
+      if (responseStatus >= 400) continue;
+      this.took = Math.max(duration, this.exact ? this.took * 0.8 : 0);
+      this.exact = true;
+    }
+  }
 
   private collect(): boolean {
     for (const tiles of this.loop.failed.values()) for (const tile of tiles.splice(0) as (TileLike | undefined)[]) if (tile?.tileID?.key) this.failed.add(tile);
@@ -129,7 +183,16 @@ class Mender {
       const tiles = this.tiles(frame);
       if (!tiles) return [];
       const all = tiles._inViewTiles.getAllTiles();
-      for (const t of all) held.add(t);
+      for (const t of all) {
+        held.add(t);
+        // Given up on while it waited in MapLibre's queue, which drops it without a word: it would be "loading" for good.
+        if (t.state === "loading" && t.abortController?.signal.aborted) {
+          t.state = "errored";
+          this.failed.add(t);
+          // It had no lane to give back: the next one, then.
+          this.probedLast = 0;
+        }
+      }
       const missing = all.filter((t) => t.state === "errored" && (this.failed.has(t) || this.coming.has(t)));
       return [{ frame, tiles, missing, wanted: missing.filter((t) => !all.some((b) => !b.hasData() && over(t, b))), all }];
     });
@@ -150,6 +213,7 @@ class Mender {
       clearTimeout(this.timer);
       clearTimeout(this.looks);
       for (const tile of this.coming) tile.abortController?.abort();
+      this.watch?.disconnect();
       return;
     }
     if (this.asking || !this.failed.size) return;
@@ -184,6 +248,7 @@ class Mender {
     else {
       this.turn = 0;
       this.patience = PATIENCE_MS;
+      this.first = FIRST_MS;
     }
   }
 
@@ -192,23 +257,107 @@ class Mender {
     if (tile.state !== "errored" || tiles._inViewTiles.getTileById(tile.tileID.key) !== tile) return true;
     this.failed.delete(tile);
     this.coming.add(tile);
+    const { patience } = this;
+    const began = Date.now();
+    /** Asked while nothing came: once a later one is answered, there's no need to wait this one out. */
+    const silent = began - Math.max(this.heard, this.spoke) > PATIENCE_MS;
+    this.asked.set(tile, { at: began, patience });
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const answer = tiles._loadTile(tile, tile.tileID.key, "errored", false);
+    const { signal } = tile.abortController ?? {};
+    let left = false;
     const late = new Promise<void>((r) => {
-      timer = setTimeout(() => {
+      const check = () => {
+        // It went with its scan or out of view: from MapLibre's queue no word of that comes, and the others wait.
+        if (signal?.aborted) return void ((left = true), r());
+        // Others that came meanwhile may have shown how slow the line is.
+        const usual = this.usual();
+        const over = silent && this.tested > began;
+        const more = began + Math.max(over ? STALE_MS : patience, usual) - Date.now();
+        if (more > 0) return void (timer = setTimeout(check, Math.min(more, LOOK_MS)));
+        // And the next question comes soon.
+        if (over) this.turn = 0;
         this.failed.add(tile);
-        this.patience = Math.min(MOST_PATIENCE_MS, this.patience * 2);
+        // Of several at once, all from the same: they're one trouble.
+        this.patience = Math.max(this.patience, Math.min(MOST_PATIENCE_MS, patience * 2));
         tile.abortController?.abort();
         r();
-      }, this.patience);
+      };
+      timer = setTimeout(check, LOOK_MS);
     });
-    await Promise.race([tiles._loadTile(tile, tile.tileID.key, "errored", false), late]);
+    await Promise.race([answer, late]);
     clearTimeout(timer);
     // An error comes back by way of the loop (`take`).
     await told();
     this.coming.delete(tile);
-    if (!this.failed.has(tile)) return true;
+    if (left) return true;
+    this.tested = Math.max(this.tested, began);
+    if (!this.failed.has(tile)) {
+      if (!this.exact) this.took = Date.now() - began;
+      return true;
+    }
     this.tries.set(tile, (this.tries.get(tile) ?? 0) + 1);
     return false;
+  }
+
+  /** How long an answer may take, by those that came. */
+  private usual() {
+    return Math.min(MOST_PATIENCE_MS, this.took * LEEWAY);
+  }
+
+  /** Notes what was asked for and what has come since the last look. */
+  private listen(all: TileLike[], now: number) {
+    if (now - this.looked > SLEPT_MS) this.awake = now;
+    this.looked = now;
+    for (const t of all) if (!this.asked.has(t)) this.asked.set(t, { at: now, patience: this.first });
+    const before = this.heard;
+    for (const t of all) {
+      if (!t.hasData() || this.came.has(t)) continue;
+      this.came.add(t);
+      this.heard = now;
+      const { at } = this.asked.get(t)!;
+      this.passed = Math.max(this.passed, at);
+      this.tested = Math.max(this.tested, at);
+      // Where nothing came in between, or it was known to be on its way, it wasn't MapLibre's queue that took so long.
+      const since = this.sent.get(t) ?? (before <= at ? at : now);
+      if (!this.exact) this.took = Math.max(this.took, now - Math.max(since, this.awake));
+    }
+    for (const t of all) if (t.state === "loading" && !this.sent.has(t) && this.asked.get(t)!.at < this.passed) this.sent.set(t, now);
+  }
+
+  /**
+   * Gives up on those that are late: they come back as errors, by way of the loop. When nothing comes the line may be
+   * dead, or only very slow: so they go one by one, and the others, which may still come, once a new question has shown it.
+   */
+  private giveUp(waiting: TileLike[], queued: boolean, now: number) {
+    if (this.probed !== undefined && this.tested >= this.probed) {
+      for (const t of this.overdue) if (t.state === "loading") t.abortController?.abort();
+      // The server answers: no long wait before those are asked for again.
+      if (Math.max(this.heard, this.spoke) >= this.probed) {
+        this.turn = 0;
+        clearTimeout(this.timer);
+        this.timer = undefined;
+      }
+      this.probed = undefined;
+      this.overdue = [];
+      return;
+    }
+    const allowed = (t: TileLike) => Math.max(this.asked.get(t)!.patience, this.usual());
+    const at = (t: TileLike) => this.asked.get(t)!.at;
+    const late = waiting.filter((t) => now - (this.sent.get(t) ?? Math.max(this.heard, at(t))) >= allowed(t)).sort((a, b) => a.uid - b.uid);
+    // One has come, and in a moment it's known whether it was asked for after the probe: until then those that were late stay in mind.
+    if (!late.length && this.overdue.length && now - this.heard < NEWS_MS) return;
+    this.overdue = late;
+    const [one] = late;
+    if (!one) this.probed = undefined;
+    else if (this.probed === undefined || (queued && now - this.probedLast >= PROBE_MS)) {
+      this.probed ??= now;
+      this.probedLast = now;
+      this.first = Math.max(this.first, Math.min(MOST_PATIENCE_MS, allowed(one) * 2));
+      // Not a word since it was asked for: the next question isn't answered in a quarter of a minute either.
+      if (this.heard < at(one)) this.patience = Math.max(this.patience, allowed(one));
+      one.abortController?.abort();
+    }
   }
 
   /** Which frames have lost nothing any more, and which have an empty square in view, and for how long. */
@@ -222,13 +371,9 @@ class Mender {
     const mended: string[] = [];
     let some = false;
     const found = this.missing();
-    for (const { all } of found) {
-      for (const t of all) {
-        if (!t.hasData() || this.came.has(t)) continue;
-        this.came.add(t);
-        this.heard = now;
-      }
-    }
+    const every = found.flatMap((f) => f.all);
+    this.listen(every, now);
+    const waiting: TileLike[] = [];
     for (const frame of this.trouble) if (!found.some((f) => f.frame === frame)) this.trouble.delete(frame);
     for (const { frame, missing, wanted, all } of found) {
       const coming = all.filter((t) => t.state === "loading");
@@ -237,13 +382,7 @@ class Mender {
         this.trouble.delete(frame);
         mended.push(frame);
       }
-      if (this.trouble.has(frame)) {
-        for (const t of coming) {
-          if (!this.asked.has(t)) this.asked.set(t, now);
-          // It comes back as an error, by way of the loop.
-          else if (now - Math.max(this.heard, this.asked.get(t)!) >= FIRST_MS) t.abortController?.abort();
-        }
-      }
+      if (this.trouble.has(frame)) waiting.push(...coming);
       some ||= wanted.length > 0;
       const drawn = all.filter((t) => t.hasData());
       const squares = drawn.map(id);
@@ -255,6 +394,10 @@ class Mender {
       // While one is told of, the next scan of the same trouble is at once.
       if (this.loop.bare.size || now - this.since.get(frame)! >= TOLD_MS) bare.add(frame);
     }
+    const loading = every.filter((t) => t.state === "loading");
+    const queued = loading.length > LANES;
+    // Where they wait for a lane, those that hold one may be of frames in which none has failed: then it's about all of them.
+    this.giveUp(queued && this.trouble.size ? loading : waiting, queued, now);
     this.loop.mended(mended, bare);
     // Also for one that only stood in for others when it failed, and is wanted itself now.
     if (some) this.plan();
