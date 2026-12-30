@@ -2,7 +2,7 @@
 /**
  * The areas Japan's warnings are given for: src/lib/server/data/japan-areas.json.gz, their official outlines and English
  * names, both from the Japan Meteorological Agency. Neighbors share their borders, so that areas can be put together
- * without a seam (lib/server/world/japan-areas.ts). When the agency splits an area its GIS page says so; until this
+ * without a seam (lib/server/world/outlines.ts). When the agency splits an area its GIS page says so; until this
  * runs again such a one is told as an area we can't draw, never left out.
  *
  *   In a folder of its own, from https://www.data.jma.go.jp/developer/gis.html (市町村等（気象警報等）) and .../multilingual.html:

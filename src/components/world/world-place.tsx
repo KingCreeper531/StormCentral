@@ -6,7 +6,6 @@ import { Fragment } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
-
 import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -19,6 +18,7 @@ import { nameInFull } from "@/lib/i18n/alert-name";
 import { warningArrival } from "@/lib/opening";
 import { MIN_PATH_KT } from "@/lib/storm-path-rules";
 import { useT } from "@/lib/i18n/use-t";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import { foremost } from "@/lib/world/order";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
@@ -43,13 +43,15 @@ function placeSays(data: WorldPlaceNow, t: Translator): { home: boolean; say: st
         ? t("We can't tell which country's warnings count here. There may be some we don't have.")
         : mine.some((s) => s.tells.is === "partial" && s.tells.unread)
           ? t("We may be missing a warning here: not all could be read.")
-          : mine.some((s) => s.tells.is === "partial")
-            ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
-            : mine.length && mine.every((s) => s.tells.is === "whole")
-              ? mine.length === 1
-                ? t("No weather warning from {issuer} here right now", { issuer: own.issuer })
-                : t("No official weather warning here right now")
-              : null;
+          : mine.length === 1 && own.tells.is === "partial" && own.tells.sea
+            ? t(data.offLand ? "There are warnings for the sea from {issuer}. None for land here right now." : "No warning for land from {issuer} here right now. There are some for the sea.", { issuer: own.issuer })
+            : mine.some((s) => s.tells.is === "partial")
+              ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
+              : mine.length && mine.every((s) => s.tells.is === "whole")
+                ? mine.length === 1
+                  ? t("No weather warning from {issuer} here right now", { issuer: own.issuer })
+                  : t("No official weather warning here right now")
+                : null;
   return { home, say };
 }
 
@@ -108,7 +110,12 @@ function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { cla
           {data.sources.map((s) => (
             <div key={s.id}>
               <p>
-                {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })} {s.leavesOut && !(home && s === own) && t(s.leavesOut)}
+                {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && (
+                  // Each of them, with its level and times, is told there.
+                  <Link href={`/world-warnings#${s.id}`} className="underline underline-offset-2 hover:text-ink">
+                    {t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })}
+                  </Link>
+                )} {s.leavesOut && !(home && s === own) && t(s.leavesOut)}
               </p>
               <SourceCredit source={s} />
             </div>

@@ -30,7 +30,7 @@ it("never of a place it warns for, or may: as it answered for these on December 
 
 it("wherever we have a country's warnings, the place or its time zone tells at once that it's abroad", () => {
   const capitals: Record<string, [lat: number, lon: number]> = {
-    de: [52.52, 13.4], no: [69.65, 18.96], cl: [-18.5, -70.3], dz: [36.7, 3], nz: [-36.8, 174.8], fi: [60.2, 24.9], is: [64.1, -21.9], jp: [43.3, 145.6], bw: [-24.6, 25.9], hk: [22.3, 114.2], my: [3.1, 101.7],
+    de: [52.52, 13.4], no: [69.65, 18.96], cl: [-18.5, -70.3], dz: [36.7, 3], nz: [-36.8, 174.8], fi: [60.2, 24.9], is: [64.1, -21.9], jp: [43.3, 145.6], bw: [-24.6, 25.9], hk: [22.3, 114.2], ie: [53.35, -6.26], my: [3.1, 101.7],
   };
   for (const s of SOURCES.filter((x) => x.compared)) {
     const [lat, lon] = capitals[s.id] ?? [0, -80];

@@ -7,7 +7,7 @@ import { gravity } from "../../world/order";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
-import { countriesOf } from "./country-at";
+import { countriesOf, countryAt } from "./country-at";
 import { kept, knownOf, looking, shown as compared, soon, want } from "./keep";
 
 /** Nothing where nobody asks for them: a computer at home, or a copy of the app without a server that stays up. */
@@ -33,14 +33,17 @@ function sayNow(source: WorldSource, now: number): WorldSourceNow {
   const known = knownOf(source.id);
   const { out } = has(source, now);
   const { id, countries, zone, issuer, page, credit, license, leavesOut, ownTitle, notice } = source;
+  const tells = tellsOf(known?.read ?? NEVER, source, now, looking(source.id), known?.kept);
+  const homeless = out.filter((w) => !w.area || w.area.lacking);
   return {
     id, countries, zone, issuer, page, credit, license,
     ...(leavesOut && { leavesOut }),
     ...(ownTitle && { ownTitle }),
     ...(notice && { notice }),
-    tells: tellsOf(known?.read ?? NEVER, source, now, looking(source.id), known?.kept),
+    // Each of them by what is out now: what the reading counted may have ended since.
+    tells: tells.is === "partial" && tells.undrawn && homeless.length && homeless.every((w) => w.atSea) ? { ...tells, sea: true } : tells,
     count: out.length,
-    undrawn: [...new Set(out.filter((w) => !w.area || w.area.lacking).flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
+    undrawn: [...new Set(homeless.flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
   };
 }
 
@@ -156,6 +159,7 @@ function answerFor(p: LatLon, home: string[], near: string[], asked: readonly Wo
   return {
     home: is,
     country: is === "ours" && mine.length === 1 ? mine[0]! : null,
+    ...(said.some((x) => x.tells.is === "partial" && x.tells.sea) && countryAt(p) === null && { offLand: true as const }),
     sources: said,
     without,
     warnings,

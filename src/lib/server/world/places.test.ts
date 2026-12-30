@@ -27,10 +27,11 @@ const TOWNS: Record<string, [string, number, number][]> = {
   DZ: [["Annaba", 36.9, 7.76], ["Oran", 35.7, -0.65], ["El Kala", 36.9, 8.44]],
   CR: [["Puntarenas", 9.98, -84.83], ["Limón", 9.99, -83.03]],
   JP: [["Naha", 26.21, 127.68], ["Wakkanai", 45.41, 141.67], ["Izuhara", 34.2, 129.29], ["Nemuro", 43.33, 145.58], ["Ishigaki", 24.34, 124.16], ["Ogasawara", 27.09, 142.19], ["Ryotsu", 38.08, 138.44], ["Naze", 28.38, 129.49]],
+  IE: [["Dublin", 53.35, -6.26], ["Galway", 53.274, -9.049], ["Dingle", 52.141, -10.269], ["Achill Sound", 53.93, -9.93], ["Cobh", 51.85, -8.29], ["Malin Head", 55.38, -7.37], ["Dundalk", 54.0, -6.4], ["Letterkenny", 54.95, -7.73], ["Lifford", 54.83, -7.48], ["Rosslare", 52.25, -6.34]],
   BW: [["Kasane", -17.8, 25.15], ["Gaborone", -24.65, 25.91]],
 };
 /** By the shores, right across a line: no outline tells for sure, and it's said that we can't. */
-const BOTH = ["Konstanz", "Görlitz", "Aachen", "Passau", "Flensburg", "Lindau", "Kirkenes", "Tulcán", "Tornio", "Kasane", "El Kala", "Tapachula", "Gaborone", "Puerto Williams"];
+const BOTH = ["Konstanz", "Görlitz", "Aachen", "Passau", "Flensburg", "Lindau", "Kirkenes", "Tulcán", "Tornio", "Kasane", "El Kala", "Tapachula", "Gaborone", "Puerto Williams", "Lifford"];
 
 it("every one of them is placed in its country, or among those it can be in", () => {
   const wrong = Object.entries(TOWNS).flatMap(([code, towns]) => towns.flatMap(([name, lat, lon]) => {
@@ -38,7 +39,7 @@ it("every one of them is placed in its country, or among those it can be in", ()
     return near.includes(code) && (BOTH.includes(name) ? home.includes(code) : home.join() === code) ? [] : [`${name}: ${home.join()}, not ${code}`];
   }));
   expect(wrong).toEqual([]);
-  expect(Object.values(TOWNS).flat()).toHaveLength(77);
+  expect(Object.values(TOWNS).flat()).toHaveLength(87);
 });
 
 it("at sea it's the nearest country's, and far out nobody's", () => {
@@ -92,6 +93,28 @@ it.each([["hk", 22.3, 114.17, "here"], ["my", 3.14, 101.69, "somewhere"], ["my",
     expect((await of([])).empty).toBe(true);
   } finally {
     source.compared = before;
+  }
+});
+
+it("Ireland's warnings for the sea, whose outlines we don't have, are told as that, and never as one that may hold on land", async () => {
+  const xml = readFileSync(path.join(import.meta.dirname, "../../world/fixtures/ie-gale-update.xml"), "utf8").replace("<expires>2026", "<expires>2099");
+  const of = async (...files: string[]) => {
+    const now = Date.now();
+    const warnings = files.flatMap((f, i) => readCap(f.replace("<identifier>", `<identifier>${i}`), sourceOf("ie")!, (codes) => ({ geometry: null, exact: [], bad: 0, missing: codes.length > 0 })).warnings.map((w) => w.warning));
+    put("ie", { source: "ie", read: { readAt: now, madeAt: null, unread: 0, undrawn: warnings.length, newestAt: now }, warnings, box: null, pack: new Uint8Array(), exact: {}, boxes: {}, words: {} });
+    const got = await placeNow({ lat: 51.898, lon: -8.473 });
+    expect(got.offLand).toBeUndefined();
+    return [got.home, got.empty, got.sources[0]!.tells];
+  };
+  const south = async () => (await placeNow({ lat: 51.4, lon: -8.47 })).offLand;
+  expect(await of(xml)).toEqual(["ours", false, expect.objectContaining({ is: "partial", undrawn: true, sea: true })]);
+  // Forty kilometers off the coast.
+  expect(await south()).toBe(true);
+  // With one beside it whose number nobody knows, for land perhaps, or without any: as everywhere.
+  for (const other of [xml.replaceAll("EI8", "EI9"), xml.replace("EI822", "EI04"), xml.replace(/<geocode>.*<\/geocode>/s, "")]) {
+    const [, , tells] = await of(xml, other);
+    expect(tells).toMatchObject({ is: "partial", undrawn: true });
+    expect(tells).not.toHaveProperty("sea");
   }
 });
 

@@ -56,6 +56,8 @@ export interface WorldWarning {
   /** The issuer's names for where. */
   where: string[];
   area: Area | null;
+  /** It has no shape, and all its numbers are the sea's: nobody on land misses it. */
+  atSea?: true;
   /** What the issuer calls it, by language (BCP 47), its first language first. The rest of its words come when it's opened. */
   names: Record<string, string>;
   /** The issuer's page about it. */
