@@ -34,6 +34,11 @@ the page says from which day on the new one counts, as long as days from before 
 - **Ours for days 8 and 9 too,** since the end of December 2026. The answers held them all along, so nothing more is asked for. They are neither counted nor shown: they are there to find out
   whether a range such as "41°, most likely between 30° and 53°" holds around our own number. The count and its rules stay as they were.
 
+- **What Open-Meteo's best match is made from.** Our US mix was fitted with a best match made from NOAA's HRRR. Open-Meteo's documentation already names another
+  model, and nobody tells us when it changes. So once a day, after everything is saved, one small request asks for the best match and the HRRR beside each other at
+  ten to twelve airports (as many calls). The day's file says in what share of the next 18 hours both had the same temperature (`hrrr`, 1 on December 30, 2026). On the day this
+  falls under half, the run fails once, so that somebody looks. What goes wrong with it costs the record nothing.
+
 ## What it is compared with
 
 - The airport's official daily climate report (NWS "CLI", collected by the Iowa Environmental Mesonet), read two days

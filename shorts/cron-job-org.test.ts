@@ -23,6 +23,7 @@ describe("cron-job.org setup", () => {
       "Storm Central: retry",
       "Storm Central: forecast record",
       "Storm Central: next hour record",
+      "Storm Central: severe days",
     ]);
     expect(jobs.find((j) => j.title.endsWith("lesson"))!.schedule).toMatchObject({ hours: [13], minutes: [20], wdays: [3] });
     const recap = jobs.find((j) => j.title.endsWith("recap"))!;
@@ -42,7 +43,9 @@ describe("cron-job.org setup", () => {
     expect(stories.schedule).toMatchObject({ timezone: "America/New_York", hours: [6, 17], minutes: [25], wdays: [-1] });
     const retry = jobs.find((j) => j.title.endsWith("retry"))!;
     expect(retry.url).toContain("/youtube-retry.yml/dispatches");
-    expect(retry.schedule).toMatchObject({ hours: [-1], minutes: [25] });
+    expect(retry.schedule).toMatchObject({ hours: [-1], minutes: [25], months: [-1] });
+    // It keeps nothing before February 2027.
+    expect(jobs.find((j) => j.title.endsWith("severe days"))!.schedule).toMatchObject({ hours: [1, 2, 3], minutes: [15], months: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
   });
 
   it("starts only workflows that can be started so: GitHub refuses an input that a workflow doesn't name", () => {
@@ -74,11 +77,11 @@ describe("cron-job.org setup", () => {
       return new Response("{}");
     });
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, log: () => {} });
-    expect(r).toEqual({ created: 14, updated: 1, deleted: 1 });
+    expect(r).toEqual({ created: 15, updated: 1, deleted: 1 });
     expect(calls).toContain("DELETE /jobs/8");
     expect(calls[0]).toBe("GET /jobs");
     expect(calls).toContain("PATCH /jobs/7");
-    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(14);
+    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(15);
     expect(calls.some((c) => c.includes("/jobs/9"))).toBe(false);
   });
 
@@ -92,7 +95,7 @@ describe("cron-job.org setup", () => {
     });
     const waits: string[] = [];
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, retryMs: 1, log: (m: string) => waits.push(m) });
-    expect(r).toEqual({ created: 15, updated: 0, deleted: 0 });
+    expect(r).toEqual({ created: 16, updated: 0, deleted: 0 });
     expect(waits.filter((m) => m.includes("rate limit"))).toHaveLength(1);
   });
 

@@ -50,6 +50,8 @@ export interface SavedDay {
   calls: number;
   /** Which formula ours was made with (lib/us-mix `MIX_FORMULA`); the first when missing. */
   formula?: number;
+  /** In what share of the hours at hand Open-Meteo's best match was the HRRR (record/base.ts). */
+  hrrr?: number;
   ours: Record<string, Said[]>;
   nws: Record<string, Said[]>;
   /** Which run ours for an airport came from, by its place in `saved`; the first run's (0) aren't named. */

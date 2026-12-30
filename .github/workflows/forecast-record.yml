@@ -64,6 +64,14 @@ jobs:
             if git push origin forecast-record-data; then exit 0; fi
           done
           echo "::warning::The files couldn't be published. The next run tries again."
+      # Once, on the day it changes: our US mix was fitted with the HRRR (record/base.ts).
+      - name: Best match changed its model
+        run: |
+          case "$(cat "$RUNNER_TEMP/base-changed" 2> /dev/null || true)" in
+            other) echo "::error::Open-Meteo's best match in the US isn't made from NOAA's HRRR any more. The temperature right now may come from an older run."; exit 1 ;;
+            hrrr) echo "::warning::Open-Meteo's best match in the US is made from NOAA's HRRR again." ;;
+          esac
       - name: Nothing saved for three days
+        if: always()
         run: |
           if [ -e "$RUNNER_TEMP/record-failed" ]; then echo "::error::No forecast was saved three days in a row."; exit 1; fi

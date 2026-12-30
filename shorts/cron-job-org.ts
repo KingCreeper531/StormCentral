@@ -50,6 +50,7 @@ interface Plan {
   hours: number[];
   minutes: number[];
   wdays?: number[];
+  months?: number[];
 }
 
 /** When each starts, Eastern time. */
@@ -78,6 +79,9 @@ const PLANS: Plan[] = [
   { name: "forecast record", workflow: "forecast-record.yml", inputs: {}, hours: [9, 14, 16], minutes: [20] },
   // Every hour, away from GitHub's own 27th minute. Still one estimate an hour (research/next-hour/record.py).
   { name: "next hour record", workflow: "next-hour-record.yml", inputs: {}, hours: EVERY, minutes: [50] },
+  // 6:15, 7:15 and 8:15 UTC in winter, an hour earlier in summer: NOAA's 00 UTC ensemble is there at about 5:05. GitHub's own
+  // three starts can all be dropped, and a day without one is lost for good.
+  { name: "severe days", workflow: "severe-days.yml", inputs: {}, hours: [1, 2, 3], minutes: [15], months: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
 ];
 
 /** The cron-job.org jobs that start each through GitHub's workflow-dispatch API. */
@@ -97,7 +101,7 @@ export function desiredJobs(repo: string, token: string): CronJob[] {
       },
       body: JSON.stringify({ ref: "main", inputs: { ...p.inputs, scheduled: "true" } }),
     },
-    schedule: { timezone: ZONE, expiresAt: 0, hours: p.hours, mdays: EVERY, minutes: p.minutes, months: EVERY, wdays: p.wdays ?? EVERY },
+    schedule: { timezone: ZONE, expiresAt: 0, hours: p.hours, mdays: EVERY, minutes: p.minutes, months: p.months ?? EVERY, wdays: p.wdays ?? EVERY },
   }));
 }
 
