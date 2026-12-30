@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
@@ -38,4 +38,26 @@ it("whatever happens in the helper, the app goes on and the next question is ans
   await ok();
   t.stop();
   vi.unstubAllEnvs();
+}, 20_000);
+
+it("one that is stopped may still write what it has, and ends in any case", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "helper-"));
+  const file = path.join(dir, "x.mjs");
+  writeFileSync(file, `import { writeFileSync } from "node:fs"; process.on("message", (m) => { process.send(process.pid); if (m === "deaf") process.on("SIGTERM", () => {}); else process.on("SIGTERM", () => { writeFileSync(${JSON.stringify(path.join(dir, "said"))}, "all"); process.exit(); }); });`);
+  const alive = (pid: number) => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  for (const [how, ms] of [["good", 900], ["deaf", 3_000]] as const) {
+    const t = keptHelper(file, 64, 3_000);
+    const pid = await t.ask<string, number>(how);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(alive(pid)).toBe(true);
+    t.stop();
+    await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: ms });
+  }
+  expect(readFileSync(path.join(dir, "said"), "utf8")).toBe("all");
 }, 20_000);

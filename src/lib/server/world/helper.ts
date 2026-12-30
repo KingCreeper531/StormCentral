@@ -5,6 +5,14 @@ import { setPriority } from "node:os";
 /** So much later than the app's own work gets the processor (`nice`): the US's and Canada's warnings never wait behind it. */
 const NICE = 10;
 
+/** It's asked to end, so that it can still write what it has; a second later it ends anyway. */
+function end(child: ChildProcess) {
+  child.kill("SIGTERM");
+  const timer = setTimeout(() => child.kill("SIGKILL"), 1_000);
+  timer.unref();
+  child.once("exit", () => clearTimeout(timer));
+}
+
 /**
  * A process beside the app that answers one question at a time, and whatever happens to it stays there: an error, an end,
  * too much memory or no answer in time is a failed question, and the next one gets a new process. Not a thread of the
@@ -43,7 +51,7 @@ export function keptHelper(file: string, megabytes: number, patienceMs: number) 
         const timer = setTimeout(() => {
           if (now === child) now = null;
           failed(new Error("took too long"));
-          child.kill("SIGKILL");
+          end(child);
         }, patienceMs);
         function done(run: () => void) {
           clearTimeout(timer);
@@ -55,7 +63,7 @@ export function keptHelper(file: string, megabytes: number, patienceMs: number) 
       });
     },
     stop() {
-      now?.kill("SIGKILL");
+      if (now) end(now);
       now = null;
     },
   };

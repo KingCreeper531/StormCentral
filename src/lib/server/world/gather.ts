@@ -12,7 +12,7 @@ import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
 import { fetchStraight } from "../fetch-straight";
 import { germanAreas } from "./german-areas";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
-import { EMPTY_MS, inDoubt, notOver, IN_ARCHIVE, staying, type Before, type Trail } from "./stay";
+import { EMPTY_MS, HAD_MS, IN_ARCHIVE, inDoubt, notOver, remembered, staying, takenBy, type Before, type Trail } from "./stay";
 import { unzip } from "./zip";
 
 export interface Got {
@@ -248,7 +248,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   if (source.feed.kind === "zip") {
     const { url } = source.feed;
     for (const file of unzip(await get(url, ZIP_MOST), { files: 2_000, bytes: UNZIPPED_MOST })) {
-      const m = take(file);
+      const m = file && take(file);
       if (m) have(m, IN_ARCHIVE);
       else gaps.push(IN_ARCHIVE);
     }
@@ -277,7 +277,8 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
         else gaps.push(link);
       }
     }
-    if (!entries && source.quietDays != null && before && now - before.at <= EMPTY_MS) {
+    if (!entries && source.quietDays != null && before) before.emptySince ??= now;
+    if (!entries && before?.emptySince != null && now - before.emptySince <= EMPTY_MS && now - before.at <= HAD_MS) {
       const out = before.out.filter((o) => notOver(o, now)).map(inDoubt);
       if (out.length) return { read: { readAt: now, madeAt, unread: 0, undrawn: out.filter((o) => !o.warning.area || o.warning.area.lacking).length, newestAt: null }, out, empty: true };
     }
@@ -323,18 +324,13 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
       if (!leftAlone(url) && !tried(url).none) missing = true;
     }
   }
-  // For as long as the list names one that was taken back, it stays so: the message that did it may be gone, or not come.
-  const taken = Object.fromEntries(Object.entries(before?.trail?.taken ?? {}).filter(([, address]) => named.has(address)));
   const read = new Set(messages.map((m) => m.id.toLowerCase()));
   const known = new Set(source.lists === "sent" ? [...(before?.trail?.known ?? []).filter((id) => !read.has(id)), ...read] : []);
-  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: Object.keys(taken), known });
-  for (const [m, address] of addressOf) {
-    // One we haven't read itself goes by the address of what took it back.
-    if (source.lists === "sent" && m.status === "Actual") for (const id of m.about) if (is.gone.has(id) && !read.has(id)) taken[id] ??= address;
-  }
-  for (const [m, address] of addressOf) if (is.gone.has(m.id.toLowerCase())) taken[m.id.toLowerCase()] = address;
+  const kept = remembered(before?.trail?.taken ?? {}, messages, source, named, at);
+  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: kept.gone, doubted: kept.doubted, known });
   const from: Trail["from"] = {};
-  for (const [m, address] of addressOf) for (const w of m.warnings) from[w.warning.id] = address;
+  const doubtful = new Set(is.out.flatMap((o) => (o.warning.maybeWithdrawn ? [o.warning.id] : [])));
+  for (const [m, address] of addressOf) for (const { warning: w } of m.warnings) from[w.id] = { address, since: named.get(address) ?? at, ...(doubtful.has(w.id) && { doubt: true as const }) };
   const says: CountryRead = { readAt: at, madeAt, unread: gaps.length + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null };
   // Only a list with a gap leaves room for what it doesn't show: one that lapsed was read like all the others.
   const rest = gaps.length && before ? staying(before, now, source, { ...is, messages, at, named, gaps }) : { out: is.out, stayed: {}, from: {} };
@@ -346,6 +342,6 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     ...(Object.keys(rest.stayed).length && { stayed: rest.stayed }),
     ...(missing && { missing: true as const }),
     ...(came && { came: true as const }),
-    trail: { named: Object.fromEntries(named), from: { ...Object.fromEntries(Object.entries(from).filter(([id]) => ids.has(id))), ...rest.from }, taken, known: [...known].slice(-KNOWN_MOST) },
+    trail: { named: Object.fromEntries(named), from: { ...Object.fromEntries(Object.entries(from).filter(([id]) => ids.has(id))), ...rest.from }, taken: takenBy(kept.taken, addressOf, named, at, source.lists === "sent"), known: [...known].slice(-KNOWN_MOST) },
   };
 }

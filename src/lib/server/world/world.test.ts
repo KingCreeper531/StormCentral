@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
-import { deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -21,7 +21,7 @@ const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, ".
 const NOW = Date.parse("2026-12-28T20:30:00Z");
 
 /** As small as a real one: a local header and the body for each, then the table. */
-function zip(files: Buffer[], lie: { size?: number } = {}): Buffer {
+function zip(files: Buffer[], lie: { size?: number; sum?: number } = {}): Buffer {
   const parts: Buffer[] = [];
   const table: Buffer[] = [];
   let at = 0;
@@ -34,6 +34,7 @@ function zip(files: Buffer[], lie: { size?: number } = {}): Buffer {
     const row = Buffer.alloc(47);
     row.writeUInt32LE(0x02014b50, 0);
     row.writeUInt16LE(8, 10);
+    row.writeUInt32LE(lie.sum ?? crc32(f), 16);
     row.writeUInt32LE(body.length, 20);
     row.writeUInt32LE(lie.size ?? f.length, 24);
     row.writeUInt16LE(1, 28);
@@ -51,6 +52,7 @@ function zip(files: Buffer[], lie: { size?: number } = {}): Buffer {
 
 describe("a zip", () => {
   const room = { files: 10, bytes: 1_000_000 };
+  it("null for a file that isn't what its sum says, and the others all the same", () => expect(unzip(zip([Buffer.from("a")], { sum: 5 }), room)).toEqual([null]));
   it("gives its files", () => expect(unzip(zip([Buffer.from("a"), Buffer.from("bc")]), room).map(String)).toEqual(["a", "bc"]));
   it("is refused when it's broken, holds too much, or lies about its size", () => {
     const bomb = zip([Buffer.alloc(5_000_000)], { size: 10 });

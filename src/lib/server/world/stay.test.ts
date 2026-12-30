@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync, gunzipSync, gzipSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { speaksOf } from "../../world/cap";
@@ -13,7 +13,7 @@ import type { Answered } from "./answered";
 import type { Ask } from "./gather";
 import { NAME } from "./kept-lists";
 import { reader } from "./reader";
-import { staying } from "./stay";
+import { staying, takenBy } from "./stay";
 
 const HOUR = 3_600_000;
 const MIN = 60_000;
@@ -205,27 +205,153 @@ describe("without a restart", () => {
     expect(doubtful(got)).toEqual([]);
   });
 
-  it("what we had stays for three hours after the last list that named any, when it suddenly names none: in doubt, the country quiet, the disk untouched", async () => {
+  it("what we had stays for three hours after the first list that suddenly names none: in doubt, the country quiet, the kept list as it was", async () => {
     files = { west, east };
     const look = start();
     await look();
     await kept(BOTH);
-    const before = readFileSync(path.join(dir, NAME), "utf8");
+    const list = () => (JSON.parse(readFileSync(path.join(dir, NAME), "utf8")) as { lists: { is: { list: string } } }).lists.is.list;
+    const before = list();
     files = {};
-    for (const again of [look, start()]) {
-      const { got, ids, tells } = await again(NOW + 2 * HOUR);
+    // The service was out for longer than three hours before.
+    const first = NOW + 5 * HOUR;
+    for (const [again, at] of [[look, first], [look, first + MIN], [start(), first + 2 * HOUR], [start(), first + 3 * HOUR]] as const) {
+      const { got, ids, tells } = await again(at);
       expect([ids, tells, doubtful(got)]).toEqual([BOTH, "quiet", BOTH]);
+      await new Promise((r) => setTimeout(r, WRITE_MS * 10));
+      expect(list()).toBe(before);
     }
-    await new Promise((r) => setTimeout(r, WRITE_MS * 10));
-    expect(readFileSync(path.join(dir, NAME), "utf8")).toBe(before);
-    // Back again: whole, and nothing in doubt.
+    // Restarts or not, they count from the first one.
+    expect(await start()(first + 3 * HOUR + MIN)).toMatchObject({ ids: [], tells: "quiet" });
+  });
+  it("back again they're as sure as before, and the next empty list has three hours of its own; what's older than a day goes at once", async () => {
     files = { west, east };
-    const back = await look(NOW + 2.5 * HOUR);
+    const look = start();
+    await look();
+    files = {};
+    expect(doubtful((await look(NOW + HOUR)).got)).toEqual(BOTH);
+    files = { west, east };
+    const back = await look(NOW + 2 * HOUR);
     expect([back.ids, back.tells, doubtful(back.got)]).toEqual([BOTH, "whole", []]);
     files = {};
-    expect(await look(NOW + 5.5 * HOUR)).toMatchObject({ ids: BOTH, tells: "quiet" });
-    expect(await look(NOW + 5.5 * HOUR + MIN)).toMatchObject({ ids: [], tells: "quiet" });
+    expect((await look(NOW + 4 * HOUR)).ids).toEqual(BOTH);
+    expect((await look(NOW + 6.9 * HOUR)).ids).toEqual(BOTH);
+    files = { west: west.replaceAll(/<expires>[^<]*/g, "<expires>2027-01-03T00:00:00-00:00") };
+    const old = start();
+    await old(NOW + 7 * HOUR);
+    files = {};
+    expect((await old(NOW + 31 * HOUR)).ids).toEqual([WEST_ID]);
+    files = { west: west.replaceAll(/<expires>[^<]*/g, "<expires>2027-01-03T00:00:00-00:00") };
+    const older = start();
+    await older(NOW + 7 * HOUR);
+    files = {};
+    expect((await older(NOW + 31 * HOUR + MIN)).ids).toEqual([]);
   });
+
+  it("a doubt goes when the list names it again, though its file doesn't come", async () => {
+    files = { west, east };
+    await start()();
+    await kept(BOTH);
+    const again = start();
+    files = { west, new: null };
+    expect(doubtful((await again(NOW + MIN)).got)).toEqual([EAST_ID]);
+    files = { west, east: null, new: null };
+    expect(await again(NOW + 2 * MIN)).toMatchObject({ ids: BOTH });
+    expect(doubtful((await again(NOW + 3 * MIN)).got)).toEqual([]);
+  });
+
+  it("one that stood beside its successor for a round stays while that one's file doesn't come", async () => {
+    files = { west, east };
+    const look = start();
+    await look();
+    files = { west, east, later: null };
+    expect((await look(NOW + MIN)).ids).toEqual(BOTH);
+    files = { west, later: null };
+    for (const at of [2, 7, 12]) {
+      const { got, ids } = await look(NOW + at * MIN);
+      expect([ids, doubtful(got)]).toEqual([BOTH, [EAST_ID]]);
+    }
+    files = { west, later: later() };
+    expect((await look(NOW + 17 * MIN)).ids).toEqual(["is-IMO-later", WEST_ID].sort());
+  });
+
+  it("from a list that an older version kept, without addresses: what only stays is in doubt", async () => {
+    files = { west, east };
+    await start()();
+    await kept(BOTH);
+    const file = path.join(dir, NAME);
+    const saved = JSON.parse(readFileSync(file, "utf8")) as { lists: { is: { list: string } } };
+    const list = JSON.parse(gunzipSync(Buffer.from(saved.lists.is.list, "base64")).toString()) as { trail?: unknown };
+    delete list.trail;
+    saved.lists.is.list = gzipSync(JSON.stringify(list)).toString("base64");
+    writeFileSync(file, JSON.stringify(saved));
+    files = { west, east: null };
+    const { got, ids } = await start()(NOW + MIN);
+    expect([ids, doubtful(got)]).toEqual([BOTH, [EAST_ID]]);
+  });
+});
+
+it("in a list of what holds now one that's named without its cancellation holds, in doubt, though that one had ended meanwhile", async () => {
+  files = { west, east };
+  const look = start();
+  await look();
+  const cancel = later("Cancel").replaceAll("<expires>2026-12-30T22", "<expires>2026-12-30T00");
+  for (const [a, b] of [["east", east], ["west", west]] as const) {
+    files = { west, later: cancel, [a]: b };
+    expect(await look(NOW + MIN)).toMatchObject({ ids: [WEST_ID], tells: "whole" });
+  }
+  // Out for an hour.
+  files = { west, east };
+  const { got, ids } = await look(NOW + HOUR);
+  expect([ids, doubtful(got)]).toEqual([BOTH, [EAST_ID]]);
+});
+
+/** Norway's identifiers at sea are the bulletin's time, the area and the kind: a new one can have a cancelled one's. */
+it("a warning sent again under the identifier of a cancelled one is a new one, over a restart too", async () => {
+  const no = sourceOf("no")!;
+  const at = Date.parse("2026-12-28T20:00:00Z");
+  const real = fixture("no-severe-icing");
+  const ID = /<identifier>([^<]+)/.exec(real)![1]!;
+  const sent = (xml: string, minutes: number) => xml.replace(/<sent>[^<]*/, `<sent>${new Date(at + minutes * MIN).toISOString().replace(".000Z", "+00:00")}`).replaceAll(/<onset>[^<]*/g, "<onset>2026-12-28T20:00:00+00:00").replaceAll(/<expires>[^<]*/g, "<expires>2026-12-30T00:00:00+00:00");
+  const cancel = fixture("no-cancel-green").replace(/<references>[^<]*/, `<references>x,${ID},2026-12-28T20:00:00+00:00`);
+  const list: Ask = async (url) => {
+    if (url === (no.feed as { urls: readonly string[] }).urls[0]) return { body: Buffer.from(`<rss><channel>${Object.keys(files).map((n) => `<item><link>https://api.met.no/${n}</link></item>`).join("")}</channel></rss>`), tag: null };
+    const file = files[url.split("/").at(-1)!];
+    if (!file) throw new Error("timeout");
+    return { body: Buffer.from(file), tag: null };
+  };
+  const look = async (answer: ReturnType<typeof reader>, minutes: number) => {
+    const got = await answer({ source: "no", now: at + minutes * MIN, dir });
+    if ("failed" in got) throw new Error(got.failed);
+    return [got.warnings.map((w) => w.sent), tellsOf(got.read, no, at + minutes * MIN).is];
+  };
+  const [old, taken, again] = [sent(real, 0), sent(cancel, 5), sent(real, 10)];
+  const answer = reader(list, WRITE_MS);
+  files = { old };
+  expect((await look(answer, 1))[0]).toHaveLength(1);
+  files = { old, taken };
+  expect(await look(answer, 6)).toEqual([[], "whole"]);
+  // Both under one identifier in the list, whichever comes first.
+  for (const both of [{ old, taken, again }, { again, taken, old }]) {
+    files = both;
+    expect(await look(answer, 11)).toEqual([[new Date(at + 10 * MIN).toISOString()], "whole"]);
+  }
+  // After a restart only the old one of the two comes: the new one stays, and the old one doesn't come back.
+  await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+  files = { old, taken: null, again: null };
+  expect(await look(reader(list, WRITE_MS), 12)).toEqual([[new Date(at + 10 * MIN).toISOString()], "partial"]);
+  // Nor in its place, where nobody ever saw the cancellation.
+  dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+  files = { old, taken: null, again };
+  expect((await look(reader(list, WRITE_MS), 12))[0]).toEqual([new Date(at + 10 * MIN).toISOString()]);
+  await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+  files = { old, taken: null, again: null };
+  expect(await look(reader(list, WRITE_MS), 13)).toEqual([[new Date(at + 10 * MIN).toISOString()], "partial"]);
+  await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+  files = { again };
+  expect(await look(answer, 65)).toEqual([[new Date(at + 10 * MIN).toISOString()], "whole"]);
+  await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+  expect(await look(reader(list, WRITE_MS), 600)).toEqual([[new Date(at + 10 * MIN).toISOString()], "whole"]);
 });
 
 /** Germany's: one archive with all that holds now. */
@@ -244,6 +370,7 @@ describe("an archive with a broken file in it", () => {
       head.writeUInt16LE(1, 26);
       row.writeUInt32LE(0x02014b50, 0);
       row.writeUInt16LE(8, 10);
+      row.writeUInt32LE(crc32(raw), 16);
       row.writeUInt32LE(body.length, 20);
       row.writeUInt32LE(raw.length, 24);
       row.writeUInt16LE(1, 28);
@@ -282,6 +409,8 @@ describe("a list of what was sent", () => {
   const real = fixture("bw-heat-2");
   const ID = /<cap:identifier>([^<]+)/.exec(real)![1]!;
   const at = Date.parse("2026-12-28T14:00:00Z");
+  /** After the end that all of these have. */
+  const OVER = Date.parse("2026-12-29T12:30:00Z");
   const next = (id: string, type: string, names: string, minutes: number) =>
     real.replace(ID, id).replace(/<cap:msgType>[^<]*/, `<cap:msgType>${type}`).replace(/<cap:sent>[^<]*/, `<cap:sent>${new Date(at - HOUR + minutes * MIN).toISOString().replace(".000Z", "+00:00")}`).replace("<cap:scope>Public</cap:scope>", `<cap:scope>Public</cap:scope><cap:references>x,${names},2026-12-28T10:00:00+00:00</cap:references>`);
   const list: Ask = async (url) => {
@@ -309,10 +438,79 @@ describe("a list of what was sent", () => {
       const again = begin();
       expect((await again(at + MIN)).ids).toEqual(left);
       await written();
-      // A second time, and with the message itself gone from the list.
-      files = { a: real };
-      expect((await begin()(at + 2 * MIN)).ids).toEqual([]);
+      // A second time, and with the message itself gone from the list, once it was over: it was seen until then.
+      await begin()(OVER - 35 * MIN);
+      await written();
+      files = { a: real.replace(/<cap:expires>[^<]*/, "<cap:expires>2026-12-31T00:00:00+00:00"), z: null };
+      expect((await begin()(OVER)).ids).toEqual([]);
+      await written();
+      files = { a: real.replace(/<cap:expires>[^<]*/, "<cap:expires>2026-12-31T00:00:00+00:00") };
+      const late = begin();
+      expect(await late(OVER + MIN)).toEqual({ ids: [], doubt: [] });
+      // Its address goes and comes back within a day: still taken back. After a day it's forgotten.
+      files = { y: next("y", "Alert", "", 0) };
+      await late(OVER + 2 * MIN);
+      files = { a: real.replace(/<cap:expires>[^<]*/, "<cap:expires>2026-12-31T00:00:00+00:00") };
+      expect((await late(OVER + 19 * HOUR)).ids).toEqual([]);
     });
+
+  it("a cancellation that leaves the list before its own end, with the old one still there: that one is shown again, in doubt", async () => {
+    files = { a: real, b: next("b", "Cancel", ID, 1) };
+    const look = begin();
+    expect((await look(at)).ids).toEqual([]);
+    // Its address is gone, whatever else is missing.
+    files = { a: real, z: null };
+    expect(await look(at + MIN)).toEqual({ ids: [ID], doubt: [ID] });
+    files = { a: real };
+    for (const again of [look, look]) expect(await again(at + 2 * MIN)).toEqual({ ids: [ID], doubt: [ID] });
+    await written();
+    expect(await begin()(at + 3 * MIN)).toEqual({ ids: [ID], doubt: [ID] });
+    // And there it is again.
+    files = { a: real, b: next("b", "Cancel", ID, 1) };
+    expect((await look(at + 4 * MIN)).ids).toEqual([]);
+  });
+
+  it("one that left while the service was out counts as gone too soon as well, but not one that was seen to its end", async () => {
+    // The cancellation ends at 12:00 on Dec 29; the old one goes on.
+    const long = real.replace(/<cap:expires>[^<]*/, "<cap:expires>2026-12-31T00:00:00+00:00");
+    const end = Date.parse("2026-12-29T12:00:00Z");
+    for (const [last, doubt] of [[end - 40 * MIN, [ID]], [end - 4 * MIN, []]] as const) {
+      dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+      files = { a: long, b: next("b", "Cancel", ID, 1) };
+      const look = begin();
+      await look(at);
+      await look(last);
+      files = { a: long };
+      expect(await look(end + MIN)).toEqual({ ids: doubt, doubt });
+      expect(await look(end + 6 * MIN)).toEqual({ ids: doubt, doubt });
+    }
+  });
+
+  it("an update that was replaced in its turn has done its work: the first one stays away", async () => {
+    files = { a: real, b: next("b", "Update", ID, 1) };
+    const look = begin();
+    expect((await look(at)).ids).toEqual(["b"]);
+    files = { a: real, c: next("c", "Update", "b", 2) };
+    expect(await look(at + 3 * MIN)).toEqual({ ids: ["c"], doubt: [] });
+    files = { a: real };
+    expect((await look(at + 4 * MIN)).ids).toEqual([]);
+  });
+
+  it("one that comes only after its cancellation has left too soon is shown, in doubt", async () => {
+    files = { a: null, b: next("b", "Cancel", ID, 1) };
+    const look = begin();
+    await look(at);
+    files = { a: null };
+    await look(at + 5 * MIN);
+    files = { a: real };
+    expect(await look(at + 10 * MIN)).toEqual({ ids: [ID], doubt: [ID] });
+  });
+
+  it("remembers only so many", () => {
+    const m = (id: string, about: string[]) => ({ id, status: "Actual", type: "Cancel", about, sent: at, subject: "", speaks: [], until: null, warnings: [] });
+    const many = takenBy({}, new Map([[m("x", Array.from({ length: 5_000 }, (_, i) => `n${i}`)), "x"]]), new Map([["x", at]]), at, true);
+    expect(Object.keys(many)).toHaveLength(500);
+  });
 
   it("nor does one that was taken back before it ever came itself", async () => {
     files = { a: null, b: next("b", "Cancel", ID, 1) };
@@ -323,7 +521,8 @@ describe("a list of what was sent", () => {
     expect((await again(at + MIN)).ids).toEqual([]);
     await written();
     files = { a: real };
-    expect((await begin()(at + 2 * MIN)).ids).toEqual([]);
+    // And by its cancellation's leaving too soon it's as with any other.
+    expect(await begin()(at + 2 * MIN)).toEqual({ ids: [ID], doubt: [ID] });
   });
 
   for (const type of ["Update", "Cancel"])
@@ -352,9 +551,9 @@ it("thousands that stay beside thousands that were read, with hundreds of places
   const where = Array.from({ length: 200 }, (_, i) => `Kreis ${i}`);
   const warning = (id: string, n: number) => ({ id: `mx:${id}`, danger: "wind", where: [...where, String(n)], sent: "2026-12-29T10:00:00Z", ends: null, begins: null, level: null, severity: "Minor" }) as unknown as WorldWarning;
   const before = { out: Array.from({ length: 3_000 }, (_, i) => ({ warning: warning(`old${i}`, i), exact: [], words: [] })), at: NOW, stayed: {}, trail: null };
-  const messages = Array.from({ length: 2_000 }, (_, i) => ({ id: `new${i}`, status: "Actual", type: "Update", about: ["nobody"], sent: Date.parse("2026-12-29T11:00:00Z"), subject: "", speaks: [speaksOf(warning("", i))], warnings: [] }));
+  const messages = Array.from({ length: 2_000 }, (_, i) => ({ id: `new${i}`, status: "Actual", type: "Update", about: ["nobody"], sent: Date.parse("2026-12-29T11:00:00Z"), subject: "", speaks: [speaksOf(warning("", i))], until: null, warnings: [] }));
   const began = performance.now();
-  const { out } = staying(before, Date.parse("2026-12-29T12:00:00Z"), { id: "mx", lists: "sent" }, { out: [], messages, gone: new Set(), doubted: new Set(), at: NOW, named: new Map([["x", NOW]]), gaps: ["x"] });
+  const { out } = staying(before, Date.parse("2026-12-29T12:00:00Z"), { id: "mx", lists: "sent" }, { out: [], messages, gone: new Map(), doubted: new Map(), at: NOW, named: new Map([["x", NOW]]), gaps: ["x"] });
   expect(performance.now() - began).toBeLessThan(1_000);
   expect([out.length, out.filter((o) => o.warning.maybeWithdrawn).length]).toEqual([3_000, 2_000]);
 });

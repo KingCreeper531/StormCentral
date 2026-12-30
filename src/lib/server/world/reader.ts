@@ -9,6 +9,7 @@ import { beforeOf } from "./stay";
 function forTheApp(got: Exclude<Answered, { failed: string }>): Answered {
   const app = { ...got };
   delete app.trail;
+  delete app.emptySince;
   return app;
 }
 
@@ -29,6 +30,7 @@ export function reader(how: Ask = ask, writeEveryMs?: number) {
     try {
       const { empty, missing, came, waitMs, ...got } = answered(id, await gather(source, memory, now, how, again));
       if (!empty) lists?.got(got, now);
+      else if (memory.before?.emptySince != null) lists?.empty(id, memory.before.emptySince, now);
       const unkept = lists?.trouble();
       return forTheApp({ ...got, missing, came, waitMs, ...(unkept && { unkept }) });
     } catch (err) {

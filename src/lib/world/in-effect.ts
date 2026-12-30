@@ -24,41 +24,48 @@ export const inOrder = (a: Out, b: Out): number => gravity(b.warning) - gravity(
 
 const low = (m: Message) => m.id.toLowerCase();
 
-/** What is remembered of a source beyond what its list has now, by identifier in lower case: `taken` back by a message that isn't there any more, and all that were ever `known`. */
+/** Messages by identifier in lower case, each with the time that whoever speaks of it was sent. Only what was sent no later than that is meant: Norway's identifiers could come a second time, for a new warning after a cancelled one. */
+export type Meant = ReadonlyMap<string, number>;
+export const means = (of: Meant, id: string, sent: number): boolean => sent <= (of.get(id) ?? -Infinity);
+
+/** What is remembered of a source beyond what its list has now: `taken` back, or `doubted`, by a message that isn't there any more, and all identifiers that were ever `known`. */
 export interface Remembered {
-  taken: Iterable<string>;
+  taken: Meant;
+  doubted: Meant;
   known: ReadonlySet<string>;
 }
 
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
-export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number, before?: Remembered): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number; /** Taken back or replaced, and put in doubt: identifiers, in lower case. */ gone: Set<string>; doubted: Set<string> } {
-  const gone = new Set<string>(before?.taken);
-  const doubted = new Set<string>();
+export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number, before?: Remembered): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number; /** Taken back or replaced, and put in doubt. */ gone: Meant; doubted: Meant } {
+  const gone = new Map(before?.taken);
+  const doubted = new Map(before?.doubted);
+  const say = (of: Map<string, number> | null, id: string, sent: number) => void of?.set(id, Math.max(sent, of.get(id) ?? -Infinity));
   for (const m of messages) {
     // An issuer's last word on a message counts; a test's, or a drill's, says only that something was meant for it.
     const takes = m.status === "Actual" ? (/^(?:Cancel|Update)$/.test(m.type) ? gone : m.type === "Error" ? doubted : null) : /^(?:Test|Exercise|System)$/.test(m.status) && /^(?:Cancel|Update)$/.test(m.type) ? doubted : null;
     // One that names itself, as one of China's did, takes back nothing.
-    for (const id of m.about) if (id !== low(m)) takes?.add(id);
+    for (const id of m.about) if (id !== low(m)) say(takes, id, m.sent);
   }
   // One that takes back a message nobody knows, though an older one of its very subject is there: a mistake in the
   // reference, most likely. In a list of what holds now an Update's old references are the rule, so there only a Cancel.
   const known = new Set(messages.map(low));
   for (const m of messages) {
     if (m.status !== "Actual" || !(m.type === "Cancel" || (m.type === "Update" && source.lists === "sent")) || m.about.some((id) => known.has(id) || before?.known.has(id))) continue;
-    for (const o of messages) if (o !== m && o.sent <= m.sent && o.subject && o.subject === m.subject) doubted.add(low(o));
+    for (const o of messages) if (o !== m && o.sent <= m.sent && o.subject && o.subject === m.subject) say(doubted, low(o), m.sent);
   }
   // The service has spoken again, later, of the same kind of weather in part of the same area, with an end that can be
   // used, whether that is still to come or past, but after the old one's beginning: it doesn't mean the old one any more. That's assumed, not said, so it
   // only tells whether the list is whole, and never takes one from the map sooner. What can't be compared stays unknown.
   const spokeAgain = (m: Message, w: Message["warnings"][number]) =>
-    messages.some((o) => o.sent > m.sent && !gone.has(low(o)) && !doubted.has(low(o)) && o.warnings.some((v) => v.ends != null && v.ends > (Date.parse(w.warning.begins ?? "") || 0) && w.kind && v.kind === w.kind && v.warning.danger === w.warning.danger && shareIn(w.exact, v.exact) >= SHARED));
-  const seen = new Set<string>();
+    messages.some((o) => o.sent > m.sent && !means(gone, low(o), o.sent) && !means(doubted, low(o), o.sent) && o.warnings.some((v) => v.ends != null && v.ends > (Date.parse(w.warning.begins ?? "") || 0) && w.kind && v.kind === w.kind && v.warning.danger === w.warning.danger && shareIn(w.exact, v.exact) >= SHARED));
+  // Of two under one identifier the later one is the new message.
+  const newest = new Map<string, Message>();
+  for (const m of messages) if (m.warnings.length && !((newest.get(low(m))?.sent ?? -Infinity) >= m.sent)) newest.set(low(m), m);
   const out: Out[] = [];
   let undrawn = 0;
   let lapsed = 0;
   for (const m of messages) {
-    if (gone.has(low(m)) || seen.has(low(m))) continue;
-    seen.add(low(m));
+    if (newest.get(low(m)) !== m || means(gone, low(m), m.sent)) continue;
     for (const w of m.warnings) {
       if (w.ends != null && w.ends <= now) continue;
       if (w.ends == null && source.lists === "sent" && now - Math.max(m.sent, Date.parse(w.warning.begins ?? "") || 0) > UNCLEAR_MS) {
@@ -66,7 +73,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
         continue;
       }
       if (w.undrawn) undrawn++;
-      out.push({ warning: doubted.has(low(m)) ? { ...w.warning, maybeWithdrawn: true } : w.warning, exact: w.exact, words: w.words });
+      out.push({ warning: means(doubted, low(m), m.sent) ? { ...w.warning, maybeWithdrawn: true } : w.warning, exact: w.exact, words: w.words });
     }
   }
   out.sort(inOrder);

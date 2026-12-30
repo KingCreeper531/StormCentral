@@ -36,6 +36,8 @@ export type Answered =
       trail?: Trail;
       /** Its list named nothing, all of a sudden: the one before stays the kept one. */
       empty?: true;
+      /** Of a list that was kept: since when its source's has had nothing in it, epoch ms. */
+      emptySince?: number;
       /** Why it couldn't be kept for the next start. */
       unkept?: string;
     };

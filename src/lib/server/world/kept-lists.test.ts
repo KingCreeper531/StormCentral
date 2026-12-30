@@ -121,6 +121,13 @@ it("writes at once what it says that's new, mere new times once in its interval,
   await vi.waitFor(() => expect(readAt()).toBe(NOW + 11));
   await new Promise((r) => setTimeout(r, 20));
   expect(keptLists(dir).of("no", NOW)?.warnings[0]?.maybeWithdrawn).toBe(true);
+  // Another level or shape under the same identifier is news as well.
+  k.got({ ...l, read: { ...l.read, readAt: NOW + 11.5 } }, NOW);
+  await vi.waitFor(() => expect(readAt()).toBe(NOW + 11.5));
+  for (const [i, news] of [{ warnings: l.warnings.map((w) => ({ ...w, severity: "Extreme" as const })) }, { pack: new Uint8Array([...l.pack, 0]) }].entries()) {
+    k.got({ ...l, ...news, read: { ...l.read, readAt: NOW + 12 + i } }, NOW);
+    await vi.waitFor(() => expect(readAt()).toBe(NOW + 12 + i), { timeout: 40, interval: 5 });
+  }
   // The process ends: at once, without waiting for anything.
   k.got({ ...l, read: { ...l.read, readAt: NOW + 20 } }, NOW);
   k.end();
