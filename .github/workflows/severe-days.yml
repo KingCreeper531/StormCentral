@@ -18,8 +18,6 @@ on:
       scheduled:
         description: Started by the outside timer
         default: "false"
-  push:
-    branches: [severe-days-shadow]
 permissions:
   contents: write
 concurrency:
@@ -48,12 +46,12 @@ jobs:
         working-directory: study/research/severe-days/live
         run: python -W ignore -m unittest test_shadow
       - name: Compare with the count
-        if: github.event_name == 'push' || inputs.try != ''
+        if: inputs.try
         env:
-          DAYS: ${{ inputs.try || '2026-03-03 2026-06-11 2026-08-07' }}
+          DAYS: ${{ inputs.try }}
         run: python study/research/severe-days/live/shadow.py try $DAYS
       - name: Get what was kept
-        if: github.event_name != 'push' && !inputs.try
+        if: ${{ !inputs.try }}
         run: |
           # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
           found=0; bash scripts/try-again.sh git ls-remote --exit-code --heads origin severe-days-data > /dev/null || found=$?
@@ -67,10 +65,10 @@ jobs:
             echo "::error::GitHub didn't say whether there's a severe-days-data branch."; exit 1
           fi
       - name: Today's run, and yesterday's once more
-        if: github.event_name != 'push' && !inputs.try
+        if: ${{ !inputs.try }}
         run: python study/research/severe-days/live/shadow.py day "$RUNNER_TEMP/data" || echo failed > "$RUNNER_TEMP/failed"
       - name: Keep
-        if: github.event_name != 'push' && !inputs.try
+        if: ${{ !inputs.try }}
         working-directory: ${{ runner.temp }}/data
         run: |
           # Nothing kept, nothing pushed: before its first day there's no branch.
