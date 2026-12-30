@@ -112,6 +112,22 @@ describe("a real file of each kind", () => {
     expect(readCap(file("is-snowstorm-update-allclear"), { ...is, clearsFalsely: undefined }).warnings).toEqual([]);
   });
 
+  it("Iceland's list has only what holds: an update of one that's gone from it puts no doubt on the region's others, nor two on each other", () => {
+    const is = sourceOf("is")!;
+    const update = read("is-snowstorm-update-allclear");
+    // The yellow phase, and an orange one after it, of the same moment and region: each replaces one that isn't in the list.
+    const next = readCap(file("is-snowstorm-update-allclear").replaceAll("is-IMO-08459b12", "is-IMO-1").replaceAll("is-IMO-2f185eee", "is-IMO-2").replaceAll("<value>Yellow", "<value>Orange").replaceAll("2026-12-30T22:00", "2026-12-31T04:00").replaceAll("2026-12-30T17:00", "2026-12-30T22:00"), is);
+    const got = inEffect([update, next], is, at("2026-12-29T22:00:00Z"));
+    expect(got.out.map((o) => [o.warning.level?.word, o.warning.maybeWithdrawn])).toEqual([["Orange", undefined], ["Yellow", undefined]]);
+    // As a list of what was sent, both would be in doubt.
+    expect(inEffect([update, next], { lists: "sent" }, at("2026-12-29T22:00:00Z")).out.map((o) => o.warning.maybeWithdrawn)).toEqual([true, true]);
+    // A Cancel that names none there still does.
+    expect(inEffect([update, { ...next, type: "Cancel", about: ["typo"], warnings: [] }], is, at("2026-12-29T22:00:00Z")).out[0]!.warning.maybeWithdrawn).toBe(true);
+    // One without a clear end stays while the list names it.
+    const unclear = readCap(file("is-snowstorm-update-allclear").replaceAll("<expires>2026-12-30T22", "<expires>2026-08-30T22"), is);
+    expect(inEffect([unclear], is, at("2027-01-05T00:00:00Z"))).toMatchObject({ lapsed: 0, out: [{ warning: { ends: null, endUnclear: true } }] });
+  });
+
   it("Finland's, Algeria's and Mexico's: levels, languages, and an end in August that is a mistake", () => {
     expect(holds(["fi-sea-wind"], "fi")).toMatchObject([{ danger: "wind", level: { word: "Yellow" } }]);
     expect(holds(["dz-rain"], "dz")).toMatchObject([{ danger: "rain", level: null, severity: "Severe", names: { "fr-FR": "PLUIE", "en-US": "Rain", "ar-AR": "أمطار" } }]);

@@ -13,7 +13,11 @@ const HOUR = 3_600_000;
 const fixture = readFileSync(path.join(import.meta.dirname, "../../world/fixtures/no-blowing-snow.xml"));
 const list = Buffer.from(`<rss version="2.0"><channel><item><link>https://api.met.no/a</link></item></channel></rss>`);
 /** Norway's list with one real warning, as the helper hands it on. */
-const norway = async (now = NOW) => answered("no", await gather(sourceOf("no")!, newMemory(), now, async (url) => ({ body: url.endsWith("/a") ? fixture : list, tag: null })));
+const norway = async (now = NOW) => {
+  const got = answered("no", await gather(sourceOf("no")!, newMemory(), now, async (url) => ({ body: url.endsWith("/a") ? fixture : list, tag: null })));
+  delete got.came;
+  return got;
+};
 
 let dir = "";
 const file = () => path.join(dir, NAME);
@@ -98,17 +102,39 @@ it("a damaged list takes no other along, and a new reader keeps those that it ha
   expect(keptLists(dir).of("fi", NOW)).toEqual(fi);
 });
 
-it("writes at most once in its interval, says when it can't, and clears up after one that was stopped while writing", async () => {
+it("writes at once what it says that's new, mere new times once in its interval, says when it can't, and clears up after one that was stopped while writing", async () => {
   const l = await norway();
   const [left, busy] = [`${NAME}.a.new`, `${NAME}.b.new`];
   for (const f of [left, busy]) writeFileSync(path.join(dir, f), "half");
   utimesSync(path.join(dir, left), new Date(Date.now() - 700_000), new Date(Date.now() - 700_000));
   const k = keptLists(dir, 60);
   expect(readdirSync(dir)).toEqual([busy]);
+  const readAt = () => keptLists(dir).of("no", NOW)?.read.readAt;
   k.got(l, NOW);
+  await vi.waitFor(() => expect(readAt()).toBe(NOW));
   k.got({ ...l, read: { ...l.read, readAt: NOW + 1 } }, NOW);
-  expect(readdirSync(dir)).toEqual([busy]);
-  await vi.waitFor(() => expect(keptLists(dir).of("no", NOW)?.read.readAt).toBe(NOW + 1));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(readAt()).toBe(NOW);
+  await vi.waitFor(() => expect(readAt()).toBe(NOW + 1));
+  // Several at once, and the last word is the one that stays.
+  for (let i = 2; i < 12; i++) k.got({ ...l, read: { ...l.read, readAt: NOW + i }, warnings: l.warnings.map((w) => ({ ...w, ...(i % 2 && { maybeWithdrawn: true as const }) })) }, NOW);
+  await vi.waitFor(() => expect(readAt()).toBe(NOW + 11));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(keptLists(dir).of("no", NOW)?.warnings[0]?.maybeWithdrawn).toBe(true);
+  // Another level or shape under the same identifier is news as well.
+  k.got({ ...l, read: { ...l.read, readAt: NOW + 11.5 } }, NOW);
+  await vi.waitFor(() => expect(readAt()).toBe(NOW + 11.5));
+  for (const [i, news] of [{ warnings: l.warnings.map((w) => ({ ...w, severity: "Extreme" as const })) }, { pack: new Uint8Array([...l.pack, 0]) }].entries()) {
+    k.got({ ...l, ...news, read: { ...l.read, readAt: NOW + 12 + i } }, NOW);
+    await vi.waitFor(() => expect(readAt()).toBe(NOW + 12 + i), { timeout: 40, interval: 5 });
+  }
+  // The process ends: at once, without waiting for anything.
+  k.got({ ...l, read: { ...l.read, readAt: NOW + 20 } }, NOW);
+  k.end();
+  expect(readAt()).toBe(NOW + 20);
+  // Whatever was still being written doesn't take its place.
+  await vi.waitFor(() => expect(readdirSync(dir).sort()).toEqual([NAME, busy].sort()));
+  expect(readAt()).toBe(NOW + 20);
   expect(k.trouble()).toBeUndefined();
 
   dir = mkdtempSync(path.join(tmpdir(), "lists-"));
@@ -120,11 +146,12 @@ it("writes at most once in its interval, says when it can't, and clears up after
   expect(readdirSync(dir)).toEqual([NAME]);
 });
 
-/** A list is kept as the version that wrote it made it. Has it other fields now? Then FORMAT has to go up, and this with it. */
+/** A list is kept as the version that wrote it made it. Has it other fields now? Then FORMAT has to go up, and this with it. Not for `stayed` and `trail`: an older version passes over them, and a newer one goes without. */
 it("holds lists with the fields of format 1", async () => {
   expect(FORMAT).toBe(1);
   const l = await norway();
-  expect(Object.keys(l).sort()).toEqual(["box", "boxes", "exact", "pack", "read", "source", "warnings", "words"]);
+  expect(Object.keys(l).sort()).toEqual(["box", "boxes", "exact", "pack", "read", "source", "trail", "warnings", "words"]);
+  expect(Object.keys(l.trail!).sort()).toEqual(["from", "known", "named", "taken"]);
   expect(Object.keys(l.read).sort()).toEqual(["madeAt", "newestAt", "readAt", "undrawn", "unread"]);
   expect(Object.keys(l.warnings[0]!).sort()).toEqual(["area", "asks", "begins", "certainty", "danger", "ends", "id", "level", "names", "sent", "severity", "source", "urgency", "url", "where"]);
   expect(Object.keys(l.words[l.warnings[0]!.id]![0]!).sort()).toEqual(["description", "event", "headline", "instruction", "lang"]);

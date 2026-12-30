@@ -195,10 +195,12 @@ export const SOURCES: readonly WorldSource[] = [
   hub("EC", ["ec-inamhi-es"], "America/Guayaquil", "INAMHI", "https://www.inamhi.gob.ec/", [-93, -6, -74, 3], "2026-12-28", { lang: "es" }),
   hub("GY", ["gy-hms-en"], "America/Guyana", "Hydrometeorological Service of Guyana", "https://hydromet.gov.gy/", [-62.5, 0.5, -55.5, 10], null),
   hub("CR", ["cr-imn-es"], "America/Costa_Rica", "Instituto Meteorológico Nacional", "https://www.imn.ac.cr/", [-88.5, 4.5, -81, 12], "2026-12-28"),
+  // Not to be shown before this is settled: two real-looking ones of Dec 16 and 18, 2026 are marked "Test", with the note "No se colocó el estatus" (it wasn't set).
   hub("PA", ["pa-imhpa-es"], "America/Panama", "IMHPA", "https://www.imhpa.gob.pa/", [-84.5, 5.5, -76, 12], null),
   hub("BZ", ["bz-nms-en"], "America/Belize", "National Meteorological Service of Belize", "https://nms.gov.bz/", [-90, 15, -86.5, 19], null),
   hub("DO", ["do-indomet-es"], "America/Santo_Domingo", "INDOMET", "https://www.onamet.gov.do/", [-73, 16.5, -67, 21], null),
   hub("TC", ["tc-gov-en"], "America/Grand_Turk", "Government of the Turks and Caicos Islands", "https://www.gov.tc/", [-74, 20, -70, 23.5], null),
+  // Its "Test" of Dec 14, 2026 (extreme heat) reads like a real one, and no real one follows it. Nobody can tell from here: a test isn't shown.
   hub("BW", ["bw-met-en"], "Africa/Gaborone", "Department of Meteorological Services, Botswana", "https://www.weather.info.bw/", [19, -28, 30, -17], "2026-12-28"),
   hub("MG", ["mg-meteo-en"], "Indian/Antananarivo", "Météo Madagascar", "https://www.meteomadagascar.mg/", [40, -29, 53, -10], null),
   hub("MU", ["mu-mms-en"], "Indian/Mauritius", "Mauritius Meteorological Services", "https://metservice.intnet.mu/", [54, -23, 66, -8], null),
@@ -213,7 +215,8 @@ export const SOURCES: readonly WorldSource[] = [
   list("DZ", "https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml", "Africa/Algiers", "Office National de la Météorologie", "https://ametvigilance.meteo.dz/", [-9.5, 18, 13, 38.5], "2026-12-28"),
   list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Not checked here: the same service's warnings for the sea." }),
   list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord }),
-  list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { level: colorWord, clearsFalsely: true }),
+  // What it replaced is gone from its list ("active") at once: an Update there names what isn't in it any more, and puts no doubt on others.
+  list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { lists: "in-effect", level: colorWord, clearsFalsely: true }),
   {
     ...list("JP", "", "Asia/Tokyo", "Japan Meteorological Agency", "https://www.jma.go.jp/bosai/warning/", [122, 20, 154, 46], "2026-12-28"),
     // Outlines thinned and put together by us, which its terms want said.

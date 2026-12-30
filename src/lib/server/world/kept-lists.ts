@@ -4,8 +4,8 @@
  * In the helper process only: whatever is wrong with the file, the app never touches it. What comes from here is told as
  * an old list, with its time, until the source itself has answered (`kept` in ./keep).
  */
-import { randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -27,7 +27,13 @@ const WRITE_EVERY_MS = 60_000;
 /** `at`: how old it is, by the older of its two times. `list`: packed, base64. Each by itself: a damaged one takes no other along. */
 interface Saved {
   format: number;
-  lists: Record<string, { at: number; list: string }>;
+  lists: Record<string, Packed>;
+}
+/** `empty`: since when its source's list has had nothing in it (./stay), epoch ms. */
+interface Packed {
+  at: number;
+  list: string;
+  empty?: number;
 }
 
 const asOf = ({ readAt, madeAt }: List["read"]) => Math.min(readAt, madeAt ?? Infinity);
@@ -54,7 +60,7 @@ function unpack(list: string, id: string, now: number): List | null {
 
 export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
   const file = path.join(dir, NAME);
-  const lists = new Map<string, { at: number; list: string }>();
+  const lists = new Map<string, Packed>();
   /** Not in the file yet. */
   const fresh = new Map<string, List>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -65,46 +71,109 @@ export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
     for (const f of readdirSync(dir)) if (f.startsWith(`${NAME}.`) && f.endsWith(".new") && Date.now() - statSync(path.join(dir, f)).mtimeMs > 600_000) rmSync(path.join(dir, f), { force: true });
     const is = statSync(file);
     const saved = is.isFile() && is.size <= FILE_MOST ? (JSON.parse(readFileSync(file, "utf8")) as Saved) : null;
-    if (saved?.format === FORMAT) for (const [id, l] of Object.entries(saved.lists)) if (typeof l?.at === "number" && typeof l.list === "string") lists.set(id, { at: l.at, list: l.list });
+    if (saved?.format === FORMAT) for (const [id, l] of Object.entries(saved.lists)) if (typeof l?.at === "number" && typeof l.list === "string") lists.set(id, { at: l.at, list: l.list, ...(typeof l.empty === "number" && { empty: l.empty }) });
   } catch {
     /* none yet, half a file, or something else entirely */
   }
 
-  async function write(now: number) {
+  /** All that's kept, as it goes into the file. */
+  function saved(now: number): string {
     for (const [id, l] of fresh) lists.set(id, { at: asOf(l.read), list: pack(l) });
     fresh.clear();
     for (const [id, l] of lists) if (!inTime(l.at, now)) lists.delete(id);
     // Should they ever be too many bytes, the largest stay out, and all the others are kept.
-    const saved: Saved = { format: FORMAT, lists: {} };
+    const all: Saved = { format: FORMAT, lists: {} };
     let size = 100;
-    for (const [id, l] of [...lists].sort(([, a], [, b]) => a.list.length - b.list.length)) if ((size += l.list.length + 100) <= FILE_MOST) saved.lists[id] = l;
-    // Written beside it and put in its place whole. Two servers at once (one stopping, one starting) each write their own: the later one stays.
-    const mine = `${file}.${randomUUID()}.new`;
+    for (const [id, l] of [...lists].sort(([, a], [, b]) => a.list.length - b.list.length)) if ((size += l.list.length + 100) <= FILE_MOST) all.lists[id] = l;
+    return JSON.stringify(all);
+  }
+  // Written beside it and put in its place whole. Two servers at once (one stopping, one starting) each write their own: the later one stays.
+  const beside = () => `${file}.${randomUUID()}.new`;
+
+  async function write(now: number) {
+    const mine = beside();
     try {
       mkdirSync(dir, { recursive: true, mode: 0o700 });
-      await writeFile(mine, JSON.stringify(saved), { mode: 0o600 });
+      await writeFile(mine, saved(now), { mode: 0o600 });
+      // Ended meanwhile, with a newer one in its place (`end`).
+      if (ended) return void (await rm(mine, { force: true }));
       await rename(mine, file);
       trouble = undefined;
+      changed = false;
     } catch (err) {
       await rm(mine, { force: true }).catch(() => {});
       // "EACCES", without the file: its name is another one each time, and the app says each trouble once.
       trouble = (err as NodeJS.ErrnoException)?.code ?? "?";
     }
   }
+  let ended = false;
+  let lately = 0;
+  let changed = false;
+  /** One after the other: an older one that takes longer would else take the newer one's place. */
+  let writing: Promise<void> | undefined;
+  function start(now: number) {
+    clearTimeout(timer);
+    timer = undefined;
+    if (writing) return void (more = now);
+    writing = write(now).finally(() => {
+      writing = undefined;
+      const next = more;
+      more = undefined;
+      if (next != null) start(next);
+    });
+  }
+  /** Something has to be written as soon as this writing is over. */
+  let more: number | undefined;
+  /** What each list last said, whatever its time: every word and shape of its warnings, and what was taken back. */
+  const said = new Map<string, string>();
 
   return {
     /** The last good list of a source, if there's one that can be used. */
     of: (id: string, now: number): List | null => {
       const l = lists.get(id);
-      return l && inTime(l.at, now) ? unpack(l.list, id, now) : null;
+      const list = l && inTime(l.at, now) ? unpack(l.list, id, now) : null;
+      return list && { ...list, ...(l!.empty != null && { emptySince: l!.empty }) };
     },
-    /** A new one. All of a minute are written together. */
+    /** A new one. It's written at once when it says something else than the last one; mere new times of a minute are written together. */
     got(l: List, now: number) {
       fresh.set(l.source, l);
-      timer ??= setTimeout(() => {
-        timer = undefined; // what comes while it's written has the next minute's
-        void write(now + writeEveryMs);
-      }, writeEveryMs);
+      lately = now;
+      const taken = Object.entries(l.trail?.taken ?? {}).map(([id, t]) => [id, t.sent, t.doubt]);
+      const sum = createHash("sha1").update(l.pack).update(JSON.stringify(taken));
+      // One after the other: Germany's of a bad day in one text are tens of megabytes.
+      for (const w of l.warnings) sum.update(JSON.stringify([w, l.words[w.id]]));
+      const says = sum.digest("base64");
+      if (said.get(l.source) !== says) {
+        said.set(l.source, says);
+        start(now);
+        return;
+      }
+      timer ??= setTimeout(() => start(now + writeEveryMs), writeEveryMs);
+    },
+    /** Its list has nothing in it any more, all of a sudden: the last one that had stays, with the time of the first empty one. */
+    empty(id: string, since: number, now: number) {
+      if (fresh.has(id)) lists.set(id, { at: asOf(fresh.get(id)!.read), list: pack(fresh.get(id)!) });
+      fresh.delete(id);
+      const l = lists.get(id);
+      if (!l || l.empty === since) return;
+      l.empty = since;
+      said.delete(id);
+      lately = now;
+      changed = true;
+      start(now);
+    },
+    /** The process ends: whatever isn't in the file yet, now, for there's no later. */
+    end() {
+      if (!fresh.size && !writing && !changed) return;
+      const mine = beside();
+      try {
+        mkdirSync(dir, { recursive: true, mode: 0o700 });
+        writeFileSync(mine, saved(lately), { mode: 0o600 });
+        renameSync(mine, file);
+        ended = true;
+      } catch {
+        rmSync(mine, { force: true });
+      }
     },
     /** Why the last writing failed, if it did. */
     trouble: () => trouble,
