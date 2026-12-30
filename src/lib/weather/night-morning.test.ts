@@ -157,11 +157,32 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(page(13, thunder, { temp: 18 }).head("es")).toMatch(/osibles tormentas eléctricas desde las 3 p\.\s?m\.[^,]*, probablemente desde las 4 a\.\s?m\./);
     // A figure stays where it was, and from 90% on it isn't only "likely".
     expect(page(13, [{ code: ICE, from: 15, to: 16, p: 30 }, { code: ICE, from: 20, to: 24, p: 95 }]).head()).toMatch(/^Freezing rain possible from 3 PM CST, 9\d% chance from about 8 PM CST\./);
-    expect(page(13, [{ code: 95, from: 15, to: 17, p: 32 }, { code: 63, from: 22, to: 28, p: 98 }, { code: 95, from: 28, to: 31, p: 95 }], { temp: 18 }).head()).toMatch(/possible from 3 PM CST, from 4 AM CST Wednesday/);
+    expect(page(13, [{ code: 95, from: 15, to: 17, p: 32 }, { code: 63, from: 22, to: 28, p: 98 }, { code: 95, from: 28, to: 31, p: 95 }], { temp: 18 }).head()).toMatch(/possible from 3 PM CST, 95% chance from 4 AM CST Wednesday/);
     // Not an hour before it, not under 20%, and not where the hour we're in has it already.
     for (const [from, p] of [[19, 32], [15, 12], [13, 32]] as const) expect(page(13.2, [{ code: ICE, from, to: from + 1, p }, { code: ICE, from: 20, to: 23, p: 90 }], { quarters: false }).head()).not.toMatch(/possible from.*8 PM/);
     // The line about the next rain keeps its own words.
     expect(page(13, thunder, { temp: 18 }).line()).not.toMatch(/likely/);
+  });
+  it("only where it begins the sentence, so that its hours run forward", () => {
+    const nights: [number, Falls[]][] = [
+      [14, [{ code: 75, from: 18, to: 20, p: 30 }, { code: ICE, from: 26, to: 29, p: 85 }, { code: 75, from: 30, to: 33, p: 85 }]],
+      [13, [{ code: 75, from: 16, to: 18, p: 30 }, { code: 63, from: 20, to: 24, p: 80 }, { code: 75, from: 24, to: 28, p: 80 }]],
+      [13, [{ code: 75, from: 16, to: 18, p: 30 }, { code: 63, from: 20, to: 22, p: 80 }, { code: 73, from: 22, to: 24, p: 80 }, { code: 75, from: 24, to: 28, p: 80 }]],
+    ];
+    for (const [at, falls] of nights)
+      for (const lang of ["en", "es"] as const) {
+        const head = page(at, falls, { quarters: false }).head(lang)!;
+        expect(head, head).not.toMatch(lang === "en" ? /, heavy snow possible from/ : /, posible nieve fuerte/);
+        expect(head).toMatch(lang === "en" ? /heavy snow/i : /nieve fuerte/i);
+      }
+    // Behind what falls now it's the first hour still.
+    const p = page(13, [{ code: 63, from: 11, to: 15 }, { code: 95, from: 17, to: 18, p: 30 }, { code: 95, from: 22, to: 24, p: 70 }], { temp: 18 });
+    expect(p.head()).toMatch(/^(Rain now, t|T)hunderstorms possible from 5 PM CST, likely from 10 PM CST/);
+  });
+  it("a nearly sure hour has its chance, not a milder word", () => {
+    const night: Falls[] = [{ code: ICE, from: 26, to: 28, p: 30 }, { code: ICE, from: 28, to: 31, p: 95 }];
+    expect(page(20, night, { quarters: false }).head()).toMatch(/^Freezing rain possible from 2 AM CST, 9\d% chance from (about )?4 AM CST\./);
+    expect(page(20, night, { quarters: false }).head("es")).toMatch(/^Posible lluvia helada desde las 2 a\.\s?m\. CST, 9\d% de probabilidad desde (cerca de )?las 4/);
   });
   it("no danger loses its place for another one's hour, in nights with three", () => {
     const codes = [ICE, 75, 95];

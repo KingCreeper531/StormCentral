@@ -665,29 +665,33 @@ const ROOM_MORE = 7;
 /**
  * One danger's possible hour before the likely one the heading has: "Thunderstorms from midnight" hid 32% at 3 PM, and
  * becomes "Thunderstorms possible from 3 PM, likely from midnight". Only that part changes, only of a danger that's in it once,
- * and only where the whole has room.
+ * only where the whole has room, and only where it begins the forecast's sentence or stands behind "... now,": behind a later
+ * hour, "possible from 6 PM" was read as the next day's.
  */
-function withSooner(f: Forecast, { t, now }: Say, said: string): string {
+function withSooner(f: Forecast, { t, now }: Say, said: string, there: string | null): string {
   const nine = hours(f, now, nineAM(f, now) ?? period(f, now).end);
   const today = hours(f, now, period(f, now).end) ?? [];
+  const start = new RegExp(`^ ?(?:[^,.]+${t("{what} now.", { what: "" }).slice(0, -1)}, )?$`);
   const found = (["freezing", "heavy", "storm"] as const).flatMap((kind) => {
     const is = (h: Hour) => (kind === "heavy" ? isHeavySnow(f.hourly.code[h.i] ?? 0) : dangerOf(f, h) === kind);
     const likely = nine?.find((h) => h.from > now && is(h) && isLikely(h));
     const soon = today.find((h) => is(h) && (h.chance ?? 0) >= someChance(f));
     const what = t(NOUN[kind]);
-    if (!likely || !soon || soon.from <= now || soon.from > likely.from - PAUSE || plainly(said).split(plainly(what)).length !== 2 || (kind === "freezing" && plainly(said).includes(plainly(t("Freezing drizzle"))))) return [];
-    const p = /(\d+)\s?%/.exec(said.split(", ").find((x) => x.toLowerCase().includes(what)) ?? "")?.[1] ?? "";
+    if (!likely || likely.chance == null || !soon || soon.from <= now || soon.from > likely.from - PAUSE || plainly(said).split(plainly(what)).length !== 2 || (kind === "freezing" && plainly(said).includes(plainly(t("Freezing drizzle"))))) return [];
+    const printed = /(\d+)\s?%/.exec(said.split(", ").find((x) => x.toLowerCase().includes(what)) ?? "")?.[1];
+    const p = printed ?? Math.round(likely.chance);
+    // Nearly sure isn't only "likely": then that hour's chance.
     // As the heading may have it, the longer time first: "1 AM Wednesday" before "1 AM".
     for (const time of [hourAhead(f, now, likely.from, t), atHour(f.timezone, likely.from, t)])
       for (const [as, then] of [
         ["{p}% chance of {what} from about {time}.", "{p}% chance from about {time}"],
         ["{p}% chance of {what} from {time}", "{p}% chance from {time}"],
-        ["{what} from about {time}.", (likely.chance ?? 0) >= SURELY ? "from {time}" : "likely from {time}"],
-        ["{what} from {time}", (likely.chance ?? 0) >= SURELY ? "from {time}" : "likely from {time}"],
+        ["{what} from about {time}.", likely.chance >= SURELY ? "{p}% chance from {time}" : "likely from {time}"],
+        ["{what} from {time}", likely.chance >= SURELY ? "{p}% chance from {time}" : "likely from {time}"],
       ] as const) {
         const part = t(as, { p, what, time }).slice(0, as.endsWith(".") ? -1 : undefined);
         const at = said.toLowerCase().indexOf(part.toLowerCase());
-        if (at < 0 || !/^(?:[.,]|$)/.test(said.slice(at + part.length))) continue;
+        if (at < 0 || !/^(?:[.,]|$)/.test(said.slice(at + part.length)) || !start.test(said.slice(there && said.startsWith(there) ? there.length : 0, at))) continue;
         const text = `${possible(kind, hourAhead(f, now, soon.from, t), t)}, ${t(then, { p, time })}`;
         return [{ from: soon.from, text: said.slice(0, at) + (/(?:^|\. )$/.test(said.slice(0, at)) ? upper(text) : text) + said.slice(at + part.length) }];
       }
@@ -772,7 +776,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   } else if (there) first = first && (dangers.length || turns || (wet && f.source !== "eccc") || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
   if (first == null) return null;
   const { text, more, full } = withUnsaid(f, say, first, there, dry && first !== there);
-  first = withSooner(f, say, text);
+  first = withSooner(f, say, text, there);
   const sooner = first !== text;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
