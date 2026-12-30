@@ -26,6 +26,7 @@ import { bestLang, headOf, issuedOf, leadsWith, levelOf, tellsText, titleOf, whe
 import { useAppStore } from "@/store/app-store";
 import { warningsBeside } from "../opening/near-warning";
 import { COVER } from "../opening/parts";
+import { useBriefBar } from "../shell/brief-bar";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
 import { alreadyOn, isOld, leadWords, useHere } from "./here";
@@ -137,21 +138,24 @@ const withdrawnText = ({ issuer }: Pick<WorldSourceNow, "issuer">, t: Translator
 
 /** As radar/radar-phone has it: the browser's text size against a phone's width. */
 const LARGE_REM = 13.5;
+const NO_BAR = { current: null };
 /** Over the map of a phone's Radar, in letters so large that the whole block hid it. By 1rem as it's drawn: Android's text size and ours aren't heard by a media query. */
 function useOverMap() {
   const [phone, setPhone] = useState(false);
   const [rem, height] = useHeight<HTMLSpanElement>();
   const measure = useCallback((el: HTMLSpanElement | null) => (setPhone(!!el?.closest("[data-slab]")), rem(el)), [rem]);
-  return { measure, large: phone && height > 0 && height * LARGE_REM >= window.innerWidth };
+  return { measure, rem: height, large: phone && height > 0 && height * LARGE_REM >= window.innerWidth };
 }
 
 /**
  * The same over a phone's map in very large letters: what it is, of which level and until when, and what holds already. The
- * issuer's headline and all else is one press away, in the panel, and heard here as ever.
+ * issuer's headline and all else is one press away, in the panel, and heard here as ever. What holds already isn't said twice:
+ * while the closed panel under it names that, the line is only heard. `rem`: 1rem as it's drawn, px.
  */
-export function ShortLead({ lead, holds, source, from, title, lang, now, style, children }: { lead: WorldWarning; holds?: WorldWarning; source: WorldSourceNow; from?: WorldSourceNow; title: string | undefined; lang: string; now: number; style?: React.CSSProperties; children?: React.ReactNode }) {
+export function ShortLead({ lead, holds, source, from, title, lang, now, style, rem = 0, children }: { lead: WorldWarning; holds?: WorldWarning; source: WorldSourceNow; from?: WorldSourceNow; title: string | undefined; lang: string; now: number; style?: React.CSSProperties; rem?: number; children?: React.ReactNode }) {
   const t = useT();
   const named = leadWords(lead, source, t);
+  const twice = useBriefBar(NO_BAR, holds && from && leadWords({ ...holds, maybeWithdrawn: undefined }, from, t), rem);
   return (
     <section aria-label={title} data-abroad-lead={lead.id} className="on-frame relative flex items-center gap-2 border-b border-line py-2 pr-2 pl-4" style={style}>
       {children}
@@ -159,7 +163,7 @@ export function ShortLead({ lead, holds, source, from, title, lang, now, style, 
         <h1 className="text-base leading-[1.25] font-bold">{named}</h1>
         <p className="leading-[1.25] tabular">{whenOf(lead, source.zone, now, t)}</p>
         {holds && from && (
-          <p data-holds className="text-[0.8125rem] leading-[1.25]">
+          <p data-holds className={twice ? "sr-only" : "text-[0.8125rem] leading-[1.25]"}>
             {alreadyOn(holds, from, null, t)}
             <span className="sr-only">. {whenOf(holds, from.zone, now, t)}</span>
           </p>
@@ -187,7 +191,7 @@ export function ShortLead({ lead, holds, source, from, title, lang, now, style, 
 function WorldLead({ unanswered, bar, onPress }: { unanswered: boolean; bar: boolean; /** Opens Radar, from a page without the whole text. */ onPress?: () => void }) {
   const t = useT();
   const { now, here, sources } = useHere(unanswered);
-  const { measure, large } = useOverMap();
+  const { measure, large, rem: size } = useOverMap();
   // The gravest, as our server has them in order: also before a milder one that has begun, as everywhere in the app. It says when it begins.
   // One that holds already never vanishes behind it: it has a line, in the bar too.
   const { first: lead, holds } = foremost(here, now, true);
@@ -204,7 +208,7 @@ function WorldLead({ unanswered, bar, onPress }: { unanswered: boolean; bar: boo
       &nbsp;
     </span>
   );
-  if (bar && large) return <ShortLead {...{ lead, holds, source, from, title, lang, now, style }}>{rem}</ShortLead>;
+  if (bar && large) return <ShortLead {...{ lead, holds, source, from, title, lang, now, style, rem: size }}>{rem}</ShortLead>;
   return (
     <section aria-label={title} data-abroad-lead={lead.id} data-brief={bar || undefined} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4", onPress && "relative border-b-0 pr-11 md:pr-11 [--focus-offset:-3px]")} style={style}>
       {bar && rem}
