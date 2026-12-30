@@ -1,6 +1,29 @@
 {
- "updated": "2026-12-29T22:27:02.344Z",
+ "updated": "2026-12-30T11:27:32.596Z",
  "stories": [
+  {
+   "headline": "Two large wildfires in Colorado and Oregon are 96% contained",
+   "dek": "The Aspen Acres Fire in Colorado covers 102,004 acres, and the Bench Fire in Oregon covers 67,071 acres.",
+   "topic": "fire",
+   "region": "Colorado and Oregon",
+   "importance": 2,
+   "paragraphs": [
+    "The National Interagency Fire Center lists the Aspen Acres Fire in Colorado at 102,004 acres and 96 percent contained.",
+    "The Bench Fire in Oregon is listed at 67,071 acres and also 96 percent contained."
+   ],
+   "id": "2026-12-30-two-large-wildfires-in-colorado-and-oregon-are-96-contained",
+   "published": "2026-12-30T11:25:41.937Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ],
+   "events": [
+    "fire:Aspen Acres Fire:Colorado",
+    "fire:Bench Fire:Oregon"
+   ]
+  },
   {
    "headline": "Heavy rain and flash flood risk build over California through Thursday",
    "dek": "The Weather Prediction Center has placed parts of the state under a Moderate Risk, level 3 of 4, for excessive rainfall.",
@@ -1480,202 +1503,85 @@
      }
     }
    ]
-  },
-  {
-   "headline": "Severe storms threaten the Midwest, Ohio Valley and Gulf Coast today",
-   "dek": "Preliminary reports logged 5 tornadoes, 71 wind reports and 36 hail reports in the 24 hours ending Wednesday morning.",
-   "topic": "severe",
-   "region": "the Midwest, Ohio Valley and Gulf Coast",
-   "importance": 4,
-   "paragraphs": [
-    "The Storm Prediction Center has placed the Midwest, Ohio Valley and Tennessee Valley under a Slight Risk of severe storms today into early tonight. Multiple rounds of severe storms are also expected across the Gulf Coast States into the Carolinas.",
-    "The agency said severe gusts and tornadoes are the main threats in all of the risk areas. Its day 1 outlook gives a 30 percent chance of severe wind, and a 5 percent chance each of tornadoes and hail.",
-    "Preliminary local storm reports for the 24 hours ending Wednesday morning logged 5 tornadoes, 71 wind reports and 36 hail reports. Texas, Missouri, Oklahoma and Kansas had the most reports, and Texas and Missouri had the tornado reports. The strongest gust was 90 mph at Turkey, Texas, and the largest hail was 2.75 inches at Aubrey, Texas."
-   ],
-   "id": "2026-12-23-severe-storms-threaten-the-midwest-ohio-valley-and-gulf-coast-today",
-   "published": "2026-12-23T09:27:08.317Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "severe-ac24fd22075a",
-     "width": 1200,
-     "height": 817,
-     "caption": "Where severe storms were forecast for {date}. The darker and redder the area, the higher the risk.",
-     "alt": "Map of the United States with the Storm Prediction Center's severe storm outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "NOAA/NWS Storm Prediction Center",
-     "creditUrl": "https://www.spc.noaa.gov/products/outlook/archive/2026/day1otlk_20261223_1200.html",
-     "vars": {
-      "date": "2026-12-23",
-      "risk": "Slight (2 of 5)"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain raises flash flood risk across the Southeast and Southern Appalachians",
-   "dek": "Two flash flood warnings are in effect in Alabama and Florida as forecasters flag a Moderate Risk for Wednesday.",
-   "topic": "flood",
-   "region": "the Southeast and Southern Appalachians",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center has issued a Moderate Risk, level 3 of 4, of excessive rainfall over the Central Gulf Coast and Southeast, and over the Southern Appalachians, for Wednesday. The Center said numerous flash flooding events are possible.",
-    "Many streams may flood and could affect larger rivers. The flooding may include debris flows in or near recently burned areas.",
-    "The Center said the threat of excessive rainfall moves to the Northeast on Thursday, where it has issued two areas of a Moderate Risk. According to National Weather Service active alerts, two flash flood warnings are in effect in Alabama and Florida, and one flood watch is in effect, with six more starting later."
-   ],
-   "id": "2026-12-23-heavy-rain-raises-flash-flood-risk-across-the-southeast-and-southern-a",
-   "published": "2026-12-23T09:27:08.317Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "rain-7afac1ee1ac7",
-     "width": 1200,
-     "height": 675,
-     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
-     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
-     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:1E::cat:categorical::t:state::csector:conus::valid:2026-12-23%200927::_r:t::dpi:100.png",
-     "vars": {
-      "date": "2026-12-23",
-      "risk": "Moderate (3 of 4)"
-     }
-    },
-    {
-     "file": "radar-1abec7b9d1e1",
-     "width": 1200,
-     "height": 675,
-     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
-     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
-     "credit": "Iowa Environmental Mesonet, data NWS",
-     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-98.00,23.60,-69.11,37.59&ts=202612230920&layers[]=nexrad&layers[]=sbw",
-     "vars": {
-      "time": "2026-12-23T09:20:00.000Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Snow piles up in Washington and Oregon mountains",
-   "dek": "Mount Saint Helens, Washington, reported 29 inches, the largest snow total in the latest reports.",
-   "topic": "winter",
-   "region": "Washington and Oregon",
-   "importance": 2,
-   "paragraphs": [
-    "Snow totals in the 24 hours ending Wednesday morning included 329 places with an inch, 31 places with six inches and 12 places with a foot.",
-    "The largest reports were 29 inches at Mount Saint Helens, Washington, 24 inches at Upper Lewis River, Washington, 19 inches at Mount Hood, Oregon, 17 inches at Santiam Pass, Oregon, and 15 inches at Willamette Pass, Oregon.",
-    "The Weather Prediction Center said heavy snow is expected Thursday over parts of the Cascades, Sierras and the Northern Intermountain Region. Winter Weather Advisories are in effect for parts of the Northwest into the Northern Intermountain Region."
-   ],
-   "id": "2026-12-23-snow-piles-up-in-washington-and-oregon-mountains",
-   "published": "2026-12-23T09:27:08.317Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Severe storms and tornado watches threaten the southern Plains tonight",
-   "dek": "Six tornado watches were in effect as the Storm Prediction Center's Slight Risk area covers Texas, Oklahoma and surrounding states.",
-   "topic": "severe",
-   "region": "the Southern Plains",
-   "importance": 4,
-   "paragraphs": [
-    "Six tornado watches were in effect Tuesday as thunderstorms were expected to develop tonight from the southern and central Plains into the lower Mississippi Valley and central Gulf Coast, according to the NOAA Storm Prediction Center. The agency has placed much of the region under a Slight Risk for severe weather, with storms capable of large hail, damaging winds and a few tornadoes.",
-    "The Storm Prediction Center's day-one outlook gives a 5 percent chance of a tornado, a 30 percent chance of damaging wind and a 15 percent chance of hail within 25 miles of any point.",
-    "Preliminary local storm reports for the 24 hours to Tuesday night listed 2 tornadoes, 55 wind reports and 24 hail reports, most in Texas, Oklahoma, Kansas and Missouri. The strongest gust reported was 90 mph at Turkey, Texas, and the largest hail was 2 inches in diameter at Harrisonville, Missouri. These reports are preliminary and may change.",
-    "People in the watch areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-23-severe-storms-and-tornado-watches-threaten-the-southern-plains-tonight",
-   "published": "2026-12-23T02:36:19.840Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow forecast from Iowa to Wisconsin and Minnesota through Thursday",
-   "dek": "Forecasters expect 6 to 12 inches or more west of a developing low's track, while Winter Storm Warnings are in effect in five places.",
-   "topic": "winter",
-   "region": "Iowa, Minnesota and Wisconsin, with snow also in the Texas Panhandle and Kansas",
-   "importance": 4,
-   "paragraphs": [
-    "A surface low is forecast to track across the Texas Panhandle this evening and strengthen as it moves northeast into Missouri by Wednesday morning, then continue toward Lake Superior through Wednesday night, the National Weather Service's Weather Prediction Center said.",
-    "Heavy snow is expected west of the low's track from Iowa into eastern Minnesota and western Wisconsin, where 6 to 12 inches or more is forecast through Thursday evening. Farther south, accumulations of 3 to 6 inches, locally higher, are expected from the northern Texas Panhandle into northeastern Kansas.",
-    "Five Winter Storm Warnings were in effect Tuesday in Texas, Oklahoma, Kansas, Alaska, Iowa and Michigan. Two Blizzard Warnings in Iowa are set to begin later.",
-    "In the 24 hours to Tuesday night, 311 places reported at least an inch of snow, 30 reported six inches or more, and 13 reported a foot or more, according to the Weather Prediction Center's storm data."
-   ],
-   "id": "2026-12-23-heavy-snow-forecast-from-iowa-to-wisconsin-and-minnesota-through-thurs",
-   "published": "2026-12-23T02:36:19.840Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Flash flooding possible across the Southeast as heavy rain spreads northeast",
-   "dek": "The Weather Prediction Center has placed parts of the Florida Panhandle, Alabama and Georgia at Moderate Risk, with 2 to 4 inches of rain likely.",
-   "topic": "flood",
-   "region": "the Florida Panhandle, southern Alabama and Georgia",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center has placed portions of the Florida Panhandle, southern Alabama and Georgia under a Moderate Risk, level 3 of 4, for flash flooding on Wednesday. Widespread totals of 2 to 4 inches are likely, with some embedded higher amounts, and much of the rain is expected to fall over a relatively short time.",
-    "A second Moderate Risk covers a small part of the southern Appalachians along the western South Carolina and North Carolina border.",
-    "Heavy rain is forecast to spread into the Mid-Atlantic on Wednesday and Wednesday night. The Weather Prediction Center said a broad risk of flash flooding will extend from the Southeast to the Northeast through Christmas Eve. One Flood Watch was in effect Tuesday, with eight more set to begin later.",
-    "Residents in flood-prone areas should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-23-flash-flooding-possible-across-the-southeast-as-heavy-rain-spreads-nor",
-   "published": "2026-12-23T02:36:19.840Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-byz-2963349d9145",
+   "office": "BYZ",
+   "publisher": "NWS Billings, MT",
+   "title": "Billings, MT: Mountain Snow",
+   "paragraphs": [
+    "Periods of moderate to heavy snowfall are forecast over the Absaroka-Beartooth Mountains today through Thursday. Expect impacts to mountain recreation. Additional rounds of snow may continue through the weekend."
+   ],
+   "published": "2026-12-30T09:38:11.000Z",
+   "ends": "2026-12-31T11:00:00.000Z",
+   "url": "https://www.weather.gov/byz",
+   "picture": {
+    "file": "nws-byz-2963349d9145",
+    "width": 1200,
+    "height": 675,
+    "alt": "Periods of Snow Periods of snow are forecast over the mountains, mainly the Absaroka-Beartooth Mountains, today through Thursday. Greatest accumulations on south and west facing aspects. Additional snow is possible Friday into this weekend. Stay Weather Aware Be prepared for periods of moderate to heavy snowfall if recreating or traveling in the Absaroka-Beartooth Mountains.",
+    "caption": null,
+    "credit": "National Weather Service, Billings, MT",
+    "creditUrl": "https://www.weather.gov/byz"
+   }
+  },
+  {
+   "id": "nws-akq-e348b6735e9b",
+   "office": "AKQ",
+   "publisher": "NWS Wakefield, VA",
+   "title": "Wakefield, VA: Today's Coastal Waters Forecast",
+   "paragraphs": [
+    "SCAs are in effect through 4 PM for the southern coastal waters and 7 PM for the northern coastal waters from elevated NW winds and seas. Benign marine conditions return late today."
+   ],
+   "published": "2026-12-30T09:10:34.000Z",
+   "ends": "2026-12-31T13:44:00.000Z",
+   "url": "https://www.weather.gov/akq",
+   "picture": {
+    "file": "nws-akq-e348b6735e9b",
+    "width": 1200,
+    "height": 675,
+    "alt": "SCAs are in effect through 4 PM for the southern coastal waters and 7 PM for the northern coastal waters from elevated NW winds and seas. Benign marine conditions return late today.",
+    "caption": null,
+    "credit": "National Weather Service, Wakefield, VA",
+    "creditUrl": "https://www.weather.gov/akq"
+   }
+  },
+  {
+   "id": "nws-lox-e3fccba64cfb",
+   "office": "LOX",
+   "publisher": "NWS Los Angeles, CA",
+   "title": "Los Angeles, CA: Rainfall Totals",
+   "paragraphs": [
+    "A significant atmospheric river storm is expected Wednesday through New Year's Eve and Day. The most likely rain totals are 3-8 inches for the coast and valleys, highest for southern Santa Barbara/western Ventura County, and 8-16 inches for the foothills and mountains. The peak rain rates will be 0.5-1 inch/hour for the coast and valleys, and 1-2 inches/hour for the foothills and mountains. Locally higher rates are expected Thursday night into Friday when there is a 30-50 percent chance of thunderstorms."
+   ],
+   "published": "2026-12-30T01:48:06.000Z",
+   "ends": "2027-01-01T01:48:06.000Z",
+   "url": "https://www.weather.gov/lox",
+   "picture": {
+    "file": "nws-lox-e3fccba64cfb",
+    "width": 1200,
+    "height": 675,
+    "alt": "Rain across multiple days. Impacts: Mountains/foothills/canyons: Potential for significant flooding, mudslides, debris flows and rockslides. Coasts/valleys: Potential for significant roadway/small stream flooding. Rain Totals, most likely outcome: Coasts/Valleys: 3-8 inches Foothills/Mountains: 8-16 inches",
+    "caption": null,
+    "credit": "National Weather Service, Los Angeles, CA",
+    "creditUrl": "https://www.weather.gov/lox"
+   }
+  },
+  {
+   "id": "nws-vef-53bb9c206f99",
+   "office": "VEF",
+   "publisher": "NWS Las Vegas, NV",
+   "title": "Las Vegas, NV: Winter Storm - Springs",
+   "paragraphs": [
+    "Heads up in the Spring Mountains above 7,000 feet! Periods of heavy snow are expected Wednesday afternoon and evening and continuing off and on thru New Years. The snow level will fluctuate - so there is some uncertainty in snow totals below 8,000 feet. Stay tuned!"
+   ],
+   "published": "2026-12-29T20:42:53.000Z",
+   "ends": "2026-12-30T20:42:00.000Z",
+   "url": "https://www.weather.gov/vef",
+   "picture": null
+  },
   {
    "id": "nws-cys-1425243c0cec",
    "office": "CYS",
@@ -1688,6 +1594,27 @@
    "ends": "2026-12-31T18:00:00.000Z",
    "url": "https://www.weather.gov/cys",
    "picture": null
+  },
+  {
+   "id": "nws-afc-77d63882c391",
+   "office": "AFC",
+   "publisher": "NWS Anchorage, AK",
+   "title": "Anchorage, AK: Expected Snowfall for Coastal Southcentral",
+   "paragraphs": [
+    "A series of fronts from a Gulf low will generate periods of snow across coastal Southcentral Alaska through New Years Eve night. Highest amounts are expected across the eastern Kenai Peninsula south and west to Seldovia. Gusty northerly winds may result in localized areas of blowing snow for Seward, Seldovia, and the Homer Bluff."
+   ],
+   "published": "2026-12-29T19:28:24.000Z",
+   "ends": "2026-12-31T19:28:24.000Z",
+   "url": "https://www.weather.gov/afc",
+   "picture": {
+    "file": "nws-afc-77d63882c391",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic of snowfall map across Kenai Peninsula. There are snowfall totals by city which line up with graphic.",
+    "caption": null,
+    "credit": "National Weather Service, Anchorage, AK",
+    "creditUrl": "https://www.weather.gov/afc"
+   }
   },
   {
    "id": "nws-rev-44e92ac563c4",
@@ -1724,6 +1651,27 @@
    }
   },
   {
+   "id": "nws-mtr-67e36822145f",
+   "office": "MTR",
+   "publisher": "NWS San Francisco Bay Area, CA",
+   "title": "San Francisco Bay Area, CA: Major Coastal Flooding Wednesday Morning",
+   "paragraphs": [
+    "A Coastal Flood Warning is in effect due to anticipated high tide flooding Wednesday morning for bayshore locations along the San Francisco Bay, San Pablo Bay, and Southern Monterey Bay. High tides will result in flooding of low-lying infrastructure, numerous road closures, and coastal erosion. Rising tides will bring water and waves farther up the beach than normal, restricting escape from beaches and coastal areas. Do not drive around barricades or through water of unknown depth!"
+   ],
+   "published": "2026-12-29T12:52:29.000Z",
+   "ends": "2026-12-30T18:00:00.000Z",
+   "url": "https://www.weather.gov/mtr",
+   "picture": {
+    "file": "nws-mtr-67e36822145f",
+    "width": 1200,
+    "height": 675,
+    "alt": "What & When: Coastal Flood Advisory: Up to 1.1 ft of inundation above ground level is possible in low-lying areas near shorelines and tidal waterways through 1 AM Wednesday, Coastal Flood Watch: Significant coastal flooding with up to 2.2 ft of inundation above ground level is possible in low-lying areas near shorelines and tidal waterways 1 AM through 9 AM Wednesday. Where: Bayshore locations along the San Francisco Bay, San Pablo Bay, and Southern Monterey Bay Impacts & Safety: High tides will result in flooding of low-lying infrastructure, numerous road closures, and coastal erosion, Rising tides will bring water and waves farther up the beach than normal, restricting escape from beaches and coastal areas, Do not drive around barricades or through water of unknown depth",
+    "caption": null,
+    "credit": "National Weather Service, San Francisco Bay Area, CA",
+    "creditUrl": "https://www.weather.gov/mtr"
+   }
+  },
+  {
    "id": "nws-riw-2075bb5577ab",
    "office": "RIW",
    "publisher": "NWS Western and Central Wyoming",
@@ -1745,69 +1693,6 @@
    }
   },
   {
-   "id": "nws-phi-880bf6ced518",
-   "office": "PHI",
-   "publisher": "NWS Philadelphia/Mt Holly",
-   "title": "Philadelphia/Mt Holly: Light rain and snow tonight",
-   "paragraphs": [
-    "A weak wave of low pressure will bring some light rain and snow to the region tonight, with light accumulations possible north of Philadelphia."
-   ],
-   "published": "2026-12-29T11:02:05.000Z",
-   "ends": "2026-12-30T09:00:00.000Z",
-   "url": "https://www.weather.gov/phi",
-   "picture": {
-    "file": "nws-phi-880bf6ced518",
-    "width": 1200,
-    "height": 675,
-    "alt": "A weak wave of low pressure will bring some light rain and snow to the region tonight, with light accumulations possible north of Philadelphia.",
-    "caption": null,
-    "credit": "National Weather Service, Philadelphia/Mt Holly",
-    "creditUrl": "https://www.weather.gov/phi"
-   }
-  },
-  {
-   "id": "nws-tfx-47dc5937ab90",
-   "office": "TFX",
-   "publisher": "NWS Great Falls, MT",
-   "title": "Great Falls, MT: Wed/Thu Winter Storm on MT/ID Border",
-   "paragraphs": [
-    "An extended period of snowfall will likely affect travel over Monida, Raynolds, and Targhee passes beginning Wednesday. Stay tuned to updated forecasts for further details if travel or outdoor activities in far Southwest MT are on your schedule for later this week."
-   ],
-   "published": "2026-12-29T10:35:19.000Z",
-   "ends": "2026-12-30T10:33:00.000Z",
-   "url": "https://www.weather.gov/tfx",
-   "picture": {
-    "file": "nws-tfx-47dc5937ab90",
-    "width": 1200,
-    "height": 675,
-    "alt": "An extended period of snowfall will likely affect travel over Monida, Raynolds, and Targhee passes beginning Wednesday. Stay tuned to updated forecasts for further details if travel or outdoor activities in far Southwest MT are on your schedule for later this week.",
-    "caption": null,
-    "credit": "National Weather Service, Great Falls, MT",
-    "creditUrl": "https://www.weather.gov/tfx"
-   }
-  },
-  {
-   "id": "nws-vef-fdc0e6b39113",
-   "office": "VEF",
-   "publisher": "NWS Las Vegas, NV",
-   "title": "Las Vegas, NV: Wind Advisory",
-   "paragraphs": [
-    "Gusty south winds will pick up across the southwestern Great Basin / northwestern Mojave Desert late tonight and will remain elevated through Thursday morning. Expect wind gusts between 40 and 50 mph."
-   ],
-   "published": "2026-12-29T10:31:49.000Z",
-   "ends": "2026-12-31T10:31:49.000Z",
-   "url": "https://www.weather.gov/vef",
-   "picture": {
-    "file": "nws-vef-fdc0e6b39113",
-    "width": 1200,
-    "height": 675,
-    "alt": "Wind Advisory. Esmeralda County, Nye County, western Clark County, and southern and eastern Inyo County from 10 PM tonight through 10 AM Thursday. South winds 20 to 30 mph with gusts 40 to 50 mph expected. Impacts include blowing dust and debris, sudden crosswinds, and tree limbs blowing down.",
-    "caption": null,
-    "credit": "National Weather Service, Las Vegas, NV",
-    "creditUrl": "https://www.weather.gov/vef"
-   }
-  },
-  {
    "id": "nws-otx-a5b5f704b9a7",
    "office": "OTX",
    "publisher": "NWS Spokane, WA",
@@ -1826,27 +1711,6 @@
     "caption": null,
     "credit": "National Weather Service, Spokane, WA",
     "creditUrl": "https://www.weather.gov/otx"
-   }
-  },
-  {
-   "id": "nws-afc-e41d8cf8cb08",
-   "office": "AFC",
-   "publisher": "NWS Anchorage, AK",
-   "title": "Anchorage, AK: Blizzard Warning for Thompson Pass",
-   "paragraphs": [
-    "A Blizzard Warning is in effect for Thompson Pass from 11 AM today to 3 AM Wednesday. Widespread blowing snow may reduce visibilities down to one quarter mile or less. Travel may be very difficult."
-   ],
-   "published": "2026-12-29T09:22:18.000Z",
-   "ends": "2026-12-30T13:00:00.000Z",
-   "url": "https://www.weather.gov/afc",
-   "picture": {
-    "file": "nws-afc-e41d8cf8cb08",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic showing a Blizzard Warning in effect for Thompson Pass from 11 AM today to 3 AM Wednesday. Widespread blowing snow may reduce visibilities down to one quarter mile or less. Travel may be very difficult. #blizzard",
-    "caption": null,
-    "credit": "National Weather Service, Anchorage, AK",
-    "creditUrl": "https://www.weather.gov/afc"
    }
   },
   {
@@ -1910,40 +1774,6 @@
     "caption": null,
     "credit": "National Weather Service, Sacramento, CA",
     "creditUrl": "https://www.weather.gov/sto"
-   }
-  },
-  {
-   "id": "nws-mtr-2cdfb63f217d",
-   "office": "MTR",
-   "publisher": "NWS San Francisco Bay Area, CA",
-   "title": "San Francisco Bay Area, CA: Damaging Winds Tuesday and Wednesday",
-   "paragraphs": [
-    "Strong southerly winds of 30 to 40 mph with gusts up to 60 mph are possible across the Bay Area and Central Coast Tuesday afternoon through Wednesday afternoon. Prepare for possible power outages and stay tuned for updates to the forecast."
-   ],
-   "published": "2026-12-28T03:38:22.000Z",
-   "ends": "2026-12-30T03:38:22.000Z",
-   "url": "https://www.weather.gov/mtr",
-   "picture": null
-  },
-  {
-   "id": "nws-okx-cbb68aac6155",
-   "office": "OKX",
-   "publisher": "NWS New York, NY",
-   "title": "New York, NY: High Impact Nor’easter Sunday Night into Monday",
-   "paragraphs": [
-    "Heavy Rainfall: 1.5 - 2.5” of rain with locally higher amounts of 3.5” resulting in a widespread minor to moderate urban and poor drainage flooding threat. Minor to locally moderate river flooding threat along several quick responding rivers and streams of NE NJ, Lower Hudson Valley, and S CT. Strong to Damaging Winds: NE-N winds late tonight into Monday, 25-40 mph with gusts 45-65 mph possible, strongest along the coast. Isolated gusts up to 70 mph possible, mainly across the Twin Forks of Long Island. Winds shift to the NW-W with gust 35 to 45 mph Monday Night. Saturated soils may exacerbate downed tree impacts. Coastal/Shoreline Impacts: Widespread moderate coastal flooding is likely (Locally major flooding possible for southern Nassau and Twin Forks) during Monday's high tides. Lingering minor to moderate coastal flooding for the southern bay of LI Monday Night. Large breaking waves of 8 to 12 ft along the oceanfront will likely result in widespread beach flooding, dune erosion, and localized overwashes. Marine: Storm conditions expected on all waters."
-   ],
-   "published": "2026-12-27T23:54:34.000Z",
-   "ends": "2026-12-29T23:54:34.000Z",
-   "url": "https://www.weather.gov/okx",
-   "picture": {
-    "file": "nws-okx-cbb68aac6155",
-    "width": 1200,
-    "height": 675,
-    "alt": "Heavy Rainfall: 1.5 - 2.5” of rain with locally higher amounts of 3.5” resulting in a widespread minor to moderate urban and poor drainage flooding threat. Minor to locally moderate river flooding threat along several quick responding rivers and streams of NE NJ, Lower Hudson Valley, and S CT. Strong to Damaging Winds: NE-N winds late tonight into Monday, 25-40 mph with gusts 45-65 mph possible, strongest along the coast. Isolated gusts up to 70 mph possible, mainly across the Twin Forks of Long Island. Winds shift to the NW-W with gust 35 to 45 mph Monday Night. Saturated soils may exacerbate downed tree impacts. Coastal/Shoreline Impacts: Widespread moderate coastal flooding is likely (Locally major flooding possible for southern Nassau and Twin Forks) during Monday's high tides. Lingering minor to moderate coastal flooding for the southern bay of LI Monday Night. Large breaking waves of 8 to 12 ft along the oceanfront will likely result in widespread beach flooding, dune erosion, an",
-    "caption": null,
-    "credit": "National Weather Service, New York, NY",
-    "creditUrl": "https://www.weather.gov/okx"
    }
   }
  ]
