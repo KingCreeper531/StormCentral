@@ -113,7 +113,11 @@ const LOOK_MS = 300;
 /** A block that isn't there at all is still on its way, for this long. */
 const COMING_MS = 2_500;
 
-/** Where the bar goes: under the top bar, over a dialog, or nowhere. A native dialog is over everything: there it has to be inside. */
+/** Radar on a phone scrolls inside its page. There the bar stands in that (modes/severe-mode): fixed to the window, a swipe on it moved nothing. */
+const SPOT = "[data-bar-spot]";
+const onPage = () => document.querySelector<HTMLElement>(SPOT) ?? "page";
+
+/** Where the bar goes: under the top bar (or in that part of Radar's page), over a dialog, or nowhere. A native dialog is over everything: there it has to be inside. */
 type Spot = null | "page" | "dialog" | HTMLElement;
 
 /** `names`: of the lines that `blocks` finds only one that names this is the block, and without one there is nothing to be in sight of. */
@@ -134,10 +138,10 @@ function useSpot(blocks: string | null, names: string | null, sheetId: string | 
       if (!found.length) {
         if (names) return setSpot(null);
         missing ||= Date.now();
-        return setSpot(Date.now() - missing > COMING_MS ? "page" : null);
+        return setSpot(Date.now() - missing > COMING_MS ? onPage() : null);
       }
       missing = 0;
-      setSpot(blockSeen(found, !!document.querySelector(OWN)) ? null : "page");
+      setSpot(blockSeen(found, !!document.querySelector(OWN)) ? null : onPage());
     };
     const soon = () => (frame ||= requestAnimationFrame(look));
     soon();
@@ -209,7 +213,7 @@ export function WarningInView({ model }: { model: OpeningModel }) {
     else openWarningText(bar.alert);
   }, [bar]);
   if (!shown) return null;
-  const inPage = spot === "page";
+  const inRadar = spot instanceof HTMLElement && spot.matches(SPOT);
   const el = (
     <div
       ref={box}
@@ -217,10 +221,11 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       {...WARNING_LINE}
       className={cn(
         barSurface(bar.level),
-        "fixed right-0 transition-opacity duration-150 starting:opacity-0 print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
+        "transition-opacity duration-150 starting:opacity-0 print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
         // Fixed also with very large text, so it has to stay low: its words stop growing.
         "[--bar-title:min(1rem,24px)] [--bar-words:min(0.875rem,20px)]",
-        inPage ? "top-[var(--topbar-h)] left-[var(--rail-w)] z-[36]" : "top-0 left-0 z-[95] pt-[env(safe-area-inset-top)]",
+        inRadar ? "absolute inset-x-0 top-0" : "fixed right-0",
+        !inRadar && (spot === "page" ? "top-[var(--topbar-h)] left-[var(--rail-w)] z-[36]" : "top-0 left-0 z-[95] pt-[env(safe-area-inset-top)]"),
       )}
     >
       <BarButton bar={bar} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-[max(24px,env(safe-area-inset-left))]" />

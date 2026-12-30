@@ -4,8 +4,8 @@ import { useRef } from "react";
 import { useClearOfWarnings } from "@/hooks/use-clear-of-warnings";
 import { cn } from "@/lib/utils";
 
-/** The box of "there's a new version", of the page (./old-page) and of the Android app (./app-update): it covers no warning, nor Radar's panel (useClearOfWarnings). */
-export function Offer({ now, must, className, children }: { now?: boolean; must?: boolean; className?: string; children: React.ReactNode }) {
+/** The box of "there's a new version", of the page (./old-page) and of the Android app (./app-update), and of what a link says that can't just open (./layer-link-notice, ./pro-off-notice): it covers no warning, nor Radar's panel (useClearOfWarnings). */
+export function Offer({ now, must, className, children, ...rest }: { now?: boolean; must?: boolean; className?: string; children: React.ReactNode; "data-chrome"?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const { is, top } = useClearOfWarnings(box, { now, must });
   return (
@@ -18,6 +18,7 @@ export function Offer({ now, must, className, children }: { now?: boolean; must?
         is === "away" && "pointer-events-none opacity-0",
         className,
       )}
+      {...rest}
       style={top === null ? undefined : { top, bottom: "auto" }}
     >
       {children}

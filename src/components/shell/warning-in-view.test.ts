@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -102,4 +103,12 @@ describe("whether the warning's own block is in sight", () => {
     expect(seen(52, topBar, false, false)).toBe(true);
     expect(seen(-200, topBar, false, false)).toBe(false);
   });
+});
+
+it("stands inside Radar's page on a phone, which a swipe on it then moves, but not behind the open panel", () => {
+  const page = readFileSync("src/components/modes/severe-mode.tsx", "utf8");
+  expect(page).toMatch(/\{!desktop && <div data-bar-spot className=\{cn\("sticky top-0 [^"]*\bh-0\b[^"]*", detent !== "peek" && "touch-none"\)\}/);
+  // First in what scrolls: beside it, or fixed to the window, a finger on it would move nothing.
+  expect(page.indexOf("data-bar-spot")).toBeGreaterThan(page.indexOf("overflow-y-auto overscroll-contain"));
+  expect(page.indexOf("data-bar-spot")).toBeLessThan(page.indexOf("data-slab"));
 });

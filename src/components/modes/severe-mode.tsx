@@ -407,6 +407,8 @@ export function SevereMode() {
           !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
         )}
       >
+        {/* The slim bar of a warning out of sight (shell/warning-in-view): a swipe on it moves the page, but not behind the open panel. */}
+        {!desktop && <div data-bar-spot className={cn("sticky top-0 z-[36] -mr-[env(safe-area-inset-right)] -ml-[var(--safe-l)] h-0 shrink-0", detent !== "peek" && "touch-none")} />}
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
           <div ref={slabRef} data-slab className="absolute inset-x-0 top-0 z-10 bg-frame safe-x opacity-[0.999]">
