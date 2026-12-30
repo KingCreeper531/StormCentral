@@ -14,6 +14,8 @@ export interface OwnSource {
   toPicture: (lat: number, lon: number, out: Float64Array | number[]) => Float64Array | number[];
   /** What its tiles cover, [w, s, e, n] (OWN_BOXES): outside the picture that's striped. */
   box: readonly [number, number, number, number];
+  /** Whether no radar sees a pixel, by its number, where the source knows that apart from the pictures: what the cleaning takes out there mustn't turn into dry. */
+  blind?: (pixel: number) => boolean;
   /** Its tiles draw only on this side of Italy's line (radar/own/italy.ts); without it they draw everywhere. */
   side?: Side;
   /** A loop takes the pictures of these steps, and the newest. */

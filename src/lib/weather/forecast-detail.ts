@@ -186,3 +186,6 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t(skyName(d.code[i])), t, (ms) => atHour(f.timezone, ms, t), ahead === 0 && f.current.reported?.near ? Infinity : Math.max(now, d.time[i]! * 1000));
   return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say, words), lines: said(lines) };
 }
+
+/** All of it in one, as it's read aloud; one full stop after "3 a.m.", in Spanish too. */
+export const spoken = ({ title, lines }: Pick<Detail, "title" | "lines">): string => oneStop(`${title}. ${lines.join(" ")}`);

@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
-import { dayDetail, hourDetail } from "@/lib/weather/forecast-detail";
+import { dayDetail, hourDetail, spoken } from "@/lib/weather/forecast-detail";
 import { Doubt } from "../daily/doubt";
 import type { DetailProps } from "./detail-slot";
 
@@ -40,7 +40,7 @@ export default function ForecastDetail({ f, now, of, i, live, tap, stern, warned
           {line}
         </p>
       ))}
-      {live && createPortal(`${title}. ${lines.join(" ")}`, live)}
+      {live && createPortal(spoken({ title, lines }), live)}
     </>
   );
 }

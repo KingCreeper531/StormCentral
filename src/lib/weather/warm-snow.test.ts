@@ -139,6 +139,11 @@ describe("a forecast's snow where it's too warm for it", () => {
     for (const list of [[71, 61, 61, 61, 61, 71], [71, 61, 61, 61, 71, 71], [71, 61, 71, 71, 71, 61]]) expect(codes(...list)).toMatch(/^Snow now, rain from 10 AM PST\./);
     // Snow now in an hour of rain, with rain after it: "over by" would be the rain's.
     expect(codes(61, 61, 61, 61, 61, 61)).toMatch(/^Snow now\./);
+    // Rain is in the word itself: then the end is its end too.
+    for (const code of [68, 69]) {
+      const both = { ...spell, current: { ...spell.current, code, falls: true }, hourly: { ...spell.hourly, code: n.map((i) => (i >= 10 && i <= 15 ? 61 : 3)) } } as Forecast;
+      expect(read(both)).toMatch(/^Rain (and|or wet) snow now, over by 3 PM PST\./);
+    }
   });
 
   it("a word in doubt names the turn however little falls, by what it says itself, and after a pause", () => {

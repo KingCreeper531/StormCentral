@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { INTL_RADARS, intlFrame, intlRadarsInView, intlMinutes, matchFrames } from "./intl";
+import { addRadars, INTL_RADARS, intlFrame, intlRadarsInView, intlMinutes, isOutside, matchFrames } from "./intl";
 import "./intl-far";
-import { jmaStamp } from "./intl-table";
+import { jmaStamp, tableOf } from "./intl-table";
 import { PRO_RADARS } from "./intl-pro";
 import { gridTimes, parseJmaTimes } from "./intl-times";
 
@@ -51,6 +51,11 @@ describe("international radar", () => {
     for (const [lat, lon] of [[37.98, 23.73], [39.9, 32.9], [50.45, 30.5]] as const) expect(intlRadarsInView([lon, lat, lon, lat])).toEqual([]);
     // São Paulo; Manaus and Buenos Aires, which none of Brazil's twelve sees.
     expect([[-23.55, -46.63], [-3.1, -60], [-34.6, -58.4]].map(([lat, lon]) => intlRadarsInView([lon!, lat!, lon!, lat!]).map((r) => r.id))).toEqual([["brazil"], [], []]);
+    // Singapore's sees Malacca, and neither Kuala Lumpur nor Jakarta; a map there asks for it, and one of Guam doesn't.
+    addRadars(tableOf(["singapore"], false));
+    expect([[1.3, 103.8], [2.2, 102.25], [3.14, 101.69], [-6.2, 106.8]].map(([lat, lon]) => intlRadarsInView([lon!, lat!, lon!, lat!]).map((r) => r.id))).toEqual([["singapore"], ["singapore"], [], []]);
+    expect([isOutside([103, 0.8, 104.5, 1.9]), isOutside([140, 9, 150, 18]), isOutside([-100, 20, -60, 50])]).toEqual([true, false, false]);
+    addRadars(tableOf(["opera", "brazil"], false));
     expect(intlRadarsInView([130, 30, 140, 40]).map((r) => r.id)).toEqual(["jma"]);
     expect(intlRadarsInView(null)).toEqual([]);
   });

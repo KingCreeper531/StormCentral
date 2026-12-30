@@ -29,7 +29,7 @@ interface Sheet {
   blocks: (Uint8Array | number)[];
 }
 
-type Shape = Pick<OwnSource, "width" | "height" | "toPicture" | "box">;
+type Shape = Pick<OwnSource, "width" | "height" | "toPicture" | "box" | "blind">;
 
 export interface Picture {
   of: Shape;
@@ -84,6 +84,10 @@ async function sheetOf(px: Uint8Array, width: number, height: number): Promise<S
 export async function pictureOf(of: Shape, px: Uint8Array, radars: readonly (readonly [number, number])[] | null): Promise<Picture> {
   const clean = cleaning(px, of.width, radars);
   while (!clean.next().done) await turn();
+  if (of.blind) {
+    for (let i = 0; i < px.length; i++) if (px[i]! <= FAR_CLEAR && of.blind(i)) px[i] = UNSEEN;
+    await turn();
+  }
   let [w, h] = [of.width, of.height];
   const sheets: Sheet[] = [];
   for (let i = 0; i < STEPS; i++) {

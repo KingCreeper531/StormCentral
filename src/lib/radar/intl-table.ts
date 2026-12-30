@@ -6,6 +6,7 @@ import { type INTL_RADARS, type IntlRadar, type MapRadarId, reaches, wms } from 
 import { BRAZIL_RADARS } from "./own/brazil";
 import { europeSees } from "./own/europe-seen";
 import { allInItaly, touchesItaly } from "./own/italy";
+import { SEES_KM, SG_RADAR } from "./own/singapore";
 import { OWN_BOXES, OWN_MAXZOOM, OWN_MINZOOM, type OwnSourceId, OWN_TILE, ownTileUrl, PAST } from "./own/tiles";
 
 /** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
@@ -46,6 +47,23 @@ export const FAR: Omit<typeof INTL_RADARS, "eccc" | "italy"> = {
     tileSize: OWN_TILE,
     measures: "reflectivity",
     tileUrl: ownTileUrl("brazil"),
+  },
+  singapore: {
+    id: "singapore",
+    country: "Singapore",
+    agency: "NEA Singapore",
+    short: "NEA",
+    bounds: OWN_BOXES.singapore,
+    sees: (view) => reaches([SG_RADAR], SEES_KM, view),
+    mayLag: 60,
+    stepMin: 10,
+    latencyMin: 5,
+    times: "own",
+    maxzoom: OWN_MAXZOOM,
+    minzoom: OWN_MINZOOM,
+    tileSize: OWN_TILE,
+    measures: "reflectivity",
+    tileUrl: ownTileUrl("singapore"),
   },
   dwd: {
     id: "dwd",
@@ -132,6 +150,7 @@ export function tableOf(on: readonly OwnSourceId[], italy: boolean): Omit<Record
     opera: !europe ? hidden(FAR.opera) : italy ? all.opera : FAR.opera,
     italy: italy ? all.italy : hidden(all.italy),
     brazil: on.includes("brazil") ? FAR.brazil : hidden(FAR.brazil),
+    singapore: on.includes("singapore") ? FAR.singapore : hidden(FAR.singapore),
     dwd: europe ? hidden(FAR.dwd) : FAR.dwd,
     knmi: europe ? hidden(FAR.knmi) : FAR.knmi,
     jma: FAR.jma,
