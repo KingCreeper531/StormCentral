@@ -60,3 +60,9 @@ What it said, for the record only: 19.4 of 100 [99%: 11.7 to 30.9] changed, 1 of
 **Mended:** `middle()` in `answer_key.py`, with a test. Nothing else is changed: not the rule, not the stop, not the days. Checked without the record on 817 looks of 40 days against the frozen package's own place: 0.1 km apart in the middle, 3.5 km at 95 of 100 (there the row that was asked for isn't in the small table). With made-up tornadoes the mended program changes 19.5 of 100, 16.2 with rule 4 cut.
 
 **A second count needs the keeper's yes.** Known by then: the numbers above, so it is no longer blind.
+
+## Before the second count (the keeper's yes, 2026-12-30, 06:35 UTC)
+The keeper checked the mistake in the frozen reader and allowed one more count with e08d71421, the last one:
+1. Both counts stay on this page, the void one with its reason. The second is **not blind**.
+2. "At most 1 in 20" needs at least **20 confirmed starts.** With fewer it can't be shown, and it is closed whatever the 10 of 100 says: "too few", not "the rule is bad".
+3. No third count, for any reason. If another mistake turns up, it is closed and told.
