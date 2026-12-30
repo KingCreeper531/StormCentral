@@ -1,5 +1,6 @@
 /** The Daily page panels (components/daily). */
 export const DAILY: Record<string, string> = {
+  "part of it didn't load": "falta una parte",
   // ─── Shared by several panels ──────────────────────────────────────────────
   High: "Máxima",
   Low: "Mínima",

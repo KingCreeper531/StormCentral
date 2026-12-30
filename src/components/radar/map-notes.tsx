@@ -226,7 +226,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
           {loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
-      {loop.lost && !loop.offline && <LayerPart load={lostNote} props={{ frame: loop.lost }} />}
+      {(loop.lost ?? loop.bare) && !loop.offline && <LayerPart load={lostNote} props={{ frame: (loop.lost ?? loop.bare)!, part: !loop.lost }} />}
       {(loop.offline || loop.old) && loop.liveCount > 0 && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
