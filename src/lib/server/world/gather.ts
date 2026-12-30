@@ -3,7 +3,7 @@
  * read where the app answers. A list's files never change: each is loaded and read once.
  */
 import { gravity } from "../../world/order";
-import { CAP_MOST, readCap, type Message } from "../../world/cap";
+import { CAP_MOST, readCap, type Message, type Regions } from "../../world/cap";
 import { inEffect, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
 import { readHongKong, readMalaysia } from "../../world/plain";
@@ -11,6 +11,7 @@ import type { CountryRead } from "../../world/types";
 import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
 import { fetchStraight } from "../fetch-straight";
 import { germanAreas } from "./german-areas";
+import { together } from "./outlines";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
 import { EMPTY_MS, HAD_MS, IN_ARCHIVE, inDoubt, notOver, remembered, sentOf, SOON_MS, staying, takenBy, type Before, type Trail } from "./stay";
 import { unzip } from "./zip";
@@ -56,6 +57,15 @@ export interface Memory {
   japan?: JapanMemory;
 }
 export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map(), refused: new Map(), missed: new Set() });
+
+/** Outlines by number, for the sources whose messages have such numbers and no shapes. */
+const REGIONS: Partial<Record<string, Regions>> = {
+  de: germanAreas,
+  ie: (codes) => {
+    const { lacking, ...shape } = together("irish", codes);
+    return { ...shape, bad: 0, missing: lacking };
+  },
+};
 
 /** Whether a file is left alone now. `again`: between two rounds. */
 export type Rests = (url: string, again: boolean) => boolean;
@@ -274,7 +284,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   let newest = 0;
   const take = (file: Buffer): Message | null => {
     try {
-      return readCap(text(file), source, source.regionCode ? germanAreas : undefined);
+      return readCap(text(file), source, REGIONS[source.id]);
     } catch {
       return null;
     }
@@ -330,8 +340,8 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
         // Jamaica's says that there's nothing by an entry that is the list itself.
         if (link === url) continue;
         name(link);
-        // Nowhere but where the list itself is. Of those that are left out nobody knows what they say.
-        if (i < FILES_MOST && URL.canParse(link) && new URL(link).origin === new URL(url).origin) files.add(link);
+        // Nowhere but where the list itself is, or its service says its files are. Of those that are left out nobody knows what they say.
+        if (i < FILES_MOST && URL.canParse(link) && new URL(link).origin === (source.files ?? new URL(url).origin)) files.add(link);
         else gaps.push(link);
       }
     }

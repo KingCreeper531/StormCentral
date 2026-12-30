@@ -43,6 +43,7 @@ describe("words for other countries' warnings", () => {
     expect(say({ is: "silent" }, es)).toBe("sin lista por ahora");
     expect(say({ is: "quiet", asOf: NOW, newestAt: null }, es)).toBe("su lista está vacía");
     expect(say({ is: "partial", asOf: NOW, unread: true, undrawn: true })).toBe("some couldn't be read");
+    expect(say({ is: "partial", asOf: NOW, unread: false, undrawn: true, sea: true })).toBe("those for the sea only in words");
     expect(say({ is: "whole", asOf: NOW })).toBeNull();
   });
 });

@@ -36,7 +36,7 @@ export function OwnSentence({ words }: { words: readonly IssuerWords[] }) {
 }
 
 /** Another country's warning: in our words from its codes, and one tap away in the issuer's own. */
-export function WorldWarningItem({ warning: w, near, source, now }: { warning: WorldWarning; near?: boolean; source: WorldSourceNow; now: number }) {
+export function WorldWarningItem({ warning: w, near, places, source, now }: { warning: WorldWarning; near?: boolean; /** Always says where: nothing else on the page does. */ places?: boolean; source: WorldSourceNow; now: number }) {
   const t = useT();
   const fmt = useFormat();
   const [open, setOpen] = useState(false);
@@ -69,7 +69,8 @@ export function WorldWarningItem({ warning: w, near, source, now }: { warning: W
             )
           )}
           {/* Beside the place, not in it: then where. Never a town's hundred neighbors. */}
-          {near && w.where.length > 0 && w.where.length <= 3 && <p>{w.where.join(", ")}</p>}
+          {places && w.where.length > 0 && <p>{w.where.slice(0, 60).join(", ")}</p>}
+          {near && !places && w.where.length > 0 && w.where.length <= 3 && <p>{w.where.join(", ")}</p>}
           <p className="tabular">{whenOf(w, source.zone, now, t)}</p>
           <p className="tabular text-ink-3">{issuedOf(w, source.issuer, source.zone, now, t)}</p>
           {w.maybeWithdrawn && <p className="font-semibold text-ink">{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}

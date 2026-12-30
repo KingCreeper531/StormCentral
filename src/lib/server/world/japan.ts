@@ -7,7 +7,7 @@ import type { Out } from "../../world/in-effect";
 import { gravity } from "../../world/order";
 import type { WorldSource } from "../../world/sources";
 import { AGAIN_FOR_MS, AGAIN_MOST, ROUND_MS, type Memory, type Rests, type Ask, type Got } from "./gather";
-import { nameOf, together } from "./japan-areas";
+import { nameOf, together } from "./outlines";
 
 type Feed = Extract<WorldSource["feed"], { kind: "jma" }>;
 interface File {
@@ -61,7 +61,7 @@ const timeOf = (stamp: string) => Date.parse(stamp.replace(/^(....)(..)(..)(..)(
 
 function warningsOf(report: JmaReport, key: string, stamp: string, source: WorldSource): Out[] {
   return report.warnings.map(({ name, notes, areas }, n): Out => {
-    const { geometry, exact, lacking } = together(areas.map((a) => a.code));
+    const { geometry, exact, lacking } = together("japan", areas.map((a) => a.code));
     const level = jmaLevel(name);
     const words = jmaWords({ name, notes });
     return {
@@ -78,7 +78,7 @@ function warningsOf(report: JmaReport, key: string, stamp: string, source: World
         sent: new Date(report.sent).toISOString(),
         begins: null,
         ends: null,
-        where: areas.map((a) => nameOf(a.code) ?? a.name).slice(0, 200),
+        where: areas.map((a) => nameOf("japan", a.code) ?? a.name).slice(0, 200),
         area: geometry && { by: "regions", geometry, ...(lacking && { lacking }) },
         names: Object.fromEntries(words.map((w) => [w.lang, w.event])),
         url: null,

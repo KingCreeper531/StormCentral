@@ -38,6 +38,8 @@ export interface WorldPlaceNow {
   home: "ours" | "unsure" | "without";
   /** With "ours", when it can only be one. */
   country: string | null;
+  /** By our outlines it lies on no land, and only warnings for the sea have no place on the map (`sea` in ./tells): these come first. */
+  offLand?: true;
   /** The sources of all countries within reach, the place's own first, and whoever has a warning there. */
   sources: WorldSourceNow[];
   /** Some country in reach, other than the US and Canada, is none of ours. */
