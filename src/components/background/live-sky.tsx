@@ -7,6 +7,7 @@ import { skyPhase } from "@/lib/astro/sun-day";
 import { describeCode } from "@/lib/weather/wmo";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useWordSaid } from "@/hooks/use-word-said";
 import { vividSkyGradient } from "./sky";
 import { PrecipCanvas, type PrecipKind } from "./precip-canvas";
 
@@ -60,12 +61,13 @@ const GRADIENT_VARIANTS = {
  * intensity and measured rate, lightning for convective codes. Drawn in the
  * browser only: see weather-background.tsx, which decides whether it's there.
  */
-export function LiveSky({ lat, lon, code, cloudPct, windMs, windDirDeg, precipMm }: LiveSkyProps) {
+export function LiveSky({ lat, lon, code: own, cloudPct, windMs, windDirDeg, precipMm }: LiveSkyProps) {
   const now = useNow(5 * 60_000);
   // Animated nodes are keyed on it, so they remount cleanly when the setting changes.
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const sun = useMemo(() => sunPosition(new Date(now), lat, lon), [now, lat, lon]);
   const phase = skyPhase(sun.altitude);
+  const code = useWordSaid(own);
   const info = describeCode(code);
   const scene = info.scene;
   const gradient = vividSkyGradient(scene, phase);
