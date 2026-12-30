@@ -581,7 +581,7 @@ function fallsNow(f: Forecast, now: number): Kind | null {
 /** "Thunderstorm" and "thunderstorms" are one. */
 const plainly = (text: string) => text.toLowerCase().replace(/s\b/g, "");
 
-/** So many letters for two dangers, without the temperature, and behind an airport's report. */
+/** So many letters for two dangers, without the temperature, and behind an airport's report; Spanish has 20 more. */
 const [ROOM_TWO, ROOM_REPORT] = [140, 160];
 /** A danger said with a small chance is added as likely when an hour after it has so much more (%): 48% tonight hid 90% from 7 AM, and 49% to 50% is one spell. */
 const FAR_MORE = 25;
@@ -617,17 +617,21 @@ function withUnsaid(f: Forecast, { t, now }: Say, said: string, there: string | 
     if (known && !little) again.add(h);
     return [h];
   });
-  const first = dry && night ? later.find((h) => h.state === "wet") : undefined;
-  const all = first && !isDangerKind(dangerOf(f, first)) ? [...dangers, first] : dangers;
+  // By day only before a danger that's added: "Dry for the rest of the day, thunderstorms from 8 AM" hid the rain from 5 AM on.
+  const first = dry ? later.find((h) => h.state === "wet") : undefined;
+  const all = first && !isDangerKind(dangerOf(f, first)) && (night || dangers.some((h) => h.from > first.from)) ? [...dangers, first] : dangers;
   const [gravest] = all;
   if (!gravest) return { text: own, more: own !== said, full: false };
   const text = (some: readonly Hour[]) => {
     let day = night;
-    const words = [...some].sort((a, b) => a.from - b.from).map((h) => {
+    const words = [...some].sort((a, b) => a.from - b.from).map((h, i) => {
       if (h === here && wetNow(f, now, [here])) return lower(t("{what} now.", { what: upper(t(NOUN[dangerOf(f, h)])) }).slice(0, -1));
       const time = day ? atHour(f.timezone, h.from, t) : hourAhead(f, now, h.from, t);
       // The day once.
       day ||= h.from > nextMidnight(f, now);
+      // "Freezing rain now, again from 4 AM.": where nothing else stands between.
+      const what = upper(t(NOUN[dangerOf(f, h)]));
+      if (!i && again.has(h) && (own === t("{what} now.", { what }) || own.startsWith(t("{what} now, over by {time}.", { what, time: "" }).replace(/\s*\.$/, "")))) return t("again from {time}", { time });
       return fromThen(f, now, h, t, time, again.has(h));
     }).join(", ");
     return own && own !== there ? `${own.replace(/\.$/, "")}, ${words}.` : `${own} ${upper(words)}.`.trim();
@@ -635,7 +639,7 @@ function withUnsaid(f: Forecast, { t, now }: Say, said: string, there: string | 
   const soonest = dangers.reduce((a, b) => (b.from < a.from ? b : a), gravest);
   // Behind an airport's report the gravest, and one that begins more than an hour before it.
   const both = soonest.from < gravest.from - (there ? HOUR : 0) ? [gravest, soonest] : [gravest];
-  const room = there ? ROOM_REPORT : ROOM_TWO;
+  const room = (there ? ROOM_REPORT : ROOM_TWO) + (t.lang === "es" ? 20 : 0);
   const some = [...(there ? [] : [all, dangers]), both].find((x) => x.length < 2 || text(x).length <= room) ?? [gravest];
   return { text: text(some), more: true, full: some.length < dangers.length };
 }
