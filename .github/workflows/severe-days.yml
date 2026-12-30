@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with:
-          ref: f58f6d8044217fde444b4ae361a600e198c7d7ee
+          ref: a5b38330ab547bf27f5dfd9f6270d317732f1a84
           path: study
           sparse-checkout: research/severe-days
           persist-credentials: false
@@ -64,7 +64,7 @@ jobs:
           else
             echo "::error::GitHub didn't say whether there's a severe-days-data branch."; exit 1
           fi
-      - name: Today's run, and yesterday's once more
+      - name: Today's run, and those before once more
         if: ${{ !inputs.try }}
         run: python study/research/severe-days/live/shadow.py day "$RUNNER_TEMP/data" || echo failed > "$RUNNER_TEMP/failed"
       - name: Keep
