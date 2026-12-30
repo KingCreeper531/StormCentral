@@ -46,6 +46,8 @@ function besides(f: Forecast, i: number, said: string, lang: Lang): string {
  */
 export function hourSentence(f: Forecast, i: number, lang: Lang, noDry: boolean): string | null {
   const time = f.hourly.time[i]!;
+  // A chance of rain that nobody knows is told as that, not as dry weather.
+  if (f.daily.precipProbMax[f.daily.time.findLastIndex((x) => x <= time)] == null) return null;
   const g: Forecast = { ...f, minutely15: null, current: { ...f.current, time, code: f.hourly.code[i + 1] ?? null, falls: false, reported: undefined, snowsOn: undefined, temp: f.hourly.temp[i] ?? null } as Forecast["current"] };
   try {
     const said = quietHeading(g, { t: translator(lang), units: UNIT_PRESETS.metric, now: time * 1000, noDry, noTemp: true }) ?? (noDry ? "" : null);
