@@ -10,6 +10,7 @@ export interface WorldSourceNow {
   issuer: string;
   page: string;
   credit: string;
+  notice?: { lang: string; beside: string; lists: string };
   license: { name: string; url: string | null };
   leavesOut?: string;
   /** The names it gives are the titles; none of ours goes over them. */

@@ -41,8 +41,8 @@ export interface Remembered {
   taken: Meant;
   doubted: Meant;
   known: ReadonlySet<string>;
-  /** When those that were taken back had been sent themselves, where that's known. */
-  sent: ReadonlyMap<string, number>;
+  /** When those we had, or that were taken back, had been sent themselves, where that's known. */
+  sent: ReadonlyMap<string, ReadonlySet<number>>;
 }
 
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
@@ -65,7 +65,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
       const later = id === low(m) ? undefined : own.get(id)?.filter((o) => o.sent > until(m, id));
       if (!later?.length) continue;
       const time = m.times?.get(id);
-      const another = time != null && (before?.sent.get(id) === time || own.get(id)!.some((o) => o.sent === time));
+      const another = time != null && (before?.sent.get(id)?.has(time) || own.get(id)!.some((o) => o.sent === time));
       if (!another) for (const o of later) say(doubted, id, o.sent);
     }
   }

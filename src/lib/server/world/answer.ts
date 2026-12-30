@@ -32,11 +32,12 @@ const sourceNow = (source: WorldSource, now: number): WorldSourceNow => (has(sou
 function sayNow(source: WorldSource, now: number): WorldSourceNow {
   const known = knownOf(source.id);
   const { out } = has(source, now);
-  const { id, countries, zone, issuer, page, credit, license, leavesOut, ownTitle } = source;
+  const { id, countries, zone, issuer, page, credit, license, leavesOut, ownTitle, notice } = source;
   return {
     id, countries, zone, issuer, page, credit, license,
     ...(leavesOut && { leavesOut }),
     ...(ownTitle && { ownTitle }),
+    ...(notice && { notice }),
     tells: tellsOf(known?.read ?? NEVER, source, now, looking(source.id), known?.kept),
     count: out.length,
     undrawn: [...new Set(out.filter((w) => !w.area || w.area.lacking).flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
