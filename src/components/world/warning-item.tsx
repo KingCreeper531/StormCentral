@@ -1,10 +1,11 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useWorldWords } from "@/hooks/use-world-warnings";
 import { useT } from "@/lib/i18n/use-t";
+import { textShown, useAskedText } from "@/lib/open-warnings";
 import { cn } from "@/lib/utils";
 import type { WorldSourceNow } from "@/lib/world/answers";
 import type { IssuerWords, WorldWarning } from "@/lib/world/types";
@@ -42,6 +43,19 @@ export function WorldWarningItem({ warning: w, near, places, source, now }: { wa
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const id = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const asked = useAskedText() === w.id;
+  useEffect(() => {
+    if (!asked) return;
+    // Once the panel is there to scroll.
+    const frame = requestAnimationFrame(() => {
+      setOpen(true);
+      toggle.current?.focus({ preventScroll: true });
+      toggle.current?.closest("article")?.scrollIntoView();
+      textShown();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [asked]);
   const words = useWorldWords(open ? w.id : null);
   const langs = Object.keys(w.names);
   const lang = picked ?? bestLang(langs, t);
@@ -50,7 +64,7 @@ export function WorldWarningItem({ warning: w, near, places, source, now }: { wa
   const { lang: nameLang, name, own } = leadsWith(w, source, t);
   const asks = asksOf(w, now, t);
   return (
-    <article className="py-2">
+    <article data-abroad-lead={w.leads && w.id} className="py-2">
       <div className="flex items-start gap-2.5">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: w.level?.color ?? NO_LEVEL }} />
         <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] break-words text-ink-2">
@@ -77,7 +91,7 @@ export function WorldWarningItem({ warning: w, near, places, source, now }: { wa
           {w.above != null && <p className="font-semibold text-ink">{t("Only above {height}.", { height: fmt.height(w.above) })}</p>}
           {w.area?.lacking && <p className="font-semibold text-ink">{t("It also holds for places outside the shape.")}</p>}
           {asks && <p>{asks}</p>}
-          <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="-ml-1 inline-flex min-h-8 items-center rounded px-1 text-left font-medium text-accent hover:underline pointer-coarse:min-h-11">
+          <button ref={toggle} type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="-ml-1 inline-flex min-h-8 items-center rounded px-1 text-left font-medium text-accent hover:underline pointer-coarse:min-h-11">
             {/* The arrow goes along with the last word: in the largest letters there's no room beside them all. */}
             <span className="min-w-0">
               {t("The issuer's own text")} <ChevronDown className={cn("inline size-4 align-[-0.1875rem] transition-transform", open && "rotate-180")} aria-hidden />

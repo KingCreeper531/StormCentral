@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useKeptPart } from "@/hooks/use-kept-part";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import { useQuiet } from "@/hooks/use-soon";
@@ -87,6 +88,7 @@ export function Announcer({ model, unchecked = true, age = null }: { model: Open
 }
 
 const loadInView = () => import("../shell/warning-in-view").then((m) => m.WarningInView);
+const loadAhead = () => import("../shell/abroad-ahead").then((m) => m.AbroadAhead);
 
 /** What the opening needs once per window, on every page: the warning sheets, and the voice for screen readers. Lives in the app shell. */
 export function OpeningHost() {
@@ -98,11 +100,17 @@ export function OpeningHost() {
   // Professional has a bar of its own (pro/professional-page), which brings it along.
   const pro = useAppStore((s) => s.mode === "professional");
   useWarned(model);
-  const { Part: InView } = usePart(loadInView, useQuiet() || model.opening.warning != null);
+  // One from abroad that leads can't wait for the page to be quiet either.
+  const [led, setLed] = useState(false);
+  const leads = useCallback(() => setLed(true), []);
+  const { Part: Ahead } = useKeptPart(loadAhead, model.opening.world || model.opening.kind === "unknown", true);
+  const now = led || model.opening.warning != null;
+  const { Part: InView } = useKeptPart(loadInView, useQuiet() || now, now);
   return (
     <>
       <Announcer model={model} />
       <WarningSheets model={model} />
+      {Ahead && !led && <Ahead model={model} onLeads={leads} />}
       {InView && !pro && <InView model={model} />}
     </>
   );
