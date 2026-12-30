@@ -142,8 +142,8 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
 /** The font size at which this many digits fit beside the icon: "54°" as large as pictured, "-12°" a little smaller. The icon takes `icon` rem, with large text at most `cqi` percent of the width. */
 const fit = (text: string, rem: number, icon: number, cqi: number) => `min(${rem}rem, calc((100cqi - min(${icon}rem, ${cqi}cqi)) / ${(text.replace("°", "").length * 0.585 + 0.4).toFixed(2)} / var(--wide, 1)))`;
 
-/** The size at which the heading's longest word fills the line, with large text on a small phone; a time with its zone is one word. In an `@container`. */
-const longest = (text: string) => ({ "--word": wordFits(text.replace(/[\u00a0\u202f]/g, "_")) }) as React.CSSProperties;
+/** The size at which the heading's longest word fills the line, with large text on a small phone; a time with its zone is one word. In an `@container`. Android's own large letters come on top of that: then a word breaks rather than being cut off. */
+const longest = (text: string) => ({ overflowWrap: "anywhere", "--word": wordFits(text.replace(/[\u00a0\u202f]/g, "_")) }) as React.CSSProperties;
 
 /** Each sentence starts on a line of its own when it fits on one. */
 const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.) /).map((x, i) => (
@@ -218,7 +218,7 @@ export function QuietHero({ f, now, asking, className }: Opens) {
         {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       {(example || heading || !say.noDry) && <div className="@container">
-        <h1 className="mt-0.5 mb-3 min-w-0 wrap-anywhere text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
+        <h1 className="mt-0.5 mb-3 text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>
           {example ?? (heading || asking ? <Calm f={f} say={say} asking={asking} full={heading || sky} /> : sky)}
         </h1>
       </div>}
@@ -267,7 +267,7 @@ export function QuietWords({ f, now, asking, className }: Opens) {
   return (
     <div className={cn("grow pt-3 pb-4 md:py-6", PAD, className)}>
       <div className="@container">
-        <h1 className="min-w-0 wrap-anywhere text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
+        <h1 className="text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading!)}>
           {example ?? <Calm f={f} say={say} asking={asking} full={heading!} />}
         </h1>
       </div>
