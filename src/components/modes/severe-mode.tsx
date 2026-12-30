@@ -38,6 +38,7 @@ import { cellGone, SelectionDetail, useActiveSelection, type Selection, type Sel
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
 import { ThreeDButton, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair, type Zooms } from "../radar/tools";
 import { keepView } from "@/lib/keep-view";
+import { offerWarnings } from "@/lib/open-warnings";
 import { takeView } from "@/lib/take-view";
 import type { Padding } from "@/lib/map/padding";
 import { useRadarCamera } from "../radar/use-radar-camera";
@@ -368,6 +369,7 @@ export function SevereMode() {
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
+  useEffect(() => (desktop ? undefined : offerWarnings(() => openSheet("alerts"))), [desktop, openSheet]);
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);
@@ -397,6 +399,8 @@ export function SevereMode() {
       <RadarReading archived={archived} model={opening} />
       <Page
         ref={pageRef}
+        // A swipe on the slim bar of a warning moves it (shell/bar-swipe), but not behind the open panel.
+        data-bar-moves={(!desktop && detent === "peek") || undefined}
         // What the keyboard reaches here stops above the sheet, not under it.
         style={sheet && !desktop ? { scrollPaddingBottom: sheet.peek } : undefined}
         className={cn(

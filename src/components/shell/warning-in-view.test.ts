@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -40,10 +41,10 @@ describe("whether the warning's own block is in sight", () => {
   type Box = { top: number; bottom: number };
   const rect = (box: Box) => ({ ...box, left: 0, right: 400, width: 400, height: box.bottom - box.top });
   /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it and "What to do" 90 to 134, and what lies over it. `sheet`: where a phone's lies without the bar, and by how much it makes way for it; `strip`: the left end of what a finger meets over its handle. */
-  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number; strip?: number } | null = null) => {
-    const box = { top, bottom: top + 238 };
-    const words = { getBoundingClientRect: () => rect({ top: top + 30, bottom: top + 70 }) };
-    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which === "[role=heading]" ? words : null), querySelectorAll: () => [{ top: 0, bottom: 0 }, { top: top + 90, bottom: top + 134 }].map((b) => ({ getBoundingClientRect: () => rect(b) })), contains: (e: unknown) => e === block, closest: () => null };
+  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number; strip?: number } | null = null, tall = 40) => {
+    const box = { top, bottom: top + 198 + tall };
+    const words = { getBoundingClientRect: () => rect({ top: top + 30, bottom: top + 30 + tall }) };
+    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which.startsWith("[role=heading]") ? words : null), querySelectorAll: () => [{ top: 0, bottom: 0 }, { top: top + 90, bottom: top + 134 }].map((b) => ({ getBoundingClientRect: () => rect(b) })), contains: (e: unknown) => e === block, closest: () => null };
     const over = { closest: () => null };
     vi.stubGlobal("window", { innerHeight: 800, innerWidth: 400 });
     const under = sheet && { firstElementChild: { getBoundingClientRect: () => ({ left: sheet.strip ?? 120, right: (sheet.strip ?? 120) + 160, height: 16 }) }, dataset: { sheet: "700" }, offsetHeight: 700 - sheet.lowered, getBoundingClientRect: () => rect({ top: sheet.rest + sheet.lowered, bottom: 900 }) };
@@ -56,6 +57,13 @@ describe("whether the warning's own block is in sight", () => {
   it("where its largest words are", () => {
     expect(seen(52, topBar)).toBe(true);
     expect(seen(30, topBar)).toBe(true);
+  });
+
+  it("by its beginning where its words are taller than a phone, in very large letters", () => {
+    expect(seen(100, topBar, true, true, null, 700)).toBe(true);
+    expect(seen(-60, topBar, true, true, null, 700)).toBe(false);
+    // Most of the screen lies under something.
+    expect(seen(100, { top: 300, bottom: 800 }, true, true, null, 700)).toBe(false);
   });
 
   it("not once only its buttons are left, which don't say of what", () => {
@@ -102,4 +110,14 @@ describe("whether the warning's own block is in sight", () => {
     expect(seen(52, topBar, false, false)).toBe(true);
     expect(seen(-200, topBar, false, false)).toBe(false);
   });
+});
+
+it("never leaves its place: fixed to the window on every page, and fades in only when there was none", () => {
+  const bar = readFileSync("src/components/shell/warning-in-view.tsx", "utf8");
+  expect(bar).toContain('"fixed right-0 print:hidden');
+  expect(bar).toContain("createPortal(drawn, spot instanceof HTMLElement ? spot : document.body)");
+  expect(bar).not.toContain("starting:");
+  expect(bar).toMatch(/el\.current\?\.animate\([^\n]*\n  \}, \[shown\]\);/);
+  // Radar's page follows a swipe on it only while its panel is closed (./bar-swipe).
+  expect(readFileSync("src/components/modes/severe-mode.tsx", "utf8")).toContain('data-bar-moves={(!desktop && detent === "peek") || undefined}');
 });

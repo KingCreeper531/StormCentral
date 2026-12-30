@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WorldPlaceNow } from "@/lib/world/answers";
-import { WorldPart } from "./world-place";
+import { ShortLead, WorldPart } from "./world-place";
 
 const NOW = Date.parse("2026-12-29T12:00:00Z");
 const MIN = 60_000;
@@ -142,4 +142,20 @@ it("where only warnings for the sea have no place on the map, the land is told t
   // Of what couldn't be read nobody knows whether it's for the sea.
   say([], { ...partial, unread: true, sea: true });
   expect(quiet()).toContain("We may be missing a warning here");
+});
+
+it("over a phone's map in very large letters the leading one is its name, its level and until when, with a press for the rest", () => {
+  say([violet, red]);
+  const source = (web.data as WorldPlaceNow).sources[0]!;
+  const html = (more: object = {}) => renderToStaticMarkup(createElement(ShortLead, { lead: violet!, holds: red, source, from: source, title: "OFFICIAL WARNING of HURRICANE-FORCE GUSTS", lang: "en", now: NOW, ...more })).replace(/&#x27;/g, "'");
+  const seen = (h: string) => h.replace(/<div class="sr-only">.*?<\/div>/g, "").replace(/<span class="sr-only">[^<]*<\/span>/g, "").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+  // What holds already stays, in few words.
+  expect(seen(html())).toMatch(/^\|Wind warning · Violet level\|From [^|]*\|Already in effect: Wind warning · Red level\|$/);
+  // Heard as ever: the issuer's headline, who issued it, when the other one ends, and where a press leads.
+  expect(html()).toMatch(/OFFICIAL WARNING of HURRICANE-FORCE GUSTS.*Issued .* by DWD.*<button.*The issuer's own text/);
+  expect(html()).toMatch(/Red level<span class="sr-only">\. Until /);
+  expect(seen(html({ lead: red, holds: undefined, from: undefined }))).toMatch(/^\|Wind warning · Red level\|Until [^|]*\|$/);
+  // Doubt and age are never left out.
+  expect(seen(html({ lead: { ...red, maybeWithdrawn: true }, holds: undefined, from: undefined }))).toMatch(/^\|Maybe withdrawn: Wind warning · Red level\|/);
+  expect(seen(html({ source: { ...source, tells: { is: "old", asOf: NOW - 20 * 60 * MIN } } }))).toMatch(/The warnings of DWD are from 20 hr ago/);
 });

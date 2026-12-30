@@ -18,6 +18,7 @@ import { useAirQuality } from "@/hooks/queries";
 import { useAirGrid } from "@/hooks/later-queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
+import { useOpening } from "@/hooks/use-opening";
 import { nobodyWarns } from "@/lib/abroad-words";
 import { isCanadianZone } from "@/lib/canada";
 import { useAppStore } from "@/store/app-store";
@@ -36,6 +37,9 @@ import { IconButton } from "../ui/button";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Segmented } from "../ui/segmented";
 import { UnderWarnings } from "../shell/under-warnings";
+import { useModeNav } from "../shell/use-mode-nav";
+import { useWarningsAge } from "../opening/warnings-age";
+import { WorldPart } from "../opening/world-part";
 
 const POLLUTANTS = [
   { key: "pm25", label: "PM2.5", unit: "µg/m³" },
@@ -422,9 +426,26 @@ function AirMode() {
   );
 }
 
+/** A warning from abroad that leads, above the page as one of the NWS's is (shell/alert-banner, which has it itself where it has something to say). */
+function AbroadFirst() {
+  const { select } = useModeNav();
+  const model = useOpening({ estimate: false });
+  const age = useWarningsAge(model);
+  const { world, kind, alerts, storm } = model.opening;
+  if (!world || alerts.length || storm || kind === "unknown" || age) return null;
+  return (
+    <div className="mb-4 hidden overflow-hidden rounded-[var(--radius-panel)] has-[section]:block print:rounded-none forced-colors:rounded-none">
+      <WorldPart is="first" model={model} bar onPress={() => select("severe")} />
+    </div>
+  );
+}
+
 /** The page as it opens: under the place's warnings, once those are known. */
 export const AirModePage = () => (
-  <UnderWarnings>
-    <AirMode />
-  </UnderWarnings>
+  <>
+    <AbroadFirst />
+    <UnderWarnings>
+      <AirMode />
+    </UnderWarnings>
+  </>
 );
