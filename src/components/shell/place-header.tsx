@@ -54,7 +54,7 @@ export function usePlaceClock(): string | null {
  *
  * `<PlaceHeader tone="sky" right={<HidePanelButton />} />`
  */
-export function PlaceHeader({ tone = "frame", right, className }: { tone?: FrameTone; right?: React.ReactNode; className?: string }) {
+export function PlaceHeader({ tone = "frame", name, right, className }: { tone?: FrameTone; /** In place of the name as it stands here (radar/column-name). */ name?: React.ReactNode; right?: React.ReactNode; className?: string }) {
   const t = useT();
   const { name: placeName, own } = useTopPlace();
   const selectedClock = usePlaceClock();
@@ -80,9 +80,11 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
         title={t("Search places")}
         className="peer absolute inset-0"
       />
-      <span aria-hidden data-place-name="header" className="pointer-events-none relative line-clamp-2 min-w-0 grow leading-[1.2] font-[650] tracking-[-0.02em]" style={{ fontSize: fitName(placeName, "21px", "6.4cqi", "80px") }}>
-        {placeName}
-      </span>
+      {name ?? (
+        <span aria-hidden data-place-name="header" className="pointer-events-none relative line-clamp-2 min-w-0 grow leading-[1.2] font-[650] tracking-[-0.02em]" style={{ fontSize: fitName(placeName, "21px", "6.4cqi", "80px") }}>
+          {placeName}
+        </span>
+      )}
       {clock && <time className="pointer-events-none relative shrink-0 text-sm whitespace-nowrap text-ink-2 tabular @max-[16rem]:sr-only">{clock}</time>}
       {/* The hint gives way to a long name: when it doesn't fit whole it wraps out of its one-line box. */}
       <span aria-hidden className="pointer-events-none relative hidden h-[1.375rem] min-w-0 shrink-[99999] flex-wrap justify-end overflow-hidden pointer-fine:flex">
