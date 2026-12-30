@@ -97,10 +97,10 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const coarse = useMediaQuery("(pointer: coarse)");
   const large = useMediaQuery(LARGE_TEXT);
   // Android's text size and our own (lib/text-size) make the letters larger without the query hearing of it. The sheet's
-  // sentences then lay over "What to do": it goes by 1rem as it's drawn, but only under an official warning's slab, which
-  // says itself what to follow.
+  // sentences then lay over "What to do", or all of the map: it goes by 1rem as it's drawn, but only where the strip over the
+  // map says itself what holds here, or the open panel does (another country's).
   const [remRef, rem] = useHeight<HTMLSpanElement>();
-  const brief = large || (!!opening.opening.warning && !d.archived && rem > 0 && rem * LARGE_REM >= window.innerWidth);
+  const brief = large || ((!!opening.opening.warning || d.alerts.ranked[0]?.inside || opening.opening.world) && !d.archived && rem > 0 && rem * LARGE_REM >= window.innerWidth);
   // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
   const [handle, setHandle] = useState(HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0));
@@ -315,7 +315,7 @@ function Peek({ data: d, large, opening, mapped, detail, actions, onOpen }: { la
   );
   return (
     <>
-      {abroad ? <WorldPart is="line" model={opening} also={top} onPress={toWarnings} otherwise={said} /> : said}
+      {abroad ? <WorldPart is="line" large={large} model={opening} also={top} onPress={toWarnings} otherwise={said} /> : said}
       {!reading && <ReadingLine model={opening} />}
     </>
   );

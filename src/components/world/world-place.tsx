@@ -11,7 +11,6 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { Translator } from "@/lib/i18n/core";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import type { CountryTells } from "@/lib/world/tells";
 import { agoInText } from "@/lib/time";
 import type { WorldPlaceNow, WorldSourceNow } from "@/lib/world/answers";
@@ -193,11 +192,8 @@ type NwsNearby = { alert: WeatherAlert; distanceKm: number };
 const COMES_KM = 8;
 const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && (!a.motion || a.motion.speedKt < MIN_PATH_KT || warningArrival(a, place, say.now) != null);
 
-/** As radar/radar-phone has it: a file for both would make the radar's first load heavier. */
-const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
-
 /** The one line of the phone's closed sheet: that there is a warning, and which. `otherwise`: with none here, or none known. */
-function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
+function WorldPeek({ model, large, also, onPress, otherwise }: { model: OpeningModel; /** The letters are so large that the panel's line has room for one name (radar/radar-phone). */ large?: boolean; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
   const t = useT();
   const unanswered = model.opening.kind === "unknown";
   const fmt = useFormat();
@@ -207,11 +203,12 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   // grow over that: here is only a name then, of the one that holds now where the bar's is still to come.
   const inBar = !!first?.leads && !model.opening.warning;
   const top = inBar && holds ? holds : first;
-  // In large letters the names alone: with their times two of them would push the first one off the screen.
-  const large = useMediaQuery(LARGE_TEXT);
+  // In large letters the first one's name alone and the count: with the second one it covered all of the map. Screen readers have the rest, and the open panel.
+  const sub = cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2", large && "sr-only");
   const second = inBar ? undefined : holds;
   // Neither the second one nor the bar's: both are named.
   const more = here.length - (holds ? 2 : 1);
+  const unnamed = here.length - (inBar && holds ? 2 : 1);
   // With none here it says the same as the place's page, instead of sending people to a weather service whose list we have.
   if (!top && !also && data?.sources.length && data.home !== "without" && model.opening.kind === "uncovered") {
     const own = data.sources[0]!;
@@ -243,14 +240,20 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
           {level && ` · ${level}`}
           {after}
         </span>
-        {!inBar && !(large && second) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>}
-        {second && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{alreadyOn(second, sources.find((s) => s.id === second.source)!, large ? null : now, t)}</span>}
+        {!inBar && <span className={cn(sub, "tabular")}>{whenOf(top, source.zone, now, t)}</span>}
+        {second && <span className={cn(sub, "tabular")}>{alreadyOn(second, sources.find((s) => s.id === second.source)!, now, t)}</span>}
         {!inBar && ages.length > 0 && (
-          <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t(lists.length > 1 ? "One of the lists is from {ago}." : "Its list is from {ago}.", { ago: agoInText(Math.min(...ages), now, t) })}</span>
+          <span className={sub}>{t(lists.length > 1 ? "One of the lists is from {ago}." : "Its list is from {ago}.", { ago: agoInText(Math.min(...ages), now, t) })}</span>
         )}
-        {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
+        {also && <span className={sub}>{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
-      {more > 0 && <span className="ml-auto shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(more, "and {n} more", "and {n} more")}</span>}
+      {more > 0 && <span className={cn("ml-auto shrink-0 pr-1 text-xs text-ink-2 tabular", large && "sr-only")}>{t.plural(more, "and {n} more", "and {n} more")}</span>}
+      {/* One that already holds isn't gone without a trace: the count of all that have no name in sight here. */}
+      {large && unnamed > 0 && (
+        <span aria-hidden className="ml-auto shrink-0 pr-1 text-xs text-ink-2 tabular">
+          {t.plural(unnamed, "and {n} more", "and {n} more")}
+        </span>
+      )}
     </button>
   );
 }
@@ -306,9 +309,9 @@ function WorldFoot({ model, bar, className, otherwise }: { model: OpeningModel; 
 }
 
 /** Any of them, for pages that only have this name in their first code (opening/world-part). */
-function Which({ is, model, bar = false, className, also, onPress, otherwise }: { is: "first" | "line" | "place"; model: OpeningModel; bar?: boolean; className?: string; also?: NwsNearby; onPress?: () => void; otherwise?: React.ReactNode }) {
+function Which({ is, model, bar = false, large, className, also, onPress, otherwise }: { is: "first" | "line" | "place"; model: OpeningModel; bar?: boolean; large?: boolean; className?: string; also?: NwsNearby; onPress?: () => void; otherwise?: React.ReactNode }) {
   if (is === "first") return <WorldFirst model={model} bar={bar} />;
-  if (is === "line") return <WorldPeek model={model} also={also} onPress={onPress!} otherwise={otherwise} />;
+  if (is === "line") return <WorldPeek model={model} large={large} also={also} onPress={onPress!} otherwise={otherwise} />;
   return <WorldFoot model={model} bar={bar} className={className} otherwise={otherwise} />;
 }
 
