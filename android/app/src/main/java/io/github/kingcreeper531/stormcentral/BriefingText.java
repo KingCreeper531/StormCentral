@@ -5,6 +5,8 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** What the morning briefing says. Nothing of Android in here, so it's tested without a phone. */
 final class BriefingText {
@@ -32,6 +34,7 @@ final class BriefingText {
             s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, f))).append(" ");
         }
 
+        boolean none = false;
         if (pop < 0) {
             s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
         } else if (pop >= t.some) {
@@ -41,13 +44,21 @@ final class BriefingText {
                     : Lang.fill(Lang.pick(es, "{pop}% chance of {what}.", "{pop}% de probabilidad de {what}."), "pop", pop, "what", what)).append(" ");
         } else if (!unsaid) {
             // Under 5 % "none" is fair, as on the page (NO_CHANCE in lib/day-chance.ts).
-            s.append(Lang.fill(pop < 5 && !t.wet ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
+            none = pop < 5 && !t.wet;
+            s.append(Lang.fill(none ? Lang.pick(es, "No {what} expected.", "No se espera {what}.") : Lang.pick(es, "Little chance of {what}.", "Poca probabilidad de {what}."), "what", what)).append(" ");
         }
         double gust = t.gustKmh;
         if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", Units.wind(gust, wind))).append(" ");
         double uv = t.uv;
         if (!Double.isNaN(uv) && uv >= 6) {
             s.append(Lang.fill(uv >= 8 ? Lang.pick(es, "UV {uv} (very high).", "UV {uv} (muy alto).") : Lang.pick(es, "UV {uv} (high).", "UV {uv} (alto)."), "uv", Math.round(uv))).append(" ");
+        }
+        // What these words end before: the early hours of the next day.
+        if (t.next != null && (es ? "es" : "en").equals(t.lang) && (!t.nextDry || none)) {
+            Matcher hour = Pattern.compile("\\{(\\d+)\\}").matcher(t.next);
+            StringBuffer next = new StringBuffer();
+            while (hour.find()) hour.appendReplacement(next, fromHour(Integer.parseInt(hour.group(1)), es, h24));
+            s.append(hour.appendTail(next));
         }
         // A Spanish hour ends in a dot of its own.
         return s.toString().trim().replace(". m..", ". m.");

@@ -373,6 +373,8 @@ export function SevereMode() {
     () =>
       offerWarnings(() => {
         if (!desktop) return openSheet("alerts");
+        // What was picked on the map lies over the lists.
+        setSelection(null);
         showPanel(true);
         setPicked("alerts");
       }),

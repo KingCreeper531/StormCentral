@@ -138,6 +138,8 @@ const withdrawnText = ({ issuer }: Pick<WorldSourceNow, "issuer">, t: Translator
 
 /** As radar/radar-phone has it: the browser's text size against a phone's width. */
 const LARGE_REM = 13.5;
+/** As Radar's closed panel names it (`WorldPeek`): shell/warning-in-view looks for that there. */
+const nameOf = (w: WorldWarning, source: WorldSourceNow, t: Translator) => leadWords({ ...w, maybeWithdrawn: undefined }, source, t);
 const NO_BAR = { current: null };
 /** Over the map of a phone's Radar, in letters so large that the whole block hid it. By 1rem as it's drawn: Android's text size and ours aren't heard by a media query. */
 function useOverMap() {
@@ -155,7 +157,8 @@ function useOverMap() {
 export function ShortLead({ lead, holds, source, from, title, lang, now, style, rem = 0, children }: { lead: WorldWarning; holds?: WorldWarning; source: WorldSourceNow; from?: WorldSourceNow; title: string | undefined; lang: string; now: number; style?: React.CSSProperties; rem?: number; children?: React.ReactNode }) {
   const t = useT();
   const named = leadWords(lead, source, t);
-  const twice = useBriefBar(NO_BAR, holds && from && leadWords({ ...holds, maybeWithdrawn: undefined }, from, t), rem) === true;
+  const second = holds && from && nameOf(holds, from, t);
+  const twice = useBriefBar(NO_BAR, second, rem) === true;
   return (
     <section aria-label={title} data-abroad-lead={lead.id} className="on-frame relative flex items-center gap-2 border-b border-line py-2 pr-2 pl-4" style={style}>
       {children}
@@ -163,7 +166,7 @@ export function ShortLead({ lead, holds, source, from, title, lang, now, style, 
         <h1 className="text-base leading-[1.25] font-bold">{named}</h1>
         <p className="leading-[1.25] tabular">{whenOf(lead, source.zone, now, t)}</p>
         {holds && from && (
-          <p data-holds className={twice ? "sr-only" : "text-[0.8125rem] leading-[1.25]"}>
+          <p data-holds={second} className={twice ? "sr-only" : "text-[0.8125rem] leading-[1.25]"}>
             {alreadyOn(holds, from, null, t)}
             <span className="sr-only">. {whenOf(holds, from.zone, now, t)}</span>
           </p>
@@ -219,7 +222,7 @@ function WorldLead({ unanswered, bar, onPress }: { unanswered: boolean; bar: boo
       <p className="text-[0.90625rem] font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
       {lead.maybeWithdrawn && <p>{withdrawnText(source, t)}</p>}
       {holds && from && (
-        <p data-holds className={cn("flex items-baseline gap-2 text-[0.90625rem] font-semibold break-words tabular", !bar && "mt-1")}>
+        <p data-holds={nameOf(holds, from, t)} className={cn("flex items-baseline gap-2 text-[0.90625rem] font-semibold break-words tabular", !bar && "mt-1")}>
           <span aria-hidden className="size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: holds.level?.color ?? NO_LEVEL }} />
           <span className="min-w-0">{alreadyOn(holds, from, now, t)}</span>
         </p>
