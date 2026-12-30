@@ -105,4 +105,6 @@ It won its count (`RADAR-ONLY.md`, "The result") and the builder has counted the
 6. **The gate, if T is in:** its plain list has the package **and** the seven measures of the air, as in part 3.
 7. **The gate, if T isn't in, stays shut.** Its question about the package is answered: `first` was its gate, with 99.7% where 99% is asked. One thing was open there, the air. So on `first`, which is used up for judging anyway, both lists get the seven measures, learned on `teach`, and the package has to be ahead with the 99% range above zero. That can only stop it. The 714 days are kept for something new.
 
+8. *Added 2026-12-30 03:36 UTC, on reading the page with the seven points (c91dde6a7):* the 21 days that version 2's rows still have to be made for are days of the reserve, and 13 of them lie within 3 days of a day that path 1's final second step learned from. So they get the second step of their own fold, not the final one.
+
 *What has to stand beside every number of this brake:* most of the ideas were found or judged on 232 of the 308 days. A pass opens the way and shows nothing. Eight tries of ten are planned with it, two are for named mistakes only.
