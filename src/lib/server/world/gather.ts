@@ -50,7 +50,7 @@ export interface Memory {
   missed: ReadonlySet<string>;
   /** What the last answer had, from before a restart too. */
   before?: Before;
-  /** Since when its list has had nothing in it, where we have nothing (left) of before, epoch ms. */
+  /** Since when its list has had nothing in it, where we have nothing (left) of before, epoch ms. Over a restart too. */
   emptySince?: number;
   /** Japan's alone. */
   japan?: JapanMemory;
@@ -285,9 +285,11 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     if (source.quietDays == null && source.lists !== "in-effect") return null;
     const had = before && now - before.at <= HAD_MS ? before : undefined;
     if (had) {
-      // Those that are over, or are about to be, don't make an empty list strange.
-      if (had.emptySince == null && !had.warnings.some((w) => notOver(w, now + SOON_MS))) return null;
+      const holds = had.warnings.some((w) => notOver(w, now));
+      if (had.emptySince == null && !holds) return null;
       had.emptySince ??= now;
+      // All that was left was about to end: that's no reason to call the list strange once it has.
+      if (!holds && !had.warnings.some((w) => notOver(w, had.emptySince! + SOON_MS))) return null;
     }
     // After a day without a list nobody knows what there was: nothing, or something that is missing now.
     else memory.emptySince ??= before?.emptySince ?? now;
@@ -389,7 +391,8 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   const read = new Set(messages.map((m) => m.id.toLowerCase()));
   const known = new Set(source.lists === "sent" ? [...(before?.trail?.known ?? []).filter((id) => !read.has(id)), ...read] : []);
   const kept = remembered(before?.trail?.taken ?? {}, messages, source, named, at);
-  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: kept.gone, doubted: kept.doubted, known, sent: sentOf(source.id, before, kept.taken) });
+  const sent = sentOf(source.id, before, kept.taken);
+  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: kept.gone, doubted: kept.doubted, known, sent });
   const from: Trail["from"] = {};
   const doubtful = new Set(is.out.flatMap((o) => (o.warning.maybeWithdrawn ? [o.warning.id] : [])));
   for (const [m, address] of addressOf) for (const { warning: w } of m.warnings) from[w.id] = { address, since: named.get(address) ?? at, ...(doubtful.has(w.id) && { doubt: true as const }) };
@@ -405,6 +408,6 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     ...(missing && { missing: true as const }),
     ...(came && { came: true as const }),
     ...(anew && { anew: true as const }),
-    trail: { named: Object.fromEntries(named), from: { ...Object.fromEntries(Object.entries(from).filter(([id]) => ids.has(id))), ...rest.from }, taken: takenBy(kept.taken, addressOf, named, at, source.lists === "sent"), known: [...known].slice(-KNOWN_MOST) },
+    trail: { named: Object.fromEntries(named), from: { ...Object.fromEntries(Object.entries(from).filter(([id]) => ids.has(id))), ...rest.from }, taken: takenBy(kept.taken, addressOf, named, at, source.lists === "sent", sent), known: [...known].slice(-KNOWN_MOST) },
   };
 }

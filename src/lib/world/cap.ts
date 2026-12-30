@@ -32,8 +32,6 @@ export interface Message {
   subject: string;
   /** The danger and the places of each of its warnings, or of what it takes back (`speaksOf`). */
   speaks: string[];
-  /** All places it names, whatever it says of them. */
-  places?: ReadonlySet<string>;
   /** When the last of it ends, by itself: a cancellation too has an end. Null without one. */
   until: number | null;
   warnings: { warning: WorldWarning; exact: Exact; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Its kind of weather by the issuer's own name and codes for it. Empty without a name. */ kind: string; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
@@ -88,7 +86,6 @@ export function readCap(xml: string, source: WorldSource, regions?: Regions): Me
     })),
     subject: first ? JSON.stringify([textOf(first, "event").toLowerCase(), kids(first, "area").map((a) => textOf(a, "areaDesc").toLowerCase()).sort()]) : "",
     speaks: [],
-    places: new Set(kids(alert, "info").slice(0, INFOS_MOST).flatMap((info) => whereOf(info, source))),
     until: Math.max(...kids(alert, "info").map((info) => timeOf(textOf(info, "expires")) ?? 0), 0) || null,
     warnings: [],
   };

@@ -29,7 +29,7 @@ interface Saved {
   format: number;
   lists: Record<string, Packed>;
 }
-/** `empty`: since when its source's list has had nothing in it (./stay), epoch ms. */
+/** `empty`: since when its source's list has had nothing in it (./stay), epoch ms. Where there's no list to keep beside that, `list` is "": every version reads it as none. */
 interface Packed {
   at: number;
   list: string;
@@ -94,7 +94,8 @@ export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
     const mine = beside();
     try {
       mkdirSync(dir, { recursive: true, mode: 0o700 });
-      await writeFile(mine, saved(now), { mode: 0o600 });
+      // A newer list may have come while this one waited for its turn: it isn't one from the future.
+      await writeFile(mine, saved(Math.max(now, lately)), { mode: 0o600 });
       // Ended meanwhile, with a newer one in its place (`end`).
       if (ended) return void (await rm(mine, { force: true }));
       await rename(mine, file);
@@ -134,6 +135,11 @@ export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
       const list = l && inTime(l.at, now) ? unpack(l.list, id, now) : null;
       return list && { ...list, ...(l!.empty != null && { emptySince: l!.empty }) };
     },
+    /** Since when its source's list has had nothing in it, by what was kept. */
+    emptySince: (id: string, now: number): number | undefined => {
+      const l = lists.get(id);
+      return l && inTime(l.at, now) ? l.empty : undefined;
+    },
     /** A new one. It's written at once when it says something else than the last one; mere new times of a minute are written together. */
     got(l: List, now: number) {
       fresh.set(l.source, l);
@@ -150,12 +156,13 @@ export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
       }
       timer ??= setTimeout(() => start(now + writeEveryMs), writeEveryMs);
     },
-    /** Its list has nothing in it any more, all of a sudden: the last one that had stays, with the time of the first empty one. */
+    /** Its list has nothing in it any more, all of a sudden: the last one that had stays, with the time of the first empty one; or that time alone, where there's none that could still be used. */
     empty(id: string, since: number, now: number) {
       if (fresh.has(id)) lists.set(id, { at: asOf(fresh.get(id)!.read), list: pack(fresh.get(id)!) });
       fresh.delete(id);
-      const l = lists.get(id);
-      if (!l || l.empty === since) return;
+      let l = lists.get(id);
+      if (!l || !inTime(l.at, now)) lists.set(id, (l = { at: since, list: "" }));
+      if (l.empty === since) return;
       l.empty = since;
       said.delete(id);
       lately = now;
