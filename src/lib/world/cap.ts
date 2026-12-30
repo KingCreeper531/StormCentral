@@ -26,6 +26,8 @@ export interface Message {
   sent: number;
   /** Identifiers of earlier messages it replaces or takes back. */
   about: string[];
+  /** When those were sent, by its own word: only of the ones it gives a time for. */
+  times?: ReadonlyMap<string, number>;
   /** What it is about and where, in the issuer's words: to tell what a message means whose reference fits none. */
   subject: string;
   /** The danger and the places of each of its warnings, or of what it takes back (`speaksOf`). */
@@ -77,6 +79,11 @@ export function readCap(xml: string, source: WorldSource, regions?: Regions): Me
     sent,
     // "sender,identifier,time" each. By the identifier alone: China's name a wrong time.
     about: textOf(alert, "references").split(/\s+/).flatMap((r) => r.split(",")[1]?.trim().toLowerCase() || (r.includes(",") ? [] : r.toLowerCase())).slice(0, 500),
+    times: new Map(textOf(alert, "references").split(/\s+/).flatMap((r) => {
+      const [, name, time] = r.split(",");
+      const at = timeOf(time ?? "");
+      return name && at != null ? [[name.trim().toLowerCase(), at] as const] : [];
+    })),
     subject: first ? JSON.stringify([textOf(first, "event").toLowerCase(), kids(first, "area").map((a) => textOf(a, "areaDesc").toLowerCase()).sort()]) : "",
     speaks: [],
     until: Math.max(...kids(alert, "info").map((info) => timeOf(textOf(info, "expires")) ?? 0), 0) || null,

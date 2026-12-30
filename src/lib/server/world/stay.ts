@@ -5,7 +5,7 @@
  */
 import { decodePack } from "../../hazard-packs";
 import { speaksOf, type Message } from "../../world/cap";
-import { inOrder, means, UNCLEAR_MS, type Meant, type Out } from "../../world/in-effect";
+import { inOrder, means, newestOf, UNCLEAR_MS, until as meantUntil, type Meant, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
 import type { PolygonalGeometry } from "../../geo";
 import type { Answered } from "./answered";
@@ -22,6 +22,8 @@ export interface Taken {
   /** Its own address, or of one that never came itself that of what took it back; and when a list last named it. */
   address: string;
   named: number;
+  /** When it was sent itself, where that's known. */
+  own?: number;
   /** What took it back: its address, when a list last named that, its identifier, whether it's a cancellation, and when that ends by itself. */
   by: string;
   seen: number;
@@ -54,7 +56,7 @@ export interface Trail {
 
 /** What a source's last answer had. */
 export interface Before {
-  out: Out[];
+  readonly out: Out[];
   /** Its list's time. */
   at: number;
   /** Of those that only stay, when a list last named them, epoch ms. */
@@ -65,19 +67,27 @@ export interface Before {
   emptySince?: number;
 }
 
-/** The same from a list that was kept over a restart. Null for one that can't be read: then nothing stays, as at the very first start. */
+const outOf = (l: Pick<List, "pack" | "warnings" | "exact" | "words">): Out[] => {
+  const shapes = new Map(decodePack(l.pack).map((a) => [a.id, a.geometry as PolygonalGeometry]));
+  return l.warnings.map((w): Out => {
+    const geometry = shapes.get(w.id);
+    return { warning: { ...w, area: w.area && geometry ? { ...w.area, geometry } : null }, exact: l.exact[w.id] ?? [], words: l.words[w.id]! };
+  });
+};
+
+/** The same from a list that was kept over a restart. Undefined for one that can't be read: then nothing stays, as at the very first start. */
 export function beforeOf(l: List | null | undefined): Before | undefined {
   if (!l) return undefined;
   try {
-    const shapes = new Map(decodePack(l.pack).map((a) => [a.id, a.geometry as PolygonalGeometry]));
-    const out = l.warnings.map((w): Out => {
-      const geometry = shapes.get(w.id);
-      return { warning: { ...w, area: w.area && geometry ? { ...w.area, geometry } : null }, exact: l.exact[w.id] ?? [], words: l.words[w.id]! };
-    });
-    return { out, at: l.read.readAt, stayed: l.stayed ?? {}, trail: l.trail ?? null, emptySince: l.emptySince };
+    outOf(l);
   } catch {
     return undefined;
   }
+  return packed(l);
+}
+/** From one as the app gets it. Its shapes stay packed until somebody asks, which is seldom: Germany's of a bad day are too many to have them twice. */
+export function packed({ pack, warnings, exact, words, ...l }: List): Before {
+  return { get out() { return outOf({ pack, warnings, exact, words }); }, at: l.read.readAt, stayed: l.stayed ?? {}, trail: l.trail ?? null, emptySince: l.emptySince };
 }
 
 /** An empty list where there were warnings may be a fault of the service (Iceland's of Dec 29, 2026, with a snowstorm out): for so long after the first empty one what we had stays, in doubt, if it isn't older than a day. */
@@ -86,8 +96,6 @@ export const HAD_MS = 24 * 3_600_000;
 /** So long after its address was last named one that was taken back is remembered, and no more than so many. */
 const TAKEN_MS = 24 * 3_600_000;
 const TAKEN_MOST = 500;
-/** Longer than a round. */
-const UNSEEN_MS = 10 * 60_000;
 export const inDoubt = (o: Out): Out => ({ ...o, warning: { ...o.warning, maybeWithdrawn: true } });
 const sure = (o: Out): Out => {
   const warning = { ...o.warning };
@@ -95,13 +103,6 @@ const sure = (o: Out): Out => {
   return { ...o, warning };
 };
 export const notOver = ({ warning: w }: Out, now: number): boolean => w.ends == null || Date.parse(w.ends) > now;
-
-/** By identifier in lower case, of several under one the last one sent. */
-function newest(messages: Iterable<Message>): Map<string, Message> {
-  const out = new Map<string, Message>();
-  for (const m of messages) if (!((out.get(m.id.toLowerCase())?.sent ?? -Infinity) > m.sent)) out.set(m.id.toLowerCase(), m);
-  return out;
-}
 
 interface Read {
   out: readonly Out[];
@@ -119,7 +120,8 @@ interface Read {
 }
 
 export function staying(before: Before, now: number, source: Pick<WorldSource, "id" | "lists">, { out, messages, gone, doubted, at, named, gaps }: Read): Pick<Before, "out" | "stayed"> & Pick<Trail, "from"> {
-  const read = newest(messages);
+  const read = newestOf(messages);
+  const had = before.out;
   const shown = new Map(out.map((o) => [o.warning.id, Date.parse(o.warning.sent)]));
   /** Of which only an older one came again, under the same identifier. */
   const older = new Set<string>();
@@ -128,7 +130,7 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
     const full = o.warning.id.slice(source.id.length + 1).toLowerCase();
     return [full, full.replace(/#\d+$/, "")];
   };
-  const known = new Set([...(before.trail?.known ?? []), ...Object.keys(before.trail?.taken ?? {}), ...read.keys(), ...before.out.flatMap(idsOf)]);
+  const known = new Set([...(before.trail?.known ?? []), ...Object.keys(before.trail?.taken ?? {}), ...read.keys(), ...had.flatMap(idsOf)]);
   // A later update or cancellation for the very same places and danger names only some we never had: maybe the ones between
   // the two. In a list of what holds now an update's old references are the rule, so there only a cancellation (./in-effect).
   const between = new Map<string, number>();
@@ -140,7 +142,7 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
   const stayed: Record<string, number> = {};
   const from: Trail["from"] = {};
   const more: Out[] = [];
-  for (const o of before.out) {
+  for (const o of had) {
     const { warning: w } = o;
     const ids = idsOf(o);
     // Its own message was read again, not only an older one under the same identifier: what that says counts, also that it's over.
@@ -166,14 +168,15 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
 }
 
 /** Who counts as taken back before the new messages are looked at. */
-export function remembered(taken: Trail["taken"], messages: readonly Message[], source: Pick<WorldSource, "lists">, named: ReadonlyMap<string, number>, at: number): { taken: Trail["taken"]; gone: Meant; doubted: Meant } {
+export function remembered(taken: Trail["taken"], messages: readonly Message[], source: Pick<WorldSource, "lists">, named: ReadonlyMap<string, number>, at: number): { taken: Trail["taken"]; gone: Meant; doubted: Meant; sent: ReadonlyMap<string, number> } {
   const replaced = new Set(messages.flatMap((m) => (m.status === "Actual" && /^(?:Cancel|Update)$/.test(m.type) ? m.about : [])));
-  const read = newest(messages);
+  const read = Map.groupBy(messages, (m) => m.id.toLowerCase());
   const now: Trail["taken"] = {};
   for (const [id, t] of Object.entries(taken)) {
     // One that never came itself has no address of its own yet: it's there when it comes.
     const came = t.address !== t.by;
-    const there = came ? named.has(t.address) : read.has(id);
+    // Or it's named under another address now.
+    const there = (came && named.has(t.address)) || !!read.get(id)?.some((m) => m.sent <= t.sent);
     const last = there ? at : t.named;
     if (at - last > TAKEN_MS) continue;
     now[id] = { ...t, named: last };
@@ -182,14 +185,14 @@ export function remembered(taken: Trail["taken"], messages: readonly Message[], 
       continue;
     }
     // What took it back is gone from the list. A list of what holds now that names the old one all the same says that it
-    // holds. One that keeps what's over says so only when the other left before its end, with the old one still there: a
-    // mistake, perhaps, and looked at once; also when it was last seen so long before its end that nobody can tell. An update that was replaced in its turn has done its work.
-    const looks = source.lists === "in-effect" ? there : !t.left && there && (t.until == null || t.until > at || t.until - t.seen > UNSEEN_MS);
+    // holds. One that keeps what's over says so only when the other hadn't ended when it was last seen, with the old one
+    // still there: a mistake, perhaps, and looked at once. An update that was replaced in its turn has done its work.
+    const looks = source.lists === "in-effect" ? there : !t.left && there && (t.until == null || t.until > t.seen);
     if (came || there) now[id].left = true;
     if (looks && (t.cancels || !(replaced.has(t.who) || t.who in taken))) now[id].doubt = true;
   }
   const of = (doubt: boolean) => new Map(Object.entries(now).flatMap(([id, t]) => (!!t.doubt === doubt ? [[id, t.sent] as const] : [])));
-  return { taken: now, gone: of(false), doubted: of(true) };
+  return { taken: now, gone: of(false), doubted: of(true), sent: new Map(Object.entries(now).flatMap(([id, t]) => (t.own != null ? [[id, t.own] as const] : []))) };
 }
 
 /** And with those that the new messages take back. `everyone`: also whom we never had, where the list keeps what's over. */
@@ -203,11 +206,13 @@ export function takenBy(before: Trail["taken"], addressOf: ReadonlyMap<Message, 
     const who = m.id.toLowerCase();
     for (const id of m.about) {
       const all = own.get(id);
-      const it = all?.find((x) => x.sent <= m.sent);
-      if (id === who || (all ? !it : !everyone && !(id in before)) || (anew.has(id) && out[id]!.sent >= m.sent)) continue;
+      const sent = meantUntil(m, id);
+      const it = all?.find((x) => x.sent <= sent);
+      if (id === who || (all ? !it : !everyone && !(id in before)) || (anew.has(id) && out[id]!.sent >= sent)) continue;
       const address = (it && addressOf.get(it)) ?? before[id]?.address ?? by;
       anew.add(id);
-      out[id] = { sent: m.sent, address, named: named.has(address) ? at : (before[id]?.named ?? at), by, seen: at, who, cancels: m.type === "Cancel", until: m.until };
+      const itself = it?.sent ?? before[id]?.own;
+      out[id] = { sent, ...(itself != null && { own: itself }), address, named: named.has(address) ? at : (before[id]?.named ?? at), by, seen: at, who, cancels: m.type === "Cancel", until: m.until };
     }
   }
   return Object.fromEntries(Object.entries(out).sort(([, a], [, b]) => b.named - a.named).slice(0, TAKEN_MOST));

@@ -3,7 +3,7 @@ import { sourceOf } from "../../world/sources";
 import { answered, type Answered, type Asked } from "./answered";
 import { ask, gather, newMemory, type Ask, type Memory } from "./gather";
 import { keptLists } from "./kept-lists";
-import { beforeOf } from "./stay";
+import { beforeOf, packed } from "./stay";
 
 /** What only a start needs isn't the app's. */
 function forTheApp(got: Exclude<Answered, { failed: string }>): Answered {
@@ -29,8 +29,10 @@ export function reader(how: Ask = ask, writeEveryMs?: number) {
     if (!memory) memories.set(id, (memory = { ...newMemory(), before: beforeOf(lists?.of(id, now)) }));
     try {
       const { empty, missing, came, anew, waitMs, ...got } = answered(id, await gather(source, memory, now, how, again));
-      if (!empty) lists?.got(got, now);
-      else if (memory.before?.emptySince != null) lists?.empty(id, memory.before.emptySince, now);
+      if (!empty) {
+        lists?.got(got, now);
+        memory.before = packed(got);
+      } else if (memory.before?.emptySince != null) lists?.empty(id, memory.before.emptySince, now);
       const unkept = lists?.trouble();
       return forTheApp({ ...got, empty, missing, came, anew, waitMs, ...(unkept && { unkept }) });
     } catch (err) {

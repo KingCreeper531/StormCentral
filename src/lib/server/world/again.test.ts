@@ -232,12 +232,12 @@ describe("the files of a list that didn't come", () => {
   });
 
   it("reads how long from the answer: seconds, a date, nothing, or far too long", async () => {
-    for (const [after, ms] of [["120", 120_000], [new Date(NOW + 90_000).toUTCString(), 90_000], [null, 0], ["soon", 0], ["99999999", 3_600_000]] as const) {
+    for (const [after, ms] of [["120", 120_000], [new Date(NOW + 90_000).toUTCString(), 90_000], [null, 0], ["soon", 0], ["99999999", 600_000]] as const) {
       fetched.mockResolvedValueOnce(new Response("", { status: 429, headers: after ? { "retry-after": after } : {} }));
       await expect(ask("https://api.vedur.is/x", 100, null), String(after)).rejects.toMatchObject({ status: 429, waitMs: ms });
     }
     fetched.mockResolvedValueOnce(new Response("", { status: 503, headers: { "retry-after": "120" } }));
-    await expect(ask("https://api.vedur.is/x", 100, null)).rejects.toMatchObject({ status: 503, waitMs: 0 });
+    await expect(ask("https://api.vedur.is/x", 100, null)).rejects.toMatchObject({ status: 503, waitMs: undefined });
   });
 
   it("whatever hangs, a round is over in time, with what was read by then", async () => {

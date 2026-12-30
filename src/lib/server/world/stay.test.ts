@@ -352,7 +352,18 @@ it("a warning sent again under the identifier of a cancelled one is a new one, o
   files = {};
   const doubted = reader(list, WRITE_MS);
   for (const [minutes, says] of [[20, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [199, [[new Date(at + 10 * MIN).toISOString()], "partial"]], [201, [[], "whole"]], [206, [[], "whole"]]] as const) expect(await look(doubted, minutes), String(minutes)).toEqual(says);
-  await new Promise((r) => setTimeout(r, WRITE_MS * 20));
+  // The last one we had runs out meanwhile: some may be missing all the same. But with all of them over an empty list is what it is.
+  const short = { again: again.replaceAll(/<expires>[^<]*/g, "<expires>2026-12-28T21:30:00+00:00") };
+  for (const [before, minutes, says] of [[80, 85, "partial"], [80, 95, "partial"], [89, 95, "whole"]] as const) {
+    dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+    const one = reader(list, WRITE_MS);
+    files = short;
+    await look(one, before);
+    files = {};
+    if (says === "partial") await look(one, 82);
+    expect((await look(one, minutes))[1], `${before} ${minutes}`).toBe(says);
+  }
+  dir = mkdtempSync(path.join(tmpdir(), "stay-"));
   files = { again };
   expect(await look(answer, 65)).toEqual([[new Date(at + 10 * MIN).toISOString()], "whole"]);
   await new Promise((r) => setTimeout(r, WRITE_MS * 20));
@@ -449,7 +460,7 @@ describe("a list of what was sent", () => {
       expect((await again(at + MIN)).ids).toEqual(left);
       await written();
       // A second time, and with the message itself gone from the list, once it was over: it was seen until then.
-      await begin()(OVER - 35 * MIN);
+      await begin()(OVER - 5 * MIN);
       await written();
       files = { a: real.replace(/<cap:expires>[^<]*/, "<cap:expires>2026-12-31T00:00:00+00:00"), z: null };
       expect((await begin()(OVER)).ids).toEqual([]);
@@ -484,7 +495,7 @@ describe("a list of what was sent", () => {
     // The cancellation ends at 12:00 on Dec 29; the old one goes on.
     const long = real.replace(/<cap:expires>[^<]*/, "<cap:expires>2026-12-31T00:00:00+00:00");
     const end = Date.parse("2026-12-29T12:00:00Z");
-    for (const [last, doubt] of [[end - 40 * MIN, [ID]], [end - 4 * MIN, []]] as const) {
+    for (const [last, doubt] of [[end - 40 * MIN, [ID]], [end - 4 * MIN, [ID]], [end + MIN / 2, []]] as const) {
       dir = mkdtempSync(path.join(tmpdir(), "stay-"));
       files = { a: long, b: next("b", "Cancel", ID, 1) };
       const look = begin();
@@ -514,6 +525,49 @@ describe("a list of what was sent", () => {
     await look(at + 5 * MIN);
     files = { a: real };
     expect(await look(at + 10 * MIN)).toEqual({ ids: [ID], doubt: [ID] });
+  });
+
+  it("the old one counts as there under another address too, once its cancellation is taken back", async () => {
+    files = { a: real, b: next("b", "Cancel", ID, 1) };
+    const look = begin();
+    expect((await look(at)).ids).toEqual([]);
+    files = { again: real };
+    for (const m of [1, 2]) expect(await look(at + m * MIN)).toEqual({ ids: [ID], doubt: [ID] });
+  });
+
+  it("a cancellation that is older than what it names: meant where it gives its time, else in doubt; another one's time makes it a new one", async () => {
+    const own = Date.parse(/<cap:sent>([^<]+)/.exec(real)![1]!);
+    const cancel = (time: string) => next("b", "Cancel", "IT", 0).replace(/<cap:sent>[^<]*/, `<cap:sent>${new Date(own - 30 * MIN).toISOString().replace(".000Z", "+00:00")}`).replace(/<cap:references>[^<]*/, `<cap:references>x,${ID}${time}`);
+    const iso = (t: number) => `,${new Date(t).toISOString().replace(".000Z", "+00:00")}`;
+    for (const [time, says] of [[iso(own), { ids: [], doubt: [] }], ["", { ids: [ID], doubt: [ID] }], [iso(own - HOUR), { ids: [ID], doubt: [ID] }]] as const) {
+      dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+      files = { a: real, b: cancel(time) };
+      expect(await begin()(at), time).toEqual(says);
+      files = { b: cancel(time), a: real };
+      expect(await begin()(at), time).toEqual(says);
+    }
+    // The one it means was sent an hour before, and is there.
+    const first = real.replace(/<cap:sent>[^<]*/, `<cap:sent>${iso(own - HOUR).slice(1)}`);
+    files = { first, a: real, b: cancel(iso(own - HOUR)) };
+    const look = begin();
+    expect(await look(at)).toEqual({ ids: [ID], doubt: [] });
+    // Or was there.
+    files = { a: real, b: cancel(iso(own - HOUR)) };
+    expect(await look(at + MIN)).toEqual({ ids: [ID], doubt: [] });
+  });
+
+  it("a later cancellation or all-clear under the very same identifier is its last word", async () => {
+    const last = (type: string) => next(ID, type, ID, 30);
+    for (const file of [last("Cancel"), last("Update").replace("<cap:urgency>", "<cap:responseType>AllClear</cap:responseType><cap:urgency>")]) {
+      dir = mkdtempSync(path.join(tmpdir(), "stay-"));
+      files = { a: real, b: file };
+      expect((await begin()(at)).ids).toEqual([]);
+      files = { b: file, a: real };
+      const look = begin();
+      expect((await look(at)).ids).toEqual([]);
+      files = { b: file, a: null };
+      expect((await look(at + MIN)).ids).toEqual([]);
+    }
   });
 
   it("remembers only so many", () => {

@@ -139,7 +139,10 @@ export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
       fresh.set(l.source, l);
       lately = now;
       const taken = Object.entries(l.trail?.taken ?? {}).map(([id, t]) => [id, t.sent, t.doubt]);
-      const says = createHash("sha1").update(JSON.stringify([l.warnings, l.words, taken])).update(l.pack).digest("base64");
+      const sum = createHash("sha1").update(l.pack).update(JSON.stringify(taken));
+      // One after the other: Germany's of a bad day in one text are tens of megabytes.
+      for (const w of l.warnings) sum.update(JSON.stringify([w, l.words[w.id]]));
+      const says = sum.digest("base64");
       if (said.get(l.source) !== says) {
         said.set(l.source, says);
         start(now);

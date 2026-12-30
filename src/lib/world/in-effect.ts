@@ -26,6 +26,14 @@ const low = (m: Message) => m.id.toLowerCase();
 
 /** Messages by identifier in lower case, each with the time that whoever speaks of it was sent. Only what was sent no later than that is meant: Norway's identifiers could come a second time, for a new warning after a cancelled one. */
 export type Meant = ReadonlyMap<string, number>;
+/** What a message means by `id`: what was sent no later than itself, or the very one whose time it gives, whatever its own clock says. */
+export const until = (m: Message, id: string): number => Math.max(m.sent, m.times?.get(id) ?? -Infinity);
+/** By identifier in lower case, of several under one the last word: also a cancellation, which warns of nothing. */
+export function newestOf(messages: Iterable<Message>): Map<string, Message> {
+  const out = new Map<string, Message>();
+  for (const m of messages) if (m.status === "Actual" && /^(?:Alert|Update|Cancel)$/.test(m.type) && !((out.get(low(m))?.sent ?? -Infinity) >= m.sent)) out.set(low(m), m);
+  return out;
+}
 export const means = (of: Meant, id: string, sent: number): boolean => sent <= (of.get(id) ?? -Infinity);
 
 /** What is remembered of a source beyond what its list has now: `taken` back, or `doubted`, by a message that isn't there any more, and all identifiers that were ever `known`. */
@@ -33,6 +41,8 @@ export interface Remembered {
   taken: Meant;
   doubted: Meant;
   known: ReadonlySet<string>;
+  /** When those that were taken back had been sent themselves, where that's known. */
+  sent: ReadonlyMap<string, number>;
 }
 
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
@@ -44,7 +54,20 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
     // An issuer's last word on a message counts; a test's, or a drill's, says only that something was meant for it.
     const takes = m.status === "Actual" ? (/^(?:Cancel|Update)$/.test(m.type) ? gone : m.type === "Error" ? doubted : null) : /^(?:Test|Exercise|System)$/.test(m.status) && /^(?:Cancel|Update)$/.test(m.type) ? doubted : null;
     // One that names itself, as one of China's did, takes back nothing.
-    for (const id of m.about) if (id !== low(m)) say(takes, id, m.sent);
+    for (const id of m.about) if (id !== low(m)) say(takes, id, until(m, id));
+  }
+  // One that was sent after the message that takes its identifier back is a new one, if that message means another: one we
+  // have seen, by its time. Else a clock may be wrong, and nobody can tell.
+  const own = Map.groupBy(messages, low);
+  for (const m of messages) {
+    if (m.status !== "Actual" || !/^(?:Cancel|Update)$/.test(m.type)) continue;
+    for (const id of m.about) {
+      const later = id === low(m) ? undefined : own.get(id)?.filter((o) => o.sent > until(m, id));
+      if (!later?.length) continue;
+      const time = m.times?.get(id);
+      const another = time != null && (before?.sent.get(id) === time || own.get(id)!.some((o) => o.sent === time));
+      if (!another) for (const o of later) say(doubted, id, o.sent);
+    }
   }
   // One that takes back a message nobody knows, though an older one of its very subject is there: a mistake in the
   // reference, most likely. In a list of what holds now an Update's old references are the rule, so there only a Cancel.
@@ -59,8 +82,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
   const spokeAgain = (m: Message, w: Message["warnings"][number]) =>
     messages.some((o) => o.sent > m.sent && !means(gone, low(o), o.sent) && !means(doubted, low(o), o.sent) && o.warnings.some((v) => v.ends != null && v.ends > (Date.parse(w.warning.begins ?? "") || 0) && w.kind && v.kind === w.kind && v.warning.danger === w.warning.danger && shareIn(w.exact, v.exact) >= SHARED));
   // Of two under one identifier the later one is the new message.
-  const newest = new Map<string, Message>();
-  for (const m of messages) if (m.warnings.length && !((newest.get(low(m))?.sent ?? -Infinity) >= m.sent)) newest.set(low(m), m);
+  const newest = newestOf(messages);
   const out: Out[] = [];
   let undrawn = 0;
   let lapsed = 0;

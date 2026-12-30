@@ -29,8 +29,8 @@ const MISSING_MS = [20_000, 60_000, 120_000];
 const EMPTY_AGAIN_MS = [20_000, 60_000];
 /** A look at those can take: one is begun within its first five seconds, and has twenty to answer (AGAIN_FOR_MS, PATIENCE_MS in ./gather). */
 const LOOK_MS = 25_000;
-/** Its memory, in MB. What's over it ends that process, not the app. */
-const ROOM = 256;
+/** Its memory, in MB: enough for 1,400 messages of Germany's at once. What's over it ends that process, not the app. */
+const ROOM = 320;
 
 type Read = Exclude<Answered, { failed: string }>;
 export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed" | "missing" | "came" | "anew" | "waitMs" | "trail" | "empty" | "emptySince"> {

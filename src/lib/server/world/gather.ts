@@ -83,11 +83,11 @@ const FAILED_END_MS = 35_000;
 const WAITED_MS = 10_000;
 /** For all of a source's round, whatever hangs: what was read by then counts, as a list with a gap. Before keep.ts takes the process for stuck, and all of it is lost. */
 export const ROUND_MS = 75_000;
-/** After 429, "too many requests": what its server asks for, but never so long that nobody knows any more. */
-const WAIT_MOST_MS = 60 * 60_000;
-/** What an address answered in place of the file. */
+/** After 429, "too many requests": what its server asks for, but never longer than this. A new red warning waits as long. */
+const WAIT_MOST_MS = 10 * 60_000;
+/** What an address answered in place of the file. `waitMs` only with 429: any other error is asked again as soon as ever. */
 export class Refused extends Error {
-  constructor(readonly status: number, host: string, readonly waitMs = 0) {
+  constructor(readonly status: number, host: string, readonly waitMs?: number) {
     super(`${status} from ${host}`);
   }
 }
@@ -112,7 +112,7 @@ export async function load(url: string, most: number, since: string | null, pati
   if (res.status === 304 && since) return "same";
   if (res.status !== 200 || !res.body) {
     await res.body?.cancel();
-    throw new Refused(res.status, new URL(url).host, res.status === 429 ? Math.min(secondsOf(res.headers.get("retry-after")), WAIT_MOST_MS) : 0);
+    throw new Refused(res.status, new URL(url).host, res.status === 429 ? Math.min(secondsOf(res.headers.get("retry-after")), WAIT_MOST_MS) : undefined);
   }
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -186,12 +186,12 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
     const got = await round.how(url, most, since).catch((err: unknown) => {
       if (err instanceof Refused) {
         if (err.status !== 429) inRow = 0;
-        else if (isList) waitMs = Math.max(waitMs ?? 0, err.waitMs);
+        else if (isList) waitMs = Math.max(waitMs ?? 0, err.waitMs ?? 0);
         else {
-          memory.refused.set(url, Date.now() + err.waitMs);
+          memory.refused.set(url, Date.now() + (err.waitMs ?? 0));
           if (++inRow < 2) throw err;
           stopped = true;
-          memory.allRefused = Math.max(memory.allRefused ?? 0, Date.now() + err.waitMs);
+          memory.allRefused = Math.max(memory.allRefused ?? 0, Date.now() + (err.waitMs ?? 0));
         }
       }
       throw err;
@@ -278,13 +278,16 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     }
   };
 
-  /** Nothing in it at all, all of a sudden: what we had, in doubt, for a while (EMPTY_MS). The country is quiet, or where a list with nothing in it could be believed, incomplete: never "none". */
+  /** Nothing in it at all, all of a sudden: what we had, in doubt, for a while (EMPTY_MS). The country is quiet, or where a list with nothing in it could be believed, incomplete: never "none", also when the last one we had has run out meanwhile. */
   const emptied = (): Got | null => {
     if (!before || (source.quietDays == null && source.lists !== "in-effect")) return null;
+    const had = before.out;
+    // Those that are over don't make an empty list strange.
+    if (before.emptySince == null && !had.some((o) => notOver(o, now))) return null;
     before.emptySince ??= now;
     if (now - before.emptySince > EMPTY_MS || now - before.at > HAD_MS) return null;
-    const out = before.out.filter((o) => notOver(o, now)).map(inDoubt);
-    return out.length ? { read: { readAt: now, madeAt, unread: source.quietDays == null ? 1 : 0, undrawn: out.filter((o) => !o.warning.area || o.warning.area.lacking).length, newestAt: null }, out, empty: true } : null;
+    const out = had.filter((o) => notOver(o, now)).map(inDoubt);
+    return { read: { readAt: now, madeAt, unread: source.quietDays == null ? 1 : 0, undrawn: out.filter((o) => !o.warning.area || o.warning.area.lacking).length, newestAt: null }, out, empty: true };
   };
 
   if (source.feed.kind === "zip") {
@@ -380,7 +383,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   const read = new Set(messages.map((m) => m.id.toLowerCase()));
   const known = new Set(source.lists === "sent" ? [...(before?.trail?.known ?? []).filter((id) => !read.has(id)), ...read] : []);
   const kept = remembered(before?.trail?.taken ?? {}, messages, source, named, at);
-  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: kept.gone, doubted: kept.doubted, known });
+  const { undrawn, lapsed, ...is } = inEffect(messages, source, now, { taken: kept.gone, doubted: kept.doubted, known, sent: kept.sent });
   const from: Trail["from"] = {};
   const doubtful = new Set(is.out.flatMap((o) => (o.warning.maybeWithdrawn ? [o.warning.id] : [])));
   for (const [m, address] of addressOf) for (const { warning: w } of m.warnings) from[w.id] = { address, since: named.get(address) ?? at, ...(doubtful.has(w.id) && { doubt: true as const }) };
