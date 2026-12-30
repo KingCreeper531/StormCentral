@@ -84,7 +84,8 @@ const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?
 export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   const { innerHeight: h, innerWidth: w } = window;
   const sheet = document.querySelector<HTMLElement>("[data-sheet]");
-  const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - Number(sheet.dataset.sheet) : h;
+  // Also for the sheet's own lines, which never count: with two tornado warnings its line can name the far one, and its open list scrolls past the near one.
+  const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - +sheet.dataset.sheet! : h;
   for (const block of blocks) {
     const words = block.querySelector("[role=heading]");
     const r = (words ?? block).getBoundingClientRect();
@@ -96,8 +97,13 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
       if (at && block.contains(at)) seen += 4;
     }
-    const todo = block.querySelector("[data-todo]")?.getBoundingClientRect();
-    if (seen >= enough && !(sheet && todo && (todo.top + 3 * todo.bottom) / 4 > edge)) return true;
+    // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
+    const strip = sheet?.firstElementChild!.getBoundingClientRect();
+    const under = (todo: Element) => {
+      const { top, bottom, left, right } = todo.getBoundingClientRect();
+      return strip && (top + 3 * bottom) / 4 > edge - (left < strip.right && right > strip.left ? strip.height : 0);
+    };
+    if (seen >= enough && ![...block.querySelectorAll("[data-todo]")].some(under)) return true;
   }
   return false;
 }
@@ -186,7 +192,7 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   useLayoutEffect(() => {
     if (!shown || !height) return;
     const { style, dataset } = document.documentElement;
-    dataset.over = "";
+    dataset.over = `${height}`;
     style.setProperty("--over-h", `${height}px`);
     return () => {
       delete dataset.over;

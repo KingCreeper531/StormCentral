@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useMeasure } from "@/hooks/use-measure";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
+import { restAt } from "@/lib/sheet-motion";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
@@ -66,16 +67,21 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   // header's bottom line would sit under the tab bar.
   const coarse = useMediaQuery("(pointer: coarse)");
   const peek = peekHeight + (coarse ? TOUCH_HANDLE_EXTRA : 0);
-  const full = Math.max(peek + 120, vh - top - bottom - 12);
-  const heights: Record<Detent, number> = { peek, half: Math.round(full * 0.48), full };
+  const room = vh - top - bottom;
+  const full = Math.max(peek + 120, room - 12);
+  const half = Math.round(full * 0.48);
+  /** How far down it lies in each of ORDER. */
+  const rests = [full - peek, full - half, 0];
+  const at = ORDER.indexOf(detent);
+  const rest = rests[at]!;
   const { ref, grab, style } = useSheetDrag({
-    rest: full - heights[detent],
-    end: full - peek,
-    letGo: (y, speed) => {
-      // Where it would come to with that speed, or nearly.
-      const projected = full - (y + speed * 0.18);
-      const nearest = ORDER.reduce((a, b) => (Math.abs(heights[b] - projected) < Math.abs(heights[a] - projected) ? b : a));
-      return { to: full - heights[nearest], then: nearest === detent ? undefined : () => onDetentChange(nearest) };
+    rest,
+    low: full > room,
+    end: rests[0]!,
+    letGo: (y) => {
+      // The bar as it is now: it can have come or gone under the finger.
+      const next = restAt(y, rests, +(document.documentElement.dataset.over ?? 0) + full - room, at);
+      return { to: rests[next]!, then: () => onDetentChange(ORDER[next]!) };
     },
   });
   const layoutCb = useRef(onLayout);
@@ -85,18 +91,19 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   });
 
   useEffect(() => {
-    layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
-  }, [peek, full]);
+    layoutCb.current?.({ peek, half, full });
+  }, [peek, half, full]);
 
   /** What a press on the handle is called where it takes the sheet down. */
   const lowers = detent === "full" ? t("Collapse panel") : detent === "half" && closes;
   // It begins below a warning's bar (shell/warning-in-view), and is only so much shorter as it reaches into that. Shorter by
-  // all of the bar at rest too, it went down behind the tab bar with large letters, and nobody could open it.
-  const over = `max(0px, var(--over-h, 0px) - ${Math.max(12, vh - top - bottom - heights[detent])}px)`;
-  const cycle = () => onDetentChange(lowers ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
+  // all of the bar at rest too, it went down behind the tab bar with large letters, and nobody could open it. By where it
+  // is at the moment (hooks/use-sheet-drag), not where it goes: it would jump up before it closes.
+  const height = `calc(${full}px - max(0px, var(--over-h, 0px) - ${room - full}px - var(--sheet-y, ${rest}px)))`;
+  const cycle = () => onDetentChange(lowers ? "peek" : ORDER[at + 1]!);
 
   return (
-    <div ref={ref} data-sheet={full} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - ${over})`, bottom }}>
+    <div ref={ref} data-sheet={full} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height, bottom }}>
       {/* The handle is 28 px high under a finger; the unseen strip above its middle makes that 44. */}
       <div aria-hidden className="absolute bottom-full left-1/2 hidden w-40 -translate-x-1/2 touch-none select-none pointer-coarse:block" style={{ height: handleReach }} onPointerDown={grab} onClick={cycle} />
       <section aria-label={ariaLabel} className="on-frame-2 flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line safe-x">
@@ -115,7 +122,8 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
         <div
           data-sheet-body
           className={cn("min-h-0 overflow-y-auto overscroll-contain border-t border-line", detent === "peek" && "invisible")}
-          style={{ height: `calc(${Math.max(0, heights[detent] - headerSize.height)}px - ${over})` }}
+          // Down to the tab bar, whatever of the sheet lies below its upper edge. (1: the section's border.)
+          style={{ height: `calc(100% + ${1 - headerSize.height - rest}px)` }}
         >
           {children}
         </div>
