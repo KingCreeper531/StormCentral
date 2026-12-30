@@ -1,6 +1,5 @@
 "use client";
 
-import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -16,6 +15,7 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { forecastCode } from "@/lib/forecast-code";
 import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE, isNativeApp } from "@/lib/platform";
+import { makeQueryClient } from "@/lib/query-client";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
 import type { AddonsParts } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -62,16 +62,14 @@ export function restoreAll() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => {
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: {
-          refetchOnWindowFocus: true,
-          refetchIntervalInBackground: false,
-          // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
-          retry: (count, err) => count < 4 && isTransient(err),
-          retryDelay,
-          gcTime: 30 * 60_000,
-        },
+    const client = makeQueryClient({
+      queries: {
+        refetchOnWindowFocus: true,
+        refetchIntervalInBackground: false,
+        // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
+        retry: (count, err) => count < 4 && isTransient(err),
+        retryDelay,
+        gcTime: 30 * 60_000,
       },
     });
     if (typeof window !== "undefined") void readWarningsFirst(client, savedSettings());

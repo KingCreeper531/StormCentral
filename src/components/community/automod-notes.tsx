@@ -1,7 +1,8 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Siren } from "lucide-react";
+import { useMutation } from "@/hooks/use-mutation";
 import { emergencyNumber } from "@/lib/automod/danger";
 import { HELD, type ModReason } from "@/lib/automod/reasons";
 import type { PostedDto } from "@/lib/community";

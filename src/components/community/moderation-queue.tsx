@@ -1,8 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Check, EyeOff, Loader2, MapPin, ShieldX, UserX } from "lucide-react";
 import Link from "@/components/ui/link";
+import { useMutation } from "@/hooks/use-mutation";
 import { getJson } from "@/lib/api/http";
 import { MOD_REASON_LABELS } from "@/lib/automod/reasons";
 import { CATEGORIES, type ModerationAction, type ModerationDto, type QueueItemDto } from "@/lib/community";

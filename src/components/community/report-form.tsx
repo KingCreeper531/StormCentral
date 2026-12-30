@@ -1,10 +1,11 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation } from "@/hooks/use-mutation";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { soundsLikeDanger } from "@/lib/automod/danger";
 import { CATEGORIES, CATEGORY_IDS, type Category, type PostedDto } from "@/lib/community";

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { useMutation } from "@/hooks/use-mutation";
 import { getJson } from "@/lib/api/http";
 import { type GrantableRole, type GrantedListDto, type RoleChange, type RoleInfoDto } from "@/lib/community";
 import { GRANTABLE_ROLES, ROLE_LABELS } from "@/lib/community-more";
