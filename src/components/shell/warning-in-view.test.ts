@@ -41,10 +41,14 @@ describe("whether the warning's own block is in sight", () => {
   type Box = { top: number; bottom: number };
   const rect = (box: Box) => ({ ...box, left: 0, right: 400, width: 400, height: box.bottom - box.top });
   /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it and "What to do" 90 to 134, and what lies over it. `sheet`: where a phone's lies without the bar, and by how much it makes way for it; `strip`: the left end of what a finger meets over its handle. */
-  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number; strip?: number } | null = null, tall = 40) => {
+  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number; strip?: number } | null = null, tall = 40, { named, holds, phone = true, column = false }: { named?: Box; holds?: Box; phone?: boolean; column?: boolean } = {}) => {
     const box = { top, bottom: top + 198 + tall };
     const words = { getBoundingClientRect: () => rect({ top: top + 30, bottom: top + 30 + tall }) };
-    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which.startsWith("[role=heading]") ? words : null), querySelectorAll: () => [{ top: 0, bottom: 0 }, { top: top + 90, bottom: top + 134 }].map((b) => ({ getBoundingClientRect: () => rect(b) })), contains: (e: unknown) => e === block, closest: () => null };
+    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => {
+        if (which.startsWith("[role=heading]")) return heading ? words : null;
+        const line = which === "[data-named]" ? named : which === "[data-holds]" ? holds : undefined;
+        return line ? { getBoundingClientRect: () => rect(line) } : null;
+      }, querySelectorAll: () => [{ top: 0, bottom: 0 }, { top: top + 90, bottom: top + 134 }].map((b) => ({ getBoundingClientRect: () => rect(b) })), contains: (e: unknown) => e === block, closest: (which: string) => ((phone && which === "[data-slab]") || (column && which === "[data-names-first]") ? {} : null) };
     const over = { closest: () => null };
     vi.stubGlobal("window", { innerHeight: 800, innerWidth: 400 });
     const under = sheet && { firstElementChild: { getBoundingClientRect: () => ({ left: sheet.strip ?? 120, right: (sheet.strip ?? 120) + 160, height: 16 }) }, dataset: { sheet: "700" }, offsetHeight: 700 - sheet.lowered, getBoundingClientRect: () => rect({ top: sheet.rest + sheet.lowered, bottom: 900 }) };
@@ -64,6 +68,31 @@ describe("whether the warning's own block is in sight", () => {
     expect(seen(-60, topBar, true, true, null, 700)).toBe(false);
     // Most of the screen lies under something.
     expect(seen(100, { top: 300, bottom: 800 }, true, true, null, 700)).toBe(false);
+  });
+
+  it("and then only with our own line above them", () => {
+    expect(seen(100, topBar, true, true, null, 760, { named: { top: 104, bottom: 126 } })).toBe(true);
+    expect(seen(30, topBar, true, true, null, 760, { named: { top: 34, bottom: 56 } })).toBe(false);
+  });
+
+  it("on a phone's Radar with what holds already under a graver one that is still to come: the bar says both", () => {
+    const [half, holds] = [{ rest: 200, lowered: 0 }, { top: 190, bottom: 230 }];
+    expect(seen(52, topBar, false, true, { rest: 240, lowered: 0 }, 40, { holds })).toBe(true);
+    expect(seen(52, topBar, false, true, half, 40, { holds })).toBe(false);
+    // The same with the bar there, which the panel makes way for.
+    expect(seen(52, topBar, true, true, { rest: 200, lowered: 80 }, 40, { holds })).toBe(false);
+    // Only heard, while the panel names it.
+    expect(seen(52, topBar, false, true, half, 40, { holds: { top: 190, bottom: 191 } })).toBe(true);
+    // Only on a phone's Radar: other pages scroll to it, and over Radar's column the bar kept its buttons from being pressed, for good.
+    expect(seen(52, topBar, false, true, half, 40, { holds, phone: false })).toBe(true);
+    expect(seen(52, { top: 200, bottom: 800 }, false, true, null, 40, { holds })).toBe(true);
+  });
+
+  it("in Radar's column by the names, which come first there: the bar would lie over the way into the panel", () => {
+    const low = { top: 74, bottom: 800 };
+    expect(seen(52, low, false, true, null, 40, { named: { top: 52, bottom: 73 } })).toBe(false);
+    expect(seen(52, low, false, true, null, 40, { named: { top: 52, bottom: 73 }, column: true })).toBe(true);
+    expect(seen(-60, null, false, true, null, 40, { named: { top: -58, bottom: -37 }, column: true })).toBe(false);
   });
 
   it("not once only its buttons are left, which don't say of what", () => {

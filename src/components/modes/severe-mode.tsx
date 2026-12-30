@@ -369,7 +369,15 @@ export function SevereMode() {
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
-  useEffect(() => (desktop ? undefined : offerWarnings(() => openSheet("alerts"))), [desktop, openSheet]);
+  useEffect(
+    () =>
+      offerWarnings(() => {
+        if (!desktop) return openSheet("alerts");
+        showPanel(true);
+        setPicked("alerts");
+      }),
+    [desktop, openSheet, showPanel],
+  );
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);

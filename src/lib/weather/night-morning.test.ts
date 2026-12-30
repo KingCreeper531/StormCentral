@@ -87,6 +87,11 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
       [20, [{ code: ICE, from: 27, to: 33 }], "mix"],
       [20, [{ code: 75, from: 17, to: 33 }], "mix"],
     ] as [number, Falls[], "mix"][]) for (const what of ["freezing rain", "heavy snow"]) expect(page(at, falls, { place }).head()!.toLowerCase().split(what).length - 1, `${what} ${at} ${JSON.stringify(falls)}: ${page(at, falls, { place }).head()}`).toBeLessThanOrEqual(1);
+    // "Again" only behind what was told as likely, "likely" only behind a figure under 50%.
+    expect(page(20, [{ code: 95, from: 22, to: 23, p: 20 }, { code: 95, from: 31, to: 34 }], { temp: 18, quarters: false }).head()).toMatch(/^2\d% chance of thunderstorms tonight, likely from 7 AM CST\./);
+    const eighty = page(20, [{ code: 63, from: 21, to: 24, p: 45 }, { code: 95, from: 26, to: 27, p: 48 }, { code: 95, from: 31, to: 34, p: 75 }], { temp: 18 }).head()!;
+    expect(eighty).toMatch(/thunderstorms from 7 AM CST/);
+    expect(eighty).not.toMatch(/likely|again/);
     // After a real pause it comes again.
     expect(page(20, [{ code: ICE, from: 19, to: 21 }, { code: ICE, from: 31, to: 34 }]).head()).toMatch(/^Freezing rain now, over by 9 PM CST, again from 7 AM CST\./);
   });
@@ -94,9 +99,9 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(reported(page(15.5, [{ code: 95, from: 25, to: 28 }], { temp: 18 }), "Rain").head()).toMatch(/16 mi away, 25 min ago\. (.*, t|T)hunderstorms from 1 AM CST Wednesday\./);
     const canada = reported(page(16, [{ code: ICE, from: 18, to: 23, p: 85 }, { code: ICE, from: 25, to: 28, p: 85 }], { place: "Canada" }), "Rain").head()!;
     expect(canada).toMatch(/freezing rain from (about )?6 PM/i);
-// The one that begins more than an hour before the gravest too, but no third.
+// All that fit, in the order of their hours, whichever is the gravest; and then the temperature stays as it was.
     expect(reported(page(17, [{ code: 95, from: 25, to: 26 }, { code: ICE, from: 30, to: 33 }]), "Rain").head()).toMatch(/ago\. Thunderstorms from 1 AM CST Wednesday, freezing rain from 6 AM CST\.$/);
-    expect(reported(page(17, [{ code: 95, from: 29, to: 30 }, { code: ICE, from: 30, to: 33 }]), "Rain").head()).not.toMatch(/thunder/i);
+    expect(reported(page(20, [{ code: ICE, from: 27, to: 29 }, { code: 95, from: 29, to: 31, p: 92 }]), "Snow").head()).toMatch(/ago\. (99% chance of f|F)reezing rain from (about )?3 AM CST, thunderstorms from 5 AM CST\./);
   });
   it("two likely dangers both, and the temperature never where one was dropped", () => {
     for (const lang of ["en", "es"] as const) {
@@ -135,7 +140,7 @@ describe("the heading adds what begins before 9 AM to its own words", () => {
     expect(page(20, [{ code: 75, from: 17, to: 28, p: 70 }, { code: 63, from: 28, to: 33 }]).head()).toMatch(/^Heavy snow now(?!.*heavy)/);
   });
   it("a danger said with a small chance, where a later hour has far more; but not one spell about 50%", () => {
-    expect(page(20, [...each(ICE, 29, [40, 90, 90, 90])]).head()).toMatch(/^\d+% chance of freezing rain tonight, likely from 6 AM CST\./);
+    expect(page(20, [...each(ICE, 29, [40, 90, 90, 90])]).head()).toMatch(/^50% chance of freezing rain tonight, freezing rain from 6 AM CST\./);
     expect(page(20, [...each(95, 29, [36, 90, 90])], { temp: 18 }).head()).toMatch(/^\d+% chance of thunderstorms tonight, likely from 6 AM CST\./);
     expect(page(20, each(ICE, 26, [49, 39, 47, 40, 40, 50]), { place: "Berlin" }).head()!.match(/freezing/gi)).toHaveLength(1);
   });

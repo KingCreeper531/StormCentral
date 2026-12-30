@@ -599,9 +599,9 @@ function withUnsaid(f: Forecast, { t, now }: Say, said: string, there: string | 
   const [today, later] = [list.filter((h) => h.from < end), list.filter((h) => h.from >= end)];
   /** Without the airport's report before it. */
   const own = there && said.startsWith(there) ? said.slice(there.length).trim() : said;
-  /** Those that the heading has already: they come again. */
+  /** Those it has for certain, or at 50% and more: they come again. */
   const again = new Set<Hour>();
-  /** Those it has with a small chance alone. */
+  /** Those it has with a smaller figure. */
   const likely = new Set<Hour>();
   // The gravest first.
   const dangers = (["freezing", "heavy", "storm"] as const).flatMap((kind) => {
@@ -616,7 +616,14 @@ function withUnsaid(f: Forecast, { t, now }: Say, said: string, there: string | 
     const h = dangerAhead(f, now, list, kind, falls || (known && !little) ? end : null, falls);
     if (!h || (known && said.includes(atHour(f.timezone, h.from, t)))) return [];
     // Freezing drizzle that falls now is that ice.
-    if (known || (falls && kind === "freezing" && plainly(said).includes(plainly(t("Freezing drizzle"))))) (little ? likely : again).add(h);
+    const drizzle = falls && kind === "freezing" && plainly(said).includes(plainly(t("Freezing drizzle")));
+    if (known || drizzle) {
+      // By the figure that's printed, which is that of all hours: "80% chance tonight, likely from 7 AM" contradicts itself.
+      const part = own.split(", ").find((x) => names(x)) ?? "";
+      const p = /(\d+)\s?%/.exec(part)?.[1];
+      if (p ? +p >= LIKELY && !little : !/possible|posible|^little|^poca/i.test(part)) again.add(h);
+      else if (p && +p < LIKELY) likely.add(h);
+    }
     return [h];
   });
   // By day only before a danger that's added: "Dry for the rest of the day, thunderstorms from 8 AM" hid the rain from 5 AM on.
@@ -640,10 +647,9 @@ function withUnsaid(f: Forecast, { t, now }: Say, said: string, there: string | 
     return said && said !== there ? `${said.replace(/\.$/, "")}, ${words}.` : `${said} ${upper(words)}.`.trim();
   };
   const soonest = dangers.reduce((a, b) => (b.from < a.from ? b : a), gravest);
-  // Behind an airport's report the gravest, and one that begins more than an hour before it.
-  const both = soonest.from < gravest.from - (there ? HOUR : 0) ? [gravest, soonest] : [gravest];
   const room = (there ? ROOM_REPORT : ROOM_TWO) + (t.lang === "es" ? 20 : 0);
-  const some = [...(there ? [] : [all, dangers]), both].find((x) => x.length < 2 || text(x).length <= room) ?? [gravest];
+  // Alone the gravest, also where a small chance of it is told: its likely hour is what must not be missed.
+  const some = [all, dangers, [gravest, soonest], dangers.slice(0, 2)].find((x) => new Set(x).size > 1 && text(x).length <= room) ?? [gravest];
   return { text: text(some), more: true, full: some.length < dangers.length };
 }
 
