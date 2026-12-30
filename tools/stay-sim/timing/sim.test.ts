@@ -102,7 +102,7 @@ function service(scene: Scene, gen: { dead: boolean }): G.Ask {
     reqs.push({ id: s.id, t: Date.now(), what: isList ? "list" : "file" });
     const done = (run: () => void, ms: number) => setTimeout(() => { if (!gen.dead) run(); }, ms);
     if (c.kind === "hang" || c.ms > 20_000) return void done(() => reject(new Error("too slow")), 20_000);
-    if (c.kind === "503") return void done(() => reject(new Error("503")), c.ms);
+    if (c.kind === "503") return void done(() => reject((G as any).Refused ? new (G as any).Refused(503, "x") : new Error("503")), c.ms);
     if (c.kind === "page") return void done(() => resolve({ body: Buffer.from("<html><body>busy</body></html>"), tag: null }), c.ms);
     done(() => {
       const t = Date.now();
@@ -291,6 +291,12 @@ for (const w of (process.env.JPSLOW ?? "").split(",").filter(Boolean)) it("jpslo
   const o = await run("jpslow_" + w, { hours: 6, perHour: 6, lasts: 6, cond: (id, what, n, t) => (id === "jp" ? { kind: "ok", ms } : id === "is" && what === "file" && mix(`${n} ${Math.floor(t / (4 * M))}`) < 0.5 ? { kind: "503", ms: 200 } : OK) }, [], 0);
   HOOK = null;
   appendFileSync(path.join(process.env.SIM_OUT!, "jpslow.txt"), `JPSLOW ${LIVE ? "live" : "branch"} ${ms} ms: kills ${o.kills}, jp rounds answered ${o.rows.find((r) => r.id === "jp")!.rounds}, vanished ${van}, IS new p50/p95/max ${["new_p50_s", "new_p95_s", "new_max_s"].map((k) => (o.rows.find((r) => r.id === "is") as any)[k]).join("/")}\n${det.map((d) => "   " + d + "\n").join("")}`);
+});
+/** A list that answers 503 so many times of ten, each time anew: how much later new warnings are there. */
+for (const w of (process.env.LIST503 ?? "").split(",").filter(Boolean)) it("list503 " + w, { timeout: 900_000 }, async () => {
+  const mix = (x: string) => { let h = 7; for (const c of x) h = (h * 31 + c.charCodeAt(0)) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+  const o = await run("list503_" + w, { hours: Number(process.env.HOURS ?? 24), perHour: 6, lasts: 6, cond: (id, what, _n, t) => (what === "list" && ["is", "no", "mx", "fi"].includes(id) && mix(id + Math.floor(t / 1000)) < Number(w) / 10 ? { kind: "503", ms: 200 } : OK) });
+  appendFileSync(path.join(process.env.SIM_OUT!, "list503.txt"), `LIST503 ${LIVE ? "live" : "branch"} ${w} of 10: ${["is", "no", "mx", "fi"].map((id) => { const r = o.rows.find((x) => x.id === id)! as any; return `${id} p50 ${r.new_p50_s} p95 ${r.new_p95_s} max ${r.new_max_s}`; }).join(" | ")}\n`);
 });
 const which = (process.env.SIM ?? "").split(",").filter(Boolean);
 const HOURS = Number(process.env.HOURS ?? 10);
