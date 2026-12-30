@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { AlertRow, CheckLine, OpeningLead, StormTracking } from "../opening";
 import { PlaceHeader } from "../shell/place-header";
+import { ColumnName } from "./column-name";
 import { IconButton } from "../ui/button";
 import { useLowColumn } from "./column-size";
 import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "./radar-panel";
@@ -98,6 +99,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
     <aside aria-label={t("Warnings and radar layers")} data-chrome className="on-frame relative z-10 flex min-h-0 shrink-0 flex-col border-r border-line" style={{ width }}>
       <PlaceHeader
         className="border-b border-line"
+        name={<ColumnName />}
         right={
           <IconButton label={t("Hide panel")} data-panel-toggle onClick={onHide} className="size-[min(2.75rem,52px)]">
             <PanelLeftClose className="size-[min(1.25rem,24px)]" aria-hidden />
@@ -151,6 +153,7 @@ export function HiddenColumn({ opening, mapped, count, onShow, className }: { op
     <div {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto min-w-0 overflow-hidden", NAMES_FIRST, className)}>
       <PlaceHeader
         className="bg-transparent! pl-4"
+        name={<ColumnName />}
         right={
           <IconButton label={t("Warnings & layers")} data-panel-toggle onClick={onShow} className="h-[min(2.75rem,52px)] w-auto min-w-[min(2.75rem,52px)] gap-1.5 px-[8px]">
             <PanelLeftOpen className="size-[min(1.25rem,24px)]" aria-hidden />
