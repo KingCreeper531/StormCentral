@@ -61,6 +61,8 @@ export interface Reported {
   likely?: (now: number) => number | null;
   /** What falls there, as a code, where the codes have a word for it. */
   code?: number;
+  /** The same, where the hour called "Now" has something milder falling, and the sentence names this: then its picture is this one's (lib/weather/hour-row). */
+  icon?: number;
   /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
   say: (say: { t: Translator; units: UnitPrefs; now: number }) => string;
 }
@@ -300,6 +302,9 @@ export function withReported(named: Forecast, f: Forecast, now: number, reported
   };
   // One that isn't named only keeps the page from promising a dry day.
   if (now > said.named) return { ...named, current: { ...named.current, reported: said } };
+  const { code: there } = reported;
+  const graver = there != null && hour && !graveHour(own) && (isIceCode(there) || (isSnow(there) && !isSnow(own!)));
+  if (graver) said.icon = there;
   return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: isSky(code[at]) ? code.map((c, i) => (i === at ? 3 : c)) : code } };
 }
 
