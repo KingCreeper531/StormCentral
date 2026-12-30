@@ -212,7 +212,7 @@ function WorldLead({ unanswered, bar, onPress }: { unanswered: boolean; bar: boo
   return (
     <section aria-label={title} data-abroad-lead={lead.id} data-brief={bar || undefined} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4", onPress && "relative border-b-0 pr-11 md:pr-11 [--focus-offset:-3px]")} style={style}>
       {bar && rem}
-      <p data-named className="text-[0.90625rem] font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
+      <p className="text-[0.90625rem] font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
       <h1 lang={lang} dir="auto" className={cn("font-bold break-words", bar ? "text-base leading-5" : "my-1 text-[1.625rem] leading-[1.15] tracking-[-0.02em]")}>
         {title}
       </h1>
