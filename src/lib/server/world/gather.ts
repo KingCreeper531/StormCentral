@@ -20,6 +20,8 @@ export interface Got {
   out: Out[];
   /** Of those that only stay (./stay): when a list was last read that had them. */
   stayed?: Record<string, number>;
+  /** Files it names that didn't come: asked for again soon, without the list (`again`). */
+  missing?: true;
 }
 /** What is remembered of a source from one time to the next. */
 export interface Memory {
@@ -45,8 +47,11 @@ const UNZIPPED_MOST = 60_000_000;
 /** Newest first: what's older than the last so many files of a list has ended in every real one. */
 const FILES_MOST = 150;
 const AT_ONCE = 3;
+/** One that failed so often is one of a few of its kind in each round, the one that waits longest first: Mexico's server has had a page of its own in the place of nine files at once. */
 const TRIES = 4;
-const AGAIN_MS = 30 * 60_000;
+const OFTEN_MOST = 3;
+/** Between two rounds: one after the other, and none is begun after this long. Where one keeps us waiting, that's the only one. */
+export const AGAIN_FOR_MS = 5_000;
 const PATIENCE_MS = 20_000;
 /** For all of a source's files. What isn't there by then counts as missing and comes the next time; later keep.ts takes the process for stuck, and what was loaded is lost. */
 const ENOUGH_MS = 50_000;
@@ -106,8 +111,11 @@ function linkOf(item: Node): string {
 
 const text = (b: Buffer) => new TextDecoder("utf-8").decode(b);
 
-/** Throws when the source's list can't be had whole: what was known before then stays, with its age. */
-export async function gather(source: WorldSource, memory: Memory, now: number, how: Ask = ask): Promise<Got> {
+/**
+ * Throws when the source's list can't be had whole: what was known before then stays, with its age. `again`: only the files
+ * that its last list names and that didn't come. The list isn't asked for, and what comes of it is as old as that is.
+ */
+export async function gather(source: WorldSource, memory: Memory, now: number, how: Ask = ask, again = false): Promise<Got> {
   if (memory.notBefore && now < memory.notBefore) throw new Error("asked again too soon");
   memory.notBefore = undefined;
   // Remembered only once it could be read: a page in its place would else be "not changed since" for hours.
@@ -119,9 +127,9 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
     return got;
   };
   try {
-    const got = await read(source, memory, now, heard, fresh);
+    const got = await read(source, memory, now, heard, fresh, again && memory.before && (source.feed.kind === "list" ? source.feed.urls.every((url) => memory.lists.has(url)) : !!memory.japan?.seen) ? memory.before.at : null);
     for (const [url, list] of fresh) memory.lists.set(url, list);
-    memory.before = { out: got.out, at: now, stayed: got.stayed ?? {} };
+    memory.before = { out: got.out, at: got.read.readAt, stayed: got.stayed ?? {} };
     return limited(got);
   } catch (err) {
     if (goodMs) memory.notBefore = now + goodMs;
@@ -130,7 +138,7 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
 }
 
 /** What's over the limits has no shape: listed, and counted as one that can't be drawn. The gravest come first. */
-export function limited({ read, out, stayed }: Got, one = CORNERS_MOST, all = CORNERS_ALL): Got {
+export function limited({ read, out, ...rest }: Got, one = CORNERS_MOST, all = CORNERS_ALL): Got {
   let [sum, undrawn] = [0, read.undrawn];
   const kept = out.map((o): Out => {
     const corners = o.exact.reduce((n, rings) => rings.reduce((m, r) => m + r.length / 2, n), 0);
@@ -141,13 +149,15 @@ export function limited({ read, out, stayed }: Got, one = CORNERS_MOST, all = CO
     if (o.warning.area && !o.warning.area.lacking) undrawn++;
     return { ...o, exact: [], warning: { ...o.warning, area: null } };
   });
-  return { read: { ...read, undrawn }, out: kept, ...(stayed && { stayed }) };
+  return { read: { ...read, undrawn }, out: kept, ...rest };
 }
 
-async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"]): Promise<Got> {
-  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how);
+/** `listed`: when the list came that this goes by, or null to ask for it. */
+async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"], listed: number | null): Promise<Got> {
+  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan(memory.before?.out)), now, how, listed);
   const get = async (url: string, most: number): Promise<Buffer> => {
     const before = memory.lists.get(url);
+    if (listed != null) return before!.body;
     const got = await how(url, most, before?.tag ?? null);
     if (got === "same") return before!.body;
     fresh.set(url, got);
@@ -162,6 +172,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   }
   const messages: Message[] = [];
   let unread = 0;
+  let missing = 0;
   let madeAt: number | null = null;
   let newest = 0;
   const take = (file: Buffer): Message | null => {
@@ -204,32 +215,36 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
       }
     }
     for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!named.has(url)) known.delete(url);
-    const todo = [...named].filter((url) => {
-      const tried = memory.tries.get(url);
-      return !memory.files.has(url) && !(tried && tried.n >= TRIES && now - tried.at < AGAIN_MS);
-    });
-    const until = Date.now() + ENOUGH_MS;
+    const tried = (url: string) => memory.tries.get(url) ?? { n: 0, at: 0 };
+    const lacks = [...named].filter((url) => !memory.files.has(url));
+    const often = lacks.filter((url) => tried(url).n >= TRIES).sort((a, b) => tried(a).at - tried(b).at);
+    const todo = [...lacks.filter((url) => tried(url).n < TRIES), ...often.slice(0, OFTEN_MOST)];
+    // The one that was asked for longest ago first: else one that never answers would keep the others from their turn.
+    if (listed != null) todo.sort((a, b) => tried(a).at - tried(b).at);
+    const until = Date.now() + (listed != null ? AGAIN_FOR_MS : ENOUGH_MS);
     const next = async () => {
       for (let url = todo.shift(); url && Date.now() < until; url = todo.shift()) {
         const got = await how(url, CAP_MOST, null).catch(() => null);
         const m = got && got !== "same" ? take(got.body) : null;
         if (m) memory.files.set(url, m);
-        // Not had, or a page of the server's own in its place (Mexico's): missing until it comes. Asked for again the next times, then every half hour.
-        else memory.tries.set(url, { n: (memory.tries.get(url)?.n ?? 0) + 1, at: now });
+        // Not had, or a page of the server's own in its place (Mexico's): missing until it comes.
+        else memory.tries.set(url, { n: (memory.tries.get(url)?.n ?? 0) + 1, at: Date.now() });
       }
     };
-    await Promise.all(Array.from({ length: AT_ONCE }, next));
+    await Promise.all(Array.from({ length: listed != null ? 1 : AT_ONCE }, next));
     for (const url of named) {
       const m = memory.files.get(url);
       if (m) messages.push(m);
-      else unread++;
+      else missing++;
     }
+    unread += missing;
   }
   const { undrawn, lapsed, ...is } = inEffect(messages, source, now);
-  const read: CountryRead = { readAt: now, madeAt, unread: unread + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null };
+  const read: CountryRead = { readAt: listed ?? now, madeAt, unread: unread + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null };
   // Only a list with a gap leaves room for what it doesn't show: one that lapsed was read like all the others.
-  if (!unread || !memory.before) return { read, out: is.out };
+  const more = missing ? { missing: true as const } : {};
+  if (!unread || !memory.before) return { read, out: is.out, ...more };
   const { out, stayed } = staying(memory.before, now, source, { ...is, messages });
   const lacking = out.filter((o) => stayed[o.warning.id] && (!o.warning.area || o.warning.area.lacking)).length;
-  return { read: { ...read, undrawn: undrawn + lacking }, out, ...(Object.keys(stayed).length && { stayed }) };
+  return { read: { ...read, undrawn: undrawn + lacking }, out, ...(Object.keys(stayed).length && { stayed }), ...more };
 }

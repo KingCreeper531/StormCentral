@@ -6,7 +6,7 @@ import { JMA_MOST, jmaDanger, jmaLevel, jmaWords, readJma, type JmaReport } from
 import type { Out } from "../../world/in-effect";
 import { gravity } from "../../world/order";
 import type { WorldSource } from "../../world/sources";
-import type { Ask, Got } from "./gather";
+import { AGAIN_FOR_MS, type Ask, type Got } from "./gather";
 import { nameOf, together } from "./japan-areas";
 
 type Feed = Extract<WorldSource["feed"], { kind: "jma" }>;
@@ -90,27 +90,31 @@ function warningsOf(report: JmaReport, key: string, stamp: string, source: World
   });
 }
 
-export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask): Promise<Got> {
+export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask, listed: number | null = null): Promise<Got> {
   const list = async (url: string) => {
     const got = await how(url, LIST_MOST, null);
     return look(got === "same" ? "" : new TextDecoder().decode(got.body), feed);
   };
-  let named = await list(feed.url);
-  // At the start, and after a pause longer than the short list: what came between is only in the long one.
-  if (named.first > memory.seen) {
-    const longer = await list(feed.week);
-    // The long one is an hour behind: both together.
-    for (const [key, files] of named.files) longer.files.set(key, [...files, ...(longer.files.get(key) ?? [])]);
-    named = { ...named, files: longer.files, last: named.last > longer.last ? named.last : longer.last };
-  }
-  for (const [key, files] of named.files) {
-    const have = memory.known.get(key)?.stamp ?? "";
-    const all = new Map([...files, ...(memory.waiting.get(key) ?? [])].filter((f) => f.stamp > have).map((f) => [f.url, f]));
-    if (all.size) memory.waiting.set(key, [...all.values()].sort((a, b) => (a.stamp < b.stamp ? 1 : -1)));
-  }
-  memory.seen = named.last;
+  const news = async () => {
+    let named = await list(feed.url);
+    // At the start, and after a pause longer than the short list: what came between is only in the long one.
+    if (named.first > memory.seen) {
+      const longer = await list(feed.week);
+      // The long one is an hour behind: both together.
+      for (const [key, files] of named.files) longer.files.set(key, [...files, ...(longer.files.get(key) ?? [])]);
+      named = { ...named, files: longer.files, last: named.last > longer.last ? named.last : longer.last };
+    }
+    for (const [key, files] of named.files) {
+      const have = memory.known.get(key)?.stamp ?? "";
+      const all = new Map([...files, ...(memory.waiting.get(key) ?? [])].filter((f) => f.stamp > have).map((f) => [f.url, f]));
+      if (all.size) memory.waiting.set(key, [...all.values()].sort((a, b) => (a.stamp < b.stamp ? 1 : -1)));
+    }
+    memory.seen = named.last;
+  };
+  // Between two rounds only what's still waiting is asked for.
+  if (listed == null) await news();
 
-  const until = Date.now() + ENOUGH_MS;
+  const until = Date.now() + (listed != null ? AGAIN_FOR_MS : ENOUGH_MS);
   const todo = [...memory.waiting.keys()];
   const next = async () => {
     for (let key = todo.shift(); key && Date.now() < until; key = todo.shift()) {
@@ -137,7 +141,12 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
         withdrawn = false;
         break;
       }
-      if (!had) continue;
+      if (!had) {
+        // To the end of the line: the next time it's another one's turn first.
+        memory.waiting.delete(key);
+        memory.waiting.set(key, files);
+        continue;
+      }
       memory.waiting.delete(key);
       const before = memory.known.get(key);
       // It took back the one we had: nobody can tell from here whether it holds. The next file says.
@@ -146,11 +155,11 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
       if (memory.known.has(key)) memory.known.get(key)!.stamp = newest;
     }
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, next));
+  await Promise.all(Array.from({ length: listed != null ? 1 : AT_ONCE }, next));
 
   const out = [...memory.known.values()].flatMap((k) => k.out);
   out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
   const undrawn = out.filter((o) => !o.warning.area || o.warning.area.lacking).length;
-  return { read: { readAt: now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out };
+  return { read: { readAt: listed ?? now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out, ...(memory.waiting.size && { missing: true as const }) };
 }
 const doubted = (o: Out): Out => ({ ...o, warning: { ...o.warning, maybeWithdrawn: true } });

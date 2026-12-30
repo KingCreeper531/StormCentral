@@ -23,20 +23,30 @@ const PATIENCE_MS = 90_000;
 const FIRST_ROUND_MS = 3 * 60_000;
 /** After one that failed. Each time twice as long, up to its usual interval four times over. */
 const AGAIN_MS = 15_000;
+/** Files of its list that didn't come are asked for again so soon, each time after the last: three times in a row, then with each round until the list is whole. */
+const MISSING_MS = [20_000, 60_000, 120_000];
 /** Its memory, in MB. What's over it ends that process, not the app. */
 const ROOM = 256;
 
 type Read = Exclude<Answered, { failed: string }>;
-export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed"> {
+export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept" | "stayed" | "missing"> {
   /** From before this server started, and its source hasn't answered since: told as an old list however new it is. */
   kept?: true;
   pack: string | null;
   words: Map<string, IssuerWords[]>;
 }
+interface Due {
+  at: number;
+  failures: number;
+  /** Next come only the files that didn't, and the list again at `round`. */
+  again?: { round: number };
+  /** How often that was done since its list was last whole. */
+  times?: number;
+}
 interface State {
   known: Map<string, Known>;
   packs: Map<string, { bytes: Uint8Array<ArrayBuffer>; until: number }>;
-  due: Map<string, { at: number; failures: number }>;
+  due: Map<string, Due>;
   wantedAt: number;
   helper: ReturnType<typeof keptHelper>;
   busy: boolean;
@@ -121,20 +131,33 @@ function next(): void {
   void one(first.x);
 }
 
+/** When a source that has answered is asked the next time, and for what. */
+function afterwards(due: Due | undefined, missing: boolean, everyMs: number): Due {
+  const now = Date.now();
+  const round = due?.again?.round ?? now + everyMs;
+  if (!missing) return { at: round, failures: 0 };
+  const times = due?.times ?? 0;
+  const soon = now + (MISSING_MS[times] ?? Infinity);
+  return soon < round ? { at: soon, failures: 0, again: { round }, times: times + 1 } : { at: round, failures: 0, times };
+}
+
 async function one(source: WorldSource): Promise<void> {
   s.first.delete(source.id);
   s.busy = true;
+  const due = s.due.get(source.id);
   // Built by postinstall. Without it every country counts as one we can't get, and the log says why.
   if (!existsSync(FILE)) tell(`no ${FILE}: run scripts/build-world-worker.mjs`);
   // In a step of its own: a process that can't even be started is a failed question like any other.
-  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow(), dir: keepDir() })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
+  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow(), dir: keepDir(), ...(due?.again && { again: true as const }) })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;
   if ("failed" in got) {
-    const failures = (s.due.get(source.id)?.failures ?? 0) + 1;
-    s.due.set(source.id, { at: Date.now() + Math.min(AGAIN_MS * 2 ** (failures - 1), source.everyMs * 4), failures });
+    const failures = (due?.failures ?? 0) + 1;
+    // With a gap in what we have it's never longer than a round.
+    const most = s.known.get(source.id)?.read.unread ? source.everyMs : source.everyMs * 4;
+    s.due.set(source.id, { at: Date.now() + Math.min(AGAIN_MS * 2 ** (failures - 1), most), failures, times: due?.times });
     if (failures === 3) tell(`${source.id} can't be had: ${got.failed}`);
   } else {
-    s.due.set(source.id, { at: Date.now() + source.everyMs, failures: 0 });
+    s.due.set(source.id, afterwards(due, !!got.missing, source.everyMs));
     put(source.id, got);
     if (got.unkept) tell(`the lists can't be kept for the next start: ${got.unkept}`);
   }

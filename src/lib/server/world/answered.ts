@@ -6,7 +6,7 @@ import type { CountryRead, IssuerWords, WorldWarning } from "../../world/types";
 import type { Got } from "./gather";
 
 /** `dir`: where the last good lists are kept over a restart, null for nowhere. `kept`: not the source is asked, but what is kept of it. */
-export type Asked = { source: string; now: number; dir: string | null; kept?: true };
+export type Asked = { source: string; now: number; dir: string | null; kept?: true; /** Only its files that didn't come with the last list. */ again?: true };
 export type Answered =
   | { source: string; failed: string }
   | {
@@ -25,6 +25,8 @@ export type Answered =
       words: Record<string, IssuerWords[]>;
       /** Of those that only stay (./stay): when a list was last read that had them. An older version of the app passes over it. */
       stayed?: Record<string, number>;
+      /** Some of its files didn't come: worth asking for again soon. */
+      missing?: true;
       /** Why it couldn't be kept for the next start. */
       unkept?: string;
     };
@@ -38,7 +40,7 @@ function around(shape: Exact): [number, number, number, number] {
   return box;
 }
 
-export function answered(id: string, { read, out, stayed }: Got): Exclude<Answered, { failed: string }> {
+export function answered(id: string, { read, out, stayed, missing }: Got): Exclude<Answered, { failed: string }> {
   const kept = out.slice(0, WARNINGS_MOST);
   // By the shapes as they came: a splinter that the map leaves out can lie far from all that is drawn.
   const boxes = kept.filter((o) => o.exact.length).map((o) => around(o.exact));
@@ -54,5 +56,6 @@ export function answered(id: string, { read, out, stayed }: Got): Exclude<Answer
     boxes: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, around(o.exact)])),
     words: Object.fromEntries(kept.map((o) => [o.warning.id, o.words])),
     ...(stayed && { stayed }),
+    ...(missing && { missing }),
   };
 }
