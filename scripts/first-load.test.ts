@@ -56,7 +56,6 @@ const NOWHERE_AT_FIRST = [
   /lib\/daily-panel-names/,
   /radar\/sites-table/,
   /node_modules\/(@mapbox\/(vector-tile|point-geometry)|pbf)\//,
-  /query-core\/build\/modern\/(queryClient|mutation|mutationCache)\.js/,
   /lib\/stay-put/,
   /daily\/quiet-facts/,
   /weather\/facts/,
