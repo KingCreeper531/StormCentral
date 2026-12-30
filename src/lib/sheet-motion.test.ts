@@ -1,6 +1,6 @@
 import { spring } from "motion";
 import { describe, expect, it } from "vitest";
-import { fingerSpeed, glide, held } from "./sheet-motion";
+import { fingerSpeed, glide, held, restAt } from "./sheet-motion";
 
 describe("the sheet's glide", () => {
   it("is the animation library's spring, to a thousandth of a pixel", () => {
@@ -47,5 +47,41 @@ describe("the finger's speed when it lets go", () => {
     expect(speed(8, [0, 0], [900, 5], [940, 45])).toBeCloseTo(1000);
     // Nor are a few pixels that all come in one moment, as a busy phone hands them over, a flick.
     expect(Math.abs(speed(8, [0, 0], [286, -7], [290, -20]))).toBeLessThan(400);
+  });
+});
+
+describe("where the sheet comes to rest under a warning's bar", () => {
+  // 360x640 at twice the size and "Larger": closed 308 px down, half open 160, fully open 0; the bar's foot at 244.
+  const REST = [308, 160, 0];
+  const [CLOSED, HALF, FULL] = [0, 1, 2];
+
+  it("is closed when it was pulled to the bottom, however high the bar is", () => {
+    expect(restAt(308, REST, 244, FULL)).toBe(CLOSED);
+    expect(restAt(308, REST, 244, HALF)).toBe(CLOSED);
+  });
+
+  it("is where it was after a short pull, also when two are seen at one place", () => {
+    expect(restAt(264, REST, 244, FULL)).toBe(FULL);
+    expect(restAt(244, REST, 244, FULL)).toBe(FULL);
+    expect(restAt(244, REST, 244, HALF)).toBe(HALF);
+  });
+
+  it("opens when it's swiped up from closed, a flick all the way", () => {
+    expect(restAt(250, REST, 244, CLOSED)).toBe(HALF);
+    expect(restAt(-200, REST, 244, CLOSED)).toBe(FULL);
+  });
+
+  it("can be opened and closed also where the bar is so high that all three are seen at one place", () => {
+    const high = 330;
+    expect(restAt(330, REST, high, FULL)).toBe(CLOSED);
+    expect(restAt(20, REST, high, CLOSED)).toBe(FULL);
+    expect(restAt(10, REST, 244, HALF)).toBe(FULL);
+  });
+
+  it("goes by the bar as it is when it's let go", () => {
+    expect(restAt(244, REST, 244, FULL)).toBe(FULL);
+    // It went while the finger held the sheet: half open is nearer now.
+    expect(restAt(244, REST, -12, FULL)).toBe(CLOSED);
+    expect(restAt(200, REST, -12, FULL)).toBe(HALF);
   });
 });

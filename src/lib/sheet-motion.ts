@@ -37,6 +37,19 @@ export function glide(from: number, to: number, speed: number): Glide {
 /** Past its two ends the sheet gives a twentieth of the way. */
 export const held = (y: number, end: number) => (y < 0 ? y * 0.05 : y > end ? end + (y - end) * 0.05 : y);
 
+/**
+ * Which of `rests` the sheet goes to when it's let go at `y`; the first is closed, at the bottom, and `now` the one it
+ * was taken from. The nearest, by where each is seen: none higher than `edge`, the foot of a warning's bar. Two that are
+ * seen at one place: the one it was in, else the open one that is nearer without the bar.
+ */
+export function restAt(y: number, rests: readonly number[], edge: number, now: number): number {
+  // Seen at one place, the lesser part decides.
+  const far = (i: number) => Math.abs(Math.max(rests[i]!, edge) - y) * 1e4 + (i === now && y >= edge ? 0 : i ? 1 + Math.abs(rests[i]! - y) : 9e3);
+  return y < rests[0]! ? rests.reduce((best, _, i) => (far(i) < far(best) ? i : best), 0) : 0;
+}
+
+/** A pull this short, px, goes back: with very large letters two rests can be 24 px apart. */
+export const SHORT_PX = 24;
 /** The finger has to go this far before the sheet comes along: less is a tap. */
 export const DRAG_PX = 3;
 /** The speed when it lets go counts over the last bit of its way, ms. */
