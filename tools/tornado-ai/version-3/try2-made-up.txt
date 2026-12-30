@@ -1,0 +1,40 @@
+# try2_made_up.py: 419 days, noise in place of the pictures, no sign at all; 105 networks, 5 parts each (the real ones: 25). 2026-12-30 01:21 to 03:20 UTC
+NEAR THE MARKS (this decides): 1173 rows with a tornado to come (238 tornadoes, 56 days), 13670 without
+  1/8 of the days: -1.1   90% -4.2 to +1.8   99% -5.9 to +3.3   each draw [-3.9, 2.7, -2.0]
+  1/4 of the days: +1.0   90% -1.6 to +3.2   99% -3.2 to +4.6   each draw [-3.3, 6.3, 0.1]
+  1/2 of the days: +0.6   90% -3.5 to +4.0   99% -5.9 to +5.7   each draw [2.5, 2.3, -2.9]
+  1/1 of the days: +3.1   90% -1.1 to +6.1   99% -3.9 to +7.9   each draw [2.1, 3.1, 4.1]
+  line: +1.3 a doubling, +4.8 at 2.8 times the tornadoes (90% -1.0 to +9.2)
+  all less half +2.5 (2 asked), half less a quarter -0.4 (above 0), line +4.8 (+14 asked): NO
+
+without the three biggest days ['2022-03-30', '2022-04-05', '2021-12-10']: 941 rows with a tornado to come (178 tornadoes, 53 days), 11856 without
+  1/8 of the days: +0.0   90% -3.7 to +2.8   99% -6.0 to +4.3   each draw [-3.2, 4.4, -1.1]
+  1/4 of the days: +1.1   90% -2.3 to +3.5   99% -4.2 to +5.0   each draw [-4.6, 5.6, 2.2]
+  1/2 of the days: +1.6   90% -3.6 to +5.3   99% -6.4 to +7.3   each draw [2.6, 2.4, -0.2]
+  1/1 of the days: +3.0   90% -2.7 to +7.0   99% -6.3 to +8.9   each draw [1.9, 2.4, 4.6]
+  line: +1.0 a doubling, +4.4 at 2.8 times the tornadoes (90% -3.7 to +9.9)
+  all less half +1.4 (2 asked), half less a quarter +0.5 (above 0), line +4.4 (+14 asked): NO
+
+all left-out examples from 0.02049 on: 816 rows with a tornado to come (396 tornadoes, 76 days), 6815 without
+  1/8 of the days: -0.3   90% -2.3 to +1.2   99% -3.3 to +2.1   each draw [-2.8, 3.7, -1.7]
+  1/4 of the days: -2.7   90% -5.4 to -0.7   99% -6.6 to +0.4   each draw [-6.7, 3.5, -5.0]
+  1/2 of the days: -3.9   90% -7.5 to -0.9   99% -9.5 to +1.0   each draw [-2.1, -2.9, -6.8]
+  1/1 of the days: -2.9   90% -7.0 to -0.2   99% -9.4 to +1.2   each draw [-4.8, -1.4, -2.6]
+  line: -0.4 a doubling, -3.9 at 2.8 times the tornadoes (90% -9.6 to +0.0)
+  all less half +1.0 (2 asked), half less a quarter -1.2 (above 0), line -3.9 (+14 asked): NO
+
+near the marks, small points learned only one way: as many steps as "all": 1173 rows with a tornado to come (238 tornadoes, 56 days), 13670 without
+  1/8 of the days: +1.0   90% -3.2 to +4.2   99% -5.0 to +6.1   each draw [0.2, 5.5, -2.8]
+  1/4 of the days: +1.3   90% -1.7 to +4.1   99% -3.1 to +5.8   each draw [-1.7, 5.6, 0.2]
+  1/2 of the days: +0.6   90% -3.3 to +3.9   99% -5.5 to +5.7   each draw [2.8, 2.3, -3.3]
+  1/1 of the days: +3.1   90% -1.0 to +6.2   99% -4.1 to +7.9   each draw [2.1, 3.1, 4.1]
+  line: +0.9 a doubling, +4.1 at 2.8 times the tornadoes (90% -1.1 to +8.0)
+  all less half +2.5 (2 asked), half less a quarter -0.7 (above 0), line +4.1 (+14 asked): NO
+
+near the marks, small points learned only one way: 25 passes over its own days: 1173 rows with a tornado to come (238 tornadoes, 56 days), 13670 without
+  1/8 of the days: -0.7   90% -3.9 to +2.2   99% -5.6 to +3.8   each draw [-2.9, 2.7, -2.0]
+  1/4 of the days: -1.0   90% -3.3 to +1.1   99% -5.0 to +2.2   each draw [-4.1, 6.2, -5.2]
+  1/2 of the days: -1.7   90% -5.2 to +1.7   99% -7.1 to +3.8   each draw [-2.6, 0.1, -2.5]
+  1/1 of the days: +3.1   90% -1.0 to +6.2   99% -4.1 to +7.9   each draw [2.1, 3.1, 4.1]
+  line: +1.9 a doubling, +5.2 at 2.8 times the tornadoes (90% -0.9 to +9.7)
+  all less half +4.7 (2 asked), half less a quarter -0.6 (above 0), line +5.2 (+14 asked): NO

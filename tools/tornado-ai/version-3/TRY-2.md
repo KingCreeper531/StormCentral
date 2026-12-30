@@ -42,5 +42,10 @@ Shown beside it, deciding nothing: over all left-out examples (first chance of 0
 ## First, on made-up numbers
 Pictures that hold a weak sign known to us, and pictures without any: the count has to find the first and give about 0 for the second. The one without a sign runs through all four sizes: the line has to be flat about zero. This runs before the first real network.
 
+**Without a sign, counted 03:20 UTC** (`try2-made-up.txt`; 419 days, 5 parts instead of 25): an eighth -1.1, a quarter +1.0, half +0.6, all +3.1; the line +1.3 a doubling and +4.8 at 2.8 times. It says NO, as it should, but it isn't quite flat:
+- "All less half" came to +2.5 without any picture to learn from. **So the first condition alone can be met by luck.** What stops luck here is the line: +4.8 where +14 is asked.
+- The 90% ranges of "all" (-1.1 to +6.1) and of the line (-1.0 to +9.2) hold zero. A small real lead is possible too: these networks still get km to the radar, the beam's direction and the first chance, which a larger number of days teaches better.
+- Single draws of one point lie up to 10 apart. A difference of 2 between two points means little by itself.
+
 ## The pictures of 244 days are read again
 Another machine has read them, and they are too large to hand over. So only the pictures of rows that teach or are judged are read here again, by the frozen reader's own parts (`try2_again.py`). Each has to have the same checksum as the first one. If one hasn't, nothing is put in and nothing is learned before that is settled. Tried on three days that are here in full: 155 of 155 pictures the same.
