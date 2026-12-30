@@ -53,6 +53,10 @@ const NAMES = Object.keys(PAGES) as Page[];
 /** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
 const NOWHERE_AT_FIRST = [
   /lib\/snow-warning/,
+  /lib\/daily-panel-names/,
+  /radar\/sites-table/,
+  /node_modules\/(@mapbox\/(vector-tile|point-geometry)|pbf)\//,
+  /query-core\/build\/modern\/(queryClient|mutation|mutationCache)\.js/,
   /lib\/stay-put/,
   /daily\/quiet-facts/,
   /weather\/facts/,
