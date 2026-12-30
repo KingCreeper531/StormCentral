@@ -1,0 +1,103 @@
+
+best 2022 (learning): 10573 hours with a snow code in which something fell; of 100 it was snow, also mixed with rain
+   -2: 99 (98-100), 872 h, 135 days (alone 863, with rain 3, rain 6) | from there on 
+   -1: 98 (96-99), 1160 h, 139 days (alone 1111, with rain 21, rain 28) | from there on 
+    0: 87 (84-90), 1919 h, 155 days (alone 1540, with rain 134, rain 245) | from there on 66 (62-70), 3769 h, 176 days
+    1: 66 (60-71), 1054 h, 145 days (alone 561, with rain 131, rain 362) | from there on 45 (39-50), 1850 h, 161 days
+    2: 25 (20-31), 484 h, 116 days (alone 73, with rain 46, rain 365) | from there on 17 (14-21), 796 h, 138 days
+    3: 6 (3-10), 178 h, 75 days (alone 6, with rain 5, rain 167) | from there on 5 (2-9), 312 h, 102 days
+    4: 5 (0-14), 64 h, 42 days (alone 2, with rain 1, rain 61) | from there on 4 (0-9), 134 h, 70 days
+    5: 0 (0-0), 23 h, 19 days (alone 0, with rain 0, rain 23) | from there on 3 (0-8), 70 h, 46 days
+    6: 10 (0-24), 21 h, 19 days (alone 1, with rain 1, rain 19) | from there on 4 (0-12), 47 h, 36 days
+    7: 0 (0-0), 12 h, 10 days (alone 0, with rain 0, rain 12) | from there on 0 (0-0), 26 h, 20 days
+    8: 0 (0-0), 9 h, 8 days (alone 0, with rain 0, rain 9) | from there on 0 (0-0), 14 h, 11 days
+    9: 0 (0-0), 4 h, 4 days (alone 0, with rain 0, rain 4) | from there on 0 (0-0), 5 h, 5 days
+   10: 0 (0-0), 1 h, 1 days (alone 0, with rain 0, rain 1) | from there on 0 (0-0), 1 h, 1 days
+   11: - (alone 0, with rain 0, rain 0) | from there on -
+   12: - (alone 0, with rain 0, rain 0) | from there on -
+
+best 2026: 6852 hours with a snow code in which something fell; of 100 it was snow, also mixed with rain
+   -2: 98 (97-100), 600 h, 101 days (alone 583, with rain 7, rain 10) | from there on 
+   -1: 99 (98-100), 862 h, 113 days (alone 843, with rain 8, rain 11) | from there on 
+    0: 88 (84-91), 1285 h, 128 days (alone 1029, with rain 99, rain 157) | from there on 60 (56-65), 2766 h, 166 days
+    1: 57 (49-66), 733 h, 119 days (alone 317, with rain 102, rain 314) | from there on 36 (31-41), 1481 h, 149 days
+    2: 24 (18-31), 414 h, 99 days (alone 56, with rain 43, rain 315) | from there on 15 (11-19), 748 h, 125 days
+    3: 8 (4-13), 168 h, 65 days (alone 8, with rain 6, rain 154) | from there on 4 (2-7), 334 h, 94 days
+    4: 0 (0-0), 58 h, 36 days (alone 0, with rain 0, rain 58) | from there on 0 (0-0), 166 h, 64 days
+    5: 0 (0-0), 42 h, 26 days (alone 0, with rain 0, rain 42) | from there on 0 (0-0), 108 h, 47 days
+    6: 0 (0-0), 19 h, 17 days (alone 0, with rain 0, rain 19) | from there on 0 (0-0), 66 h, 36 days
+    7: 0 (0-0), 16 h, 14 days (alone 0, with rain 0, rain 16) | from there on 0 (0-0), 47 h, 28 days
+    8: 0 (0-0), 15 h, 11 days (alone 0, with rain 0, rain 15) | from there on 0 (0-0), 31 h, 20 days
+    9: 0 (0-0), 7 h, 5 days (alone 0, with rain 0, rain 7) | from there on 0 (0-0), 16 h, 12 days
+   10: 0 (0-0), 6 h, 5 days (alone 0, with rain 0, rain 6) | from there on 0 (0-0), 9 h, 8 days
+   11: - (alone 0, with rain 0, rain 0) | from there on 0 (0-0), 3 h, 3 days
+   12: 0 (0-0), 3 h, 3 days (alone 0, with rain 0, rain 3) | from there on 0 (0-0), 3 h, 3 days
+
+Blend 2026: 9006 hours with a snow code in which something fell; of 100 it was snow, also mixed with rain
+   -2: 98 (96-99), 983 h, 111 days (alone 957, with rain 7, rain 19) | from there on 
+   -1: 97 (96-98), 1125 h, 130 days (alone 1069, with rain 24, rain 32) | from there on 
+    0: 90 (87-93), 1043 h, 127 days (alone 889, with rain 52, rain 102) | from there on 81 (77-85), 2503 h, 150 days
+    1: 81 (77-85), 817 h, 121 days (alone 615, with rain 46, rain 156) | from there on 74 (69-79), 1460 h, 134 days
+    2: 68 (61-76), 429 h, 86 days (alone 250, with rain 41, rain 138) | from there on 66 (59-73), 643 h, 100 days
+    3: 66 (52-79), 149 h, 53 days (alone 78, with rain 20, rain 51) | from there on 61 (50-72), 214 h, 67 days
+    4: 55 (36-73), 47 h, 31 days (alone 20, with rain 6, rain 21) | from there on 51 (34-66), 65 h, 36 days
+    5: 27 (0-60), 11 h, 9 days (alone 1, with rain 2, rain 8) | from there on 39 (12-62), 18 h, 12 days
+    6: 75 (0-100), 4 h, 3 days (alone 2, with rain 1, rain 1) | from there on 57 (20-88), 7 h, 4 days
+    7: 0 (0-0), 1 h, 1 days (alone 0, with rain 0, rain 1) | from there on 33 (0-50), 3 h, 2 days
+    8: - (alone 0, with rain 0, rain 0) | from there on 50 (50-50), 2 h, 1 days
+    9: 50 (50-50), 2 h, 1 days (alone 0, with rain 1, rain 1) | from there on 50 (50-50), 2 h, 1 days
+   10: - (alone 0, with rain 0, rain 0) | from there on -
+   11: - (alone 0, with rain 0, rain 0) | from there on -
+   12: - (alone 0, with rain 0, rain 0) | from there on -
+
+LEARNED: snow under 3 rain from 3
+ test from 3 ['4 (2-7), 334 h, 94 days', '61 (50-72), 214 h, 67 days']
+ test from 4 ['0 (0-0), 166 h, 64 days', '51 (34-66), 65 h, 36 days']
+ test from 5 ['0 (0-0), 108 h, 47 days', '39 (12-62), 18 h, 12 days']
+ test from 6 ['0 (0-0), 66 h, 36 days', '57 (20-88), 7 h, 4 days']
+ test from 7 ['0 (0-0), 47 h, 28 days', '33 (0-50), 3 h, 2 days']
+ test from 8 ['0 (0-0), 31 h, 20 days', '50 (50-50), 2 h, 1 days']
+ test from 9 ['0 (0-0), 16 h, 12 days', '50 (50-50), 2 h, 1 days']
+ test from 10 ['0 (0-0), 9 h, 8 days', '-']
+LIMIT AFTER TEST: 10
+
+parts, from the limit on (both years, both forecasts apart):
+  best day: 0 (0-0), 4 h, 4 days
+  best night: 0 (0-0), 6 h, 6 days
+  best East: -
+  best Interior West: 0 (0-0), 5 h, 5 days
+  best Pacific: 0 (0-0), 5 h, 4 days
+  best under 1000 m: 0 (0-0), 7 h, 6 days
+  best 1000 m and up: 0 (0-0), 3 h, 3 days
+  blend day: -
+  blend night: -
+  blend East: -
+  blend Interior West: -
+  blend Pacific: -
+  blend under 1000 m: -
+  blend 1000 m and up: -
+
+between, and the hours it is about:
+  best 2022 (learning): between 5 (2-9), 311 h, 101 days; from the limit 1 hours at 1 of 240 places
+  best 2026: between 4 (2-7), 325 h, 92 days; from the limit 9 hours at 9 of 240 places
+  Blend 2026: between 61 (50-72), 214 h, 67 days; from the limit 0 hours at 0 of 240 places
+
+other outcomes with a snow code, by step:
+  best 2022 0-3: {'snow': 2174, 'none': 452, 'unknown': 150, 'ice': 30, 'rain': 972, 'mixed': 311, 'None': 84}
+  best 2022 3-5: {'rain': 228, 'none': 56, 'mixed': 6, 'snow': 8, 'None': 4}
+  best 2022 5-8: {'rain': 54, 'none': 32, 'snow': 1, 'mixed': 1}
+  best 2022 8-99: {'none': 17, 'rain': 14}
+  best 2026 0-3: {'snow': 1402, 'None': 73, 'mixed': 244, 'rain': 786, 'unknown': 108, 'none': 234, 'ice': 24}
+  best 2026 3-5: {'none': 39, 'rain': 212, 'unknown': 2, 'mixed': 6, 'None': 9, 'snow': 8}
+  best 2026 5-8: {'rain': 77, 'none': 24, 'None': 3}
+  best 2026 8-99: {'none': 29, 'rain': 31, 'None': 4}
+  Blend 2026 0-3: {'none': 577, 'mixed': 139, 'snow': 1754, 'rain': 396, 'unknown': 96, 'ice': 22, 'None': 56}
+  Blend 2026 3-5: {'mixed': 26, 'snow': 98, 'none': 72, 'rain': 72, 'unknown': 7, 'ice': 1, 'None': 6}
+  Blend 2026 5-8: {'none': 17, 'None': 1, 'rain': 10, 'snow': 3, 'mixed': 3}
+  Blend 2026 8-99: {'none': 1, 'rain': 1, 'mixed': 1}
+
+by the airport's own temperature (both years, best):
+  -99 to 2: 50 (25-75), 16 h, 15 days
+  2 to 4: 6 (4-9), 284 h, 132 days
+  4 to 6: 2 (0-5), 205 h, 91 days
+  6 to 99: 0 (0-0), 140 h, 77 days
