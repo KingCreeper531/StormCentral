@@ -1,0 +1,57 @@
+asked {0: 637, 1: 72} no recording {0: 10, 1: 1}
+gaps 1 clipped {0: 1}
+cases usable 71 with a matched control 43
+matched on radar only                          a_h_level       53.4 [42.2,66.4] cases 67 days 39 controls 224
+matched on radar and wind                      a_h_level       47.7 [23.6,69.8] cases 43 days 29 controls 74
+matched on radar only                          a_h_change      56.3 [46.0,68.0] cases 67 days 39 controls 224
+matched on radar and wind                      a_h_change      46.9 [26.5,71.3] cases 43 days 29 controls 74
+matched on radar only                          a_p3_level      53.0 [40.1,66.4] cases 67 days 39 controls 224
+matched on radar and wind                      a_p3_level      51.2 [28.0,72.1] cases 43 days 29 controls 74
+matched on radar only                          a_p3_change     54.1 [41.1,67.6] cases 67 days 39 controls 224
+matched on radar and wind                      a_p3_change     53.3 [32.9,74.6] cases 43 days 29 controls 74
+matched on radar only                          b_h_level       59.5 [49.5,69.8] cases 67 days 39 controls 224
+matched on radar and wind                      b_h_level       56.2 [32.5,75.4] cases 43 days 29 controls 74
+matched on radar only                          b_h_change      65.3 [53.9,78.3] cases 67 days 39 controls 224
+matched on radar and wind                      b_h_change      60.5 [42.7,82.4] cases 43 days 29 controls 74
+matched on radar only                          b_p3_level      60.4 [50.0,70.3] cases 67 days 39 controls 224
+matched on radar and wind                      b_p3_level      56.0 [31.7,75.2] cases 43 days 29 controls 74
+matched on radar only                          b_p3_change     64.2 [54.1,76.1] cases 67 days 39 controls 224
+matched on radar and wind                      b_p3_change     64.7 [47.4,82.5] cases 43 days 29 controls 74
+-- the same in the hour before, same pairs
+a_h_level       47.7, the hour before  50.0, difference -2.3 [-20.0,+17.7] (level: has to be above 0)
+a_h_change      46.9, the hour before  50.0, difference -3.1 [-35.4,+32.5] (change: told beside)
+a_p3_level      51.2, the hour before  50.0, difference +1.2 [-14.8,+19.1] (level: has to be above 0)
+a_p3_change     53.3, the hour before  50.0, difference +3.3 [-27.3,+35.8] (change: told beside)
+b_h_level       56.2, the hour before  51.9, difference +4.3 [-17.2,+25.1] (level: has to be above 0)
+b_h_change      60.5, the hour before  51.9, difference +8.5 [-18.6,+39.6] (change: told beside)
+b_p3_level      56.0, the hour before  51.9, difference +4.1 [-17.7,+24.4] (level: has to be above 0)
+b_p3_change     64.7, the hour before  51.9, difference +12.8 [-14.1,+41.1] (change: told beside)
+labels by chance: a_h_level middle 50.1, 95 of 100 within [36.2,63.2]
+labels by chance: a_h_change middle 50.1, 95 of 100 within [36.6,63.0]
+labels by chance: a_p3_level middle 50.0, 95 of 100 within [36.2,64.0]
+labels by chance: a_p3_change middle 49.8, 95 of 100 within [36.6,62.4]
+labels by chance: b_h_level middle 49.5, 95 of 100 within [36.2,62.0]
+labels by chance: b_h_change middle 49.9, 95 of 100 within [36.4,63.4]
+labels by chance: b_p3_level middle 49.6, 95 of 100 within [36.6,62.4]
+labels by chance: b_p3_change middle 49.9, 95 of 100 within [36.8,62.4]
+-- the match itself (should be near 50)
+balance                                        dist            50.4 [30.0,66.0] cases 43 days 29 controls 74
+balance                                        rank            45.1 [27.8,62.7] cases 43 days 29 controls 74
+balance                                        rv              41.1 [24.3,57.2] cases 43 days 29 controls 74
+balance                                        llrot           45.0 [27.7,61.9] cases 43 days 29 controls 74
+balance                                        rrange          44.6 [24.4,67.1] cases 43 days 29 controls 74
+balance                                        c1              51.1 [34.6,67.0] cases 43 days 29 controls 74
+balance                                        c3              52.3 [32.0,71.5] cases 43 days 29 controls 74
+balance                                        ln              59.6 [37.6,75.6] cases 43 days 29 controls 74
+balance                                        h               48.8 [25.9,70.5] cases 43 days 29 controls 74
+balance                                        doy             59.0 [31.2,80.8] cases 43 days 29 controls 74
+balance                                        h_w             52.6 [36.3,75.2] cases 43 days 29 controls 74
+balance                                        r_w             60.1 [35.1,77.7] cases 43 days 29 controls 74
+radar pairs, wind taken off a_h_level          rest            53.7 [43.0,67.6] cases 67 days 39 controls 224
+radar pairs, wind taken off a_h_change         rest            55.2 [44.1,68.8] cases 67 days 39 controls 224
+radar pairs, wind taken off a_p3_level         rest            55.2 [43.4,67.2] cases 67 days 39 controls 224
+radar pairs, wind taken off a_p3_change        rest            53.7 [42.2,67.0] cases 67 days 39 controls 224
+radar pairs, wind taken off b_h_level          rest            55.2 [44.7,66.9] cases 67 days 39 controls 224
+radar pairs, wind taken off b_h_change         rest            62.3 [51.4,75.0] cases 67 days 39 controls 224
+radar pairs, wind taken off b_p3_level         rest            59.3 [48.5,70.3] cases 67 days 39 controls 224
+radar pairs, wind taken off b_p3_change        rest            61.6 [50.2,75.6] cases 67 days 39 controls 224

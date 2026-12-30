@@ -49,6 +49,18 @@ Told beside it, without weight for the bar: without wind matching; no rotation w
 **Not covered.** One microphone can't tell where a sound comes from, as an array can. Thunder is not matched. Touchdown times in SPC's list can be off by minutes. Storms with an earlier tornado nearby are left out.
 
 ## How many are left (radar, hour and season alone, no sound)
-To choose on: 60 of 72 cases keep a control (38 days). To count on: **151 of 173** (68 days, middle number of controls 4). The wind match will cost some more. With about 100 cases the range is about 7 to each side: a true 62 passes the bar one time in two, a true 66 nearly always, and 80, what a big jump would take, can't be missed. A true 55 to 60 would stay unseen.
+To choose on: 60 of 72 cases keep a control (38 days). To count on: **151 of 173** (68 days, middle number of controls 4). The wind match costs more (below).
 
 The USArray is gone. A yes would be a finding, and nothing for the app by itself.
+
+# Chosen (December 30, 2026, before any recording of the days to count on was asked for)
+Output: `choose-narrow.txt` (limits as written) and `choose.txt` (as they count).
+- **Limits.** As written only 13 of 71 usable cases found a control, under 60 %. So, as the rule says, all are widened by half, with two exceptions that stay tight: storms around (factor 2), hour and season. That leaves 43 cases. The first run of the wide limits had storms around widened too (48 cases); the same measure came first there (66.5).
+- **Tried:** the eight measures, each on radar alone, with wind matched, and with the wind taken off by calculation. On controls alone it was also looked at how much wind noise explains: about half of what the band 0.5 to 5 Hz does, about a quarter of the change at 5 to 15 Hz.
+- **Taken:** `b_p3_change`, 5 to 15 Hz, 12 to 2 minutes before touchdown by arrival, against the hour before: **64.7, range 47 to 83** (43 cases, 29 days). The next is 60.5. It is the highest of eight, so it flatters. This is no result.
+- Beside it: radar alone 64.2 (54 to 76); wind taken off 61.6 (50 to 76); the hour before by itself 51.9; labels by chance 49.9.
+- The match isn't perfect: storms around 59.6, wind noise in the hour before 60.1, strongest rotation 41.1 (50 would be equal).
+- **What the count can see, corrected.** The range on these days is about 18 to each side, wider than first thought. For the count about 100 cases and 11 to each side are expected. A true 66 passes the bar about one time in two, a true 73 nearly always, 80 can't be missed. **A true 55 to 65 would mostly stay unseen**, and "closed" won't mean that there is nothing.
+- Told beside the count as well: the wind taken off by calculation, learned on the controls to choose on; and how the louder and the quieter half of the storms (chosen measure) differ in echo and depth on radar, because thunder is not told apart.
+
+The command of the count: `python3 count.py count b_p3_change --wide`, once.

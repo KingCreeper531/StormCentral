@@ -1,0 +1,49 @@
+asked {0: 637, 1: 72} no recording {0: 10, 1: 1}
+gaps 1 clipped {0: 1}
+cases usable 71 with a matched control 13
+matched on radar only                          a_h_level       48.3 [35.0,64.6] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          a_h_change      56.8 [43.8,71.8] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          a_p3_level      48.2 [34.1,64.8] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          a_p3_change     56.4 [42.6,74.0] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          b_h_level       55.4 [40.1,69.7] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          b_h_change      63.7 [48.9,82.4] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          b_p3_level      56.2 [40.3,70.8] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+matched on radar only                          b_p3_change     62.0 [50.0,77.5] cases 59 days 37 controls 161
+matched on radar and wind                      too few
+-- the same in the hour before, same pairs
+a_h_level       50.0, the hour before  56.4, difference -6.4 [+nan,+nan] (level: has to be above 0)
+a_h_change      50.0, the hour before  56.4, difference -6.4 [+nan,+nan] (change: told beside)
+a_p3_level      61.5, the hour before  56.4, difference +5.1 [+nan,+nan] (level: has to be above 0)
+a_p3_change     66.7, the hour before  56.4, difference +10.3 [+nan,+nan] (change: told beside)
+b_h_level       57.7, the hour before  50.0, difference +7.7 [+nan,+nan] (level: has to be above 0)
+b_h_change      67.9, the hour before  50.0, difference +17.9 [+nan,+nan] (change: told beside)
+b_p3_level      60.3, the hour before  50.0, difference +10.3 [+nan,+nan] (level: has to be above 0)
+b_p3_change     76.9, the hour before  50.0, difference +26.9 [+nan,+nan] (change: told beside)
+labels by chance: a_h_level middle 51.0, 95 of 100 within [25.6,76.9]
+labels by chance: a_h_change middle 50.9, 95 of 100 within [25.6,76.9]
+labels by chance: a_p3_level middle 50.6, 95 of 100 within [24.4,79.5]
+labels by chance: a_p3_change middle 50.4, 95 of 100 within [24.3,75.7]
+labels by chance: b_h_level middle 50.4, 95 of 100 within [23.1,74.4]
+labels by chance: b_h_change middle 49.9, 95 of 100 within [23.1,75.7]
+labels by chance: b_p3_level middle 50.3, 95 of 100 within [25.6,74.4]
+labels by chance: b_p3_change middle 50.1, 95 of 100 within [25.6,76.9]
+-- the match itself (should be near 50)
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few
+balance                                        too few

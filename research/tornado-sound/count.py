@@ -22,7 +22,7 @@ def pairs(A,wind=True,ctl=None,cas=None,wide=1.):
     cal=dict(RADAR);
     if wind: cal|=dict(h_w=3,r_w=5)
     a=A[(A.case==1)&(cas if cas is not None else True)];b=A[(A.case==0)&(ctl if ctl is not None else True)]
-    cols=list(cal);w=np.array([cal[c]*wide for c in cols]);X=b[cols].values/w;out=[]
+    cols=list(cal);w=np.array([cal[c]*(1. if c=='ln' else wide) for c in cols]);X=b[cols].values/w;out=[]
     for i,x in zip(a.index,a[cols].values/w):
         d=abs(X-x);ok=np.flatnonzero((d<=1).all(1)&(cyc(b.h.values,a.h[i],24)<=4)&(cyc(b.doy.values,a.doy[i],365)<=60));ok=ok[np.argsort((d[ok]**2).sum(1))][:4]
         out+=[(i,b.index[j],1/len(ok)) for j in ok]
@@ -48,7 +48,7 @@ def show(t,A,P,m,**k):
 over=(A[['dist','d1','d2','d3']].min(axis=1)<20)
 if __name__=='__main__':
     P=pairs(A);N=pairs(A,wind=False)
-    if which=='count' and '--wide' in sys.argv: P=pairs(A,wide=1.5);N=pairs(A,wind=False,wide=1.5)
+    if '--wide' in sys.argv: P=pairs(A,wide=1.5);N=pairs(A,wind=False,wide=1.5)
     print('cases usable',int((A.case==1).sum()),'with a matched control',P.i.nunique())
     ms=list(M) if which=='open' else [sys.argv[2]]
     for m in ms:
@@ -61,6 +61,12 @@ if __name__=='__main__':
     for m in ms: shuffled(A,P,m)
     print('-- the match itself (should be near 50)')
     for m in list(RADAR)+['h','doy','h_w','r_w']: show('balance',A,P,m,n=300)
+    # a second way to take the wind out: what wind noise and storms around explain, learned on the controls to choose on, taken off; pairs by radar only
+    G=pd.read_pickle('Q.pkl').join(pd.DataFrame([json.loads(l) for l in open('F-open.jsonl')]).set_index('i'),how='inner');G=G[(G.case==0)&(G.h_n>=.9)&(G.r_n>=.8)]
+    def X(a): return np.column_stack([np.ones(len(a)),a.ln]+[f(a[k].values) for k in('h_w','r_w','h_wq','r_wq') for f in(lambda x:x,lambda x:np.maximum(x+12,0),lambda x:np.maximum(x+4,0),lambda x:np.maximum(x-4,0))])
+    for m in ms:
+        z,p,k=m.split('_');y=G[f'{p}_{z}q']-(G[f'r_{z}q'] if k=='change' else 0);x=X(G);I=np.eye(x.shape[1]);I[0,0]=0
+        A['rest']=A[m]-X(A)@np.linalg.solve(x.T@x+I,x.T@y.values);show('radar pairs, wind taken off '+m,A,N,'rest')
     if which=='count':
         m=ms[0];z,p,k=m.split('_')
         print('-- told beside it, not for the bar')
