@@ -54,7 +54,8 @@ export function swipeOn(e: TouchEvent) {
       const ms = now - before;
       before = now;
       const was = at;
-      go(at + speed * ms);
+      // As far as it comes in that time while it slows down: a busy phone, or a locked one, can leave seconds between two pictures.
+      go(at + speed * SLOWS_MS * (1 - Math.exp(-ms / SLOWS_MS)));
       speed *= Math.exp(-ms / SLOWS_MS);
       // Not on a page that has gone meanwhile, nor behind the panel.
       if (Math.abs(speed) < 0.03 || (ms > 0 && at === was) || !page.matches(PAGE)) return finish();

@@ -107,3 +107,22 @@ it("leaves two fingers, and a page made larger, to the browser", () => {
   send("touchmove", [20], 48);
   expect(page.scrollTop).toBe(200);
 });
+
+it("runs out no farther where the pictures come seldom, or the phone was locked meanwhile", () => {
+  const way = (ms: number) => {
+    Object.assign(page, { scrollTop: 200, scrollHeight: 2000 });
+    down([300]);
+    for (const [y, at] of [[280, 16], [260, 32], [240, 48]] as const) send("touchmove", [y], at);
+    send("touchend", [], 50);
+    const from = page.scrollTop;
+    clock += ms;
+    for (const f of frames.splice(0)) f();
+    run();
+    return page.scrollTop - from;
+  };
+  const smooth = way(16);
+  expect(smooth).toBeGreaterThan(50);
+  expect(Math.abs(way(800) - smooth)).toBeLessThan(10);
+  expect(Math.abs(way(3000) - smooth)).toBeLessThan(10);
+  page.scrollHeight = 900;
+});
