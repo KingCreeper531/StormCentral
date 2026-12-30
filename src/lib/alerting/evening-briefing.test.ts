@@ -71,6 +71,27 @@ it("hail and heavy freezing rain, which the page's sentence has no word for", ()
   expect(say({ hour: 14, spans: [[67, 28, 30, 70]], lang: "es" })).toMatch(/Posible lluvia helada fuerte\. Máxima/);
 });
 
+it("freezing drizzle and heavy snow that fall in this hour: named once, and nothing \"possible\" of them behind", () => {
+  expect(say({ hour: 20, spans: [[56, 18, 23, 90]] })).toBe("Freezing drizzle now, over by 11 PM. High 34°, low 28°.");
+  expect(say({ hour: 20, spans: [[56, 18, 23, 90], [ICE, 31, 35, 90]] })).toBe("Freezing drizzle now, over by 11 PM, freezing rain again from 7 AM. High 34°, low 28°.");
+  expect(say({ hour: 20, spans: [[56, 18, 23, 90]], lang: "es" })).not.toMatch(/osible|lluvia helada/i);
+  expect(say({ hour: 20, spans: [[57, 18, 23, 90]] })).not.toMatch(/possible/);
+  expect(say({ hour: 20, spans: [[75, 18, 23, 90]] })).toBe("Heavy snow now, over by 11 PM. High 34°, low 28°.");
+  // Of today what the sentence leaves out is still behind it.
+  expect(say({ hour: 14, spans: [[75, 18, 21, 25], [63, 21, 23, 60]] })).toMatch(/Heavy snow possible\. High/);
+  for (const c of odd(Number(process.env.SEEDS ?? 1000))) {
+    if (c.hour < 12) continue;
+    // Drizzle in place of the rain that freezes, in every other one.
+    const text = say({ ...c, lang: "en", spans: c.spans.map(([code, ...x], i) => [i % 2 && code === ICE ? 56 : i % 2 && code === 67 ? 57 : code, ...x]) });
+    const [, tail = ""] = /\. ((?:(?:Heavy |F|f)reezing rain|Heavy snow|heavy snow|Thunderstorms|thunderstorms)[^.]* possible)\. (?:High|Gusts|UV)/.exec(text) ?? [];
+    const front = text.slice(0, text.length - (tail ? text.length - text.lastIndexOf(tail) : 0));
+    for (const kind of ["freezing (?:rain|drizzle)", "heavy snow", "thunderstorms"]) {
+      const own = tail.toLowerCase().split(", ").find((x) => new RegExp(`^(?:heavy )?${kind}`).test(x));
+      if (own && !/heavy freezing|hail/.test(own)) expect(front.toLowerCase(), `${JSON.stringify(c)}: ${text}`).not.toMatch(new RegExp(kind));
+    }
+  }
+});
+
 /** Odd days, the same for the page and for Android (EveningBriefingTest). `WRITE=1` writes them anew. */
 function* odd(count: number): Generator<Case> {
   for (let seed = 1; seed <= count; seed++) {

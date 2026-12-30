@@ -26,10 +26,11 @@ function besides(f: Forecast, i: number, said: string, lang: Lang): string {
   const until = (end: number, is: (c: number, k: number) => boolean) => time.reduce((n, x, k) => n + +(x > now && x <= end && is(code[k] ?? 0, k)), 0);
   const iced = (k: number) => (precipProb[k] ?? 100) >= ICE_SAID;
   const morning = today + 9 * HOUR;
-  const has = (word: string) => said.toLowerCase().includes(t(word));
+  const has = (word: string) => said.toLowerCase().includes(t(word).toLowerCase());
   const list: string[] = [];
-  if (until(morning, (c, k) => (c === 57 || c === 67) && iced(k))) list.push(t("heavy freezing rain possible"));
-  else if (!has("freezing rain") && until(today, (c, k) => isIce(c) && iced(k))) list.push(t("freezing rain possible"));
+  // Freezing drizzle is that ice.
+  if (!has("Heavy freezing drizzle") && until(morning, (c, k) => (c === 57 || c === 67) && iced(k))) list.push(t("heavy freezing rain possible"));
+  else if (!has("freezing rain") && !has("Freezing drizzle") && until(today, (c, k) => isIce(c) && iced(k))) list.push(t("freezing rain possible"));
   // Too unlikely to show for its hours, when there's much of it, or likely enough to.
   if (!has("heavy snow") && (until(today, isHeavySnow) || until(today, (_, k) => isHeavySnow(f.codes?.[k] ?? 0)) >= 3)) list.push(t("heavy snow possible"));
   if (until(morning, (c) => c > 95)) list.push(t("thunderstorms with hail possible"));
