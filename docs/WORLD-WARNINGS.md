@@ -103,6 +103,8 @@ None. The settings say so for each saved place abroad. A country gets them after
 
 **Japan, Dec 28, 2026, 22:01 UTC**, not with the agency's page (www.jma.go.jp wasn't reachable), but with its other, older bulletins (VPWW54), which it still sends beside the new ones and which we don't use: 1,026 of 1,026 pairs of town and advisory, and no other. And by place: of the 1,805 towns' middles, each asked for all 11 kinds, 1,026 lay in our shapes and 18,829 outside, all as those bulletins say. Everything out that evening was an advisory. The higher levels were only read from files of the days before (heavy snow, snowstorm, high waves, and a storm surge at Nemuro through levels 2, 3, 4 and its end); none of the fifth.
 
+**Japan, Dec 30, 2026, 10:01 UTC**, with the file the agency's own warning page draws (`www.jma.go.jp/bosai/warning/data/r8/map.json`): 731 of 731 pairs of town and advisory, of 8 kinds, and no other. Only spellings differ: we add the prefecture where a name occurs twice, and 11 pairs have another spelling than the page (Nanbu for Nambu, Aki Ward without Hiroshima City before it, Teuri and Yagishiri in Japanese). Everything out was an advisory again. The page's older file (`data/warning/map.json`) stands still since May 28, 2026.
+
 After a change to `src/lib/world` or `gather.ts` the reader has to be built anew: `node scripts/build-world-worker.mjs` (`npm ci` does it, `next build` doesn't).
 
 `research/world-warnings/look.ts` prints what the app would show of a country, for the next comparison.
