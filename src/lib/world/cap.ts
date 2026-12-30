@@ -114,12 +114,12 @@ const langOf = (info: Node, source: WorldSource) => {
 const polygonsOf = (g: PolygonalGeometry | null) => (!g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates);
 const together = (a: PolygonalGeometry | null, b: PolygonalGeometry | null): PolygonalGeometry | null => (a && b ? { type: "MultiPolygon", coordinates: [...polygonsOf(a), ...polygonsOf(b)] } : (a ?? b));
 
-function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSource, place: string, regions?: Regions): Message["warnings"][number] | null {
+function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, place: string, regions?: Regions): Message["warnings"][number] | null {
   const info = group[0]!;
   const asks = kids(info, "responseType").map((r) => r.text.trim()) as ResponseType[];
   const urgency = one<Urgency>(textOf(info, "urgency"), ["Immediate", "Expected", "Future", "Past"], "Unknown");
   // Both say that it's over.
-  if ((asks.includes("AllClear") && !(source.clearsFalsely && type === "Alert")) || urgency === "Past") return null;
+  if ((asks.includes("AllClear") && !source.clearsFalsely) || urgency === "Past") return null;
   const [begins, end] = [timeOf(textOf(info, "onset")) ?? timeOf(textOf(info, "effective")), timeOf(textOf(info, "expires"))];
   const endUnclear = textOf(info, "expires") !== "" && (end == null || end <= sent || (begins != null && end <= begins));
   const ends = endUnclear ? null : end;
