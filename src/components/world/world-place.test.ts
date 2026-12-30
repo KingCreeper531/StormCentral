@@ -9,7 +9,6 @@ const NOW = Date.parse("2026-12-29T12:00:00Z");
 const MIN = 60_000;
 const web = vi.hoisted(() => ({ data: undefined as unknown, large: false }));
 vi.mock("@/hooks/use-now", () => ({ useNow: () => NOW }));
-vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => web.large }));
 vi.mock("@/hooks/use-world-warnings", () => ({ TOO_OLD_MS: 600_000, useWorldPlace: () => ({ data: web.data, dataUpdatedAt: NOW }), useWorldWords: () => ({ data: undefined }) }));
 
 type W = WorldPlaceNow["warnings"][number];
@@ -19,7 +18,8 @@ const [violet, red, orange, yellow] = [warning("violet", 4, "Violet", 6), warnin
 
 const say = (warnings: W[], tells: object = { is: "whole", asOf: NOW }) => (web.data = { warnings, sources: [{ id: "de", countries: ["DE"], issuer: "DWD", zone: "Europe/Berlin", tells, undrawn: [], credit: "DWD", license: { name: "x", url: null }, page: "https://www.dwd.de/" }], home: "ours" });
 const model = { place: { lat: 52.5, lon: 13.4, name: "Berlin" }, say: { now: NOW }, opening: { kind: "checking", alerts: [], warning: null } } as unknown as OpeningModel;
-const drawn = (is: "first" | "line", bar = false) => renderToStaticMarkup(createElement(WorldPart, { is, bar, model, onPress: () => {}, otherwise: null })).replace(/&#x27;/g, "'").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+/** What is seen; `heard`: with what only a screen reader has. */
+const drawn = (is: "first" | "line", bar = false, heard = false) => renderToStaticMarkup(createElement(WorldPart, { is, bar, large: web.large, model, onPress: () => {}, otherwise: null })).replace(heard ? "" : /<span class="[^"]*sr-only[^"]*">[^<]*<\/span>/g, "").replace(/&#x27;/g, "'").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
 const everywhere = () => [drawn("first"), drawn("first", true)];
 
 beforeEach(() => void (web.large = false));
@@ -34,15 +34,21 @@ it("the graver one still to come is first, and what holds now under it", () => {
   expect(drawn("line")).toMatch(/Orange level\|From .*\|Already in effect: Wind warning · Yellow level\. Until [^|]*\|$/);
 });
 
-it("in large letters the closed sheet has the two names alone, and counts only what it doesn't name", () => {
+it("in large letters the closed sheet has the first one's name and how many more there are", () => {
   web.large = true;
   say([orange, yellow]);
-  expect(drawn("line")).toBe("|Wind warning · Orange level|Already in effect: Wind warning · Yellow level|");
+  expect(drawn("line")).toBe("|Wind warning · Orange level|and 1 more|");
+  // A screen reader hears all of it.
+  expect(drawn("line", false, true)).toMatch(/Orange level.*From .*Already in effect: Wind warning · Yellow level\. Until /);
   say([orange, yellow, { ...yellow, id: "de:third" }]);
-  expect(drawn("line")).toMatch(/Yellow level\|and 1 more\|$/);
-  // One alone keeps its times.
+  expect(drawn("line")).toBe("|Wind warning · Orange level|and 2 more|");
+  // The one that the bar over the map names counts as said only when another stands here.
+  say([violet, red]);
+  expect(drawn("line")).toBe("|Wind warning · Red level|");
+  say([violet, red, yellow]);
+  expect(drawn("line")).toBe("|Wind warning · Red level|and 1 more|");
   say([yellow]);
-  expect(drawn("line")).toMatch(/Yellow level\|Until /);
+  expect(drawn("line")).toBe("|Wind warning · Yellow level|");
 });
 
 it("one that may have been withdrawn is never said to be in effect", () => {
@@ -65,11 +71,12 @@ it("one that may have been withdrawn is never said to be in effect", () => {
   expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Yellow level\|Until [^|]*\|$/);
   web.large = true;
   say([orange, { ...yellow, maybeWithdrawn: true }]);
-  expect(drawn("line")).toBe("|Wind warning · Orange level|Maybe withdrawn: Wind warning · Yellow level|");
+  expect(drawn("line")).toBe("|Wind warning · Orange level|and 1 more|");
+  expect(drawn("line", false, true)).toMatch(/Maybe withdrawn: Wind warning · Yellow level/);
   say([{ ...orange, maybeWithdrawn: true }, yellow]);
-  expect(drawn("line")).toBe("|Maybe withdrawn: Wind warning · Orange level|Already in effect: Wind warning · Yellow level|");
+  expect(drawn("line")).toBe("|Maybe withdrawn: Wind warning · Orange level|and 1 more|");
   say([{ ...yellow, maybeWithdrawn: true }]);
-  expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Yellow level\|Until /);
+  expect(drawn("line")).toBe("|Maybe withdrawn: Wind warning · Yellow level|");
 });
 
 it("an old list says so wherever its warnings lead, but not for the seconds after our server has started", () => {
@@ -85,8 +92,7 @@ it("an old list says so wherever its warnings lead, but not for the seconds afte
   say([orange, yellow], old);
   expect(drawn("line")).toMatch(/Its list is from 20 hr ago\./);
   web.large = true;
-  // The names first.
-  expect(drawn("line")).toMatch(/^\|Wind warning · Orange level\|Already in effect: Wind warning · Yellow level\|Its list is from 20 hr ago\.\|$/);
+  expect(drawn("line", false, true)).toMatch(/Its list is from 20 hr ago\.\|/);
   web.large = false;
   // At a border, of two lists: the older time.
   say([orange, { ...yellow, id: "pl:1", source: "pl" }], { is: "whole", asOf: NOW });

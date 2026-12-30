@@ -118,6 +118,20 @@ it("says whose words a story is in full, on a second line where it has to", () =
   for (const f of ["news/news-list.tsx", "news/news-reader.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("truncate");
 });
 
+it("lets the word beside a heading take a second line when it's wider than the page", () => {
+  // "Red de observadores" in one line made all of Daily wider than a small phone, and cut a warning off at its edge.
+  const link = /HEAD_LINK = "([^"]*)"/.exec(readFileSync(path.join(root, "daily/chapter.tsx"), "utf8"))![1]!.split(" ");
+  expect(link).toEqual(expect.arrayContaining(["max-w-full", "shrink-0"]));
+  expect(link).not.toContain("whitespace-nowrap");
+  // "Notas del pronosticador", a folded part's heading, did the same.
+  expect(readFileSync(path.join(root, "daily/chapter.tsx"), "utf8")).toMatch(/<PlainHeading className="[^"]*\bbreak-words\b[^"]*">\{title\}/);
+});
+
+it("ends a card on Radar's map above the open panel", () => {
+  expect(readFileSync(path.join(root, "map/layers/water-card.tsx"), "utf8")).toContain("max-h-[calc(100%-var(--slab-h,0px)-var(--sheet-over,0px)-20px)]");
+  expect(readFileSync(path.join(root, "modes/severe-mode.tsx"), "utf8")).toContain('"--sheet-over": `${sheetOver}px`');
+});
+
 it("lets the small captions grow with the text around them", () => {
   // Fixed at 12 px, they were half as tall as the lines under them at twice the text size.
   expect(readFileSync(path.join(root, "../app/globals.css"), "utf8")).toMatch(/@utility label \{\s*font-size: 0\.75rem;\s*line-height: 1rem;/);

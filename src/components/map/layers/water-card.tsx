@@ -28,7 +28,7 @@ export function WaterCard({ title, children, onClose }: { title: string; childre
       {...MAP_OVERLAY}
       role="dialog"
       aria-label={title}
-      className="on-frame map-card absolute top-[var(--map-tools-top,calc(var(--slab-h,0px)+10px))] left-[var(--map-tools-left,50%)] z-[36] max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(320px,calc(100%-20px))] translate-x-[var(--map-tools-shift,-50%)] overflow-y-auto overscroll-contain py-1.5 pr-1.5 pl-3.5"
+      className="on-frame map-card absolute top-[var(--map-tools-top,calc(var(--slab-h,0px)+10px))] left-[var(--map-tools-left,50%)] z-[36] max-h-[calc(100%-var(--slab-h,0px)-var(--sheet-over,0px)-20px)] w-[min(320px,calc(100%-20px))] translate-x-[var(--map-tools-shift,-50%)] overflow-y-auto overscroll-contain py-1.5 pr-1.5 pl-3.5"
     >
       <div className="flex items-start gap-1">
         <p className="min-w-0 flex-1 py-1 text-sm leading-5 font-semibold break-words text-ink">{title}</p>
