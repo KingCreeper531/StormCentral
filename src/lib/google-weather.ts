@@ -183,6 +183,7 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
   // The days after that are Google's, their hours Open-Meteo's: those don't name them.
   f.hoursTo = hoursTo;
   delete f.codes;
+  delete f.unthawed;
   return withDayChances(f);
 }
 

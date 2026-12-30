@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { LostNote } from "@/components/radar/lost-note";
 import type { RadarFrame } from "./frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
@@ -108,6 +108,8 @@ const pass = async (ms: number) => {
 };
 const again = () => map.asked.slice(4 * loop.frameList.length);
 
+/** The first load of a file takes real time, which the made-up clock of these tests doesn't wait for: on a busy computer it came too late for the first of them. */
+beforeAll(async () => void (await import("./mend")));
 beforeEach(() => {
   file.gone = false;
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 29) });
