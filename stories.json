@@ -1,6 +1,93 @@
 {
- "updated": "2026-12-30T11:27:32.596Z",
+ "updated": "2026-12-30T22:27:31.120Z",
  "stories": [
+  {
+   "headline": "Heavy rain, snow and wind bring life-threatening flooding to California",
+   "dek": "The Weather Prediction Center has a High Risk for excessive rainfall in Southern California from Friday through Saturday morning.",
+   "topic": "flood",
+   "region": "California",
+   "importance": 5,
+   "paragraphs": [
+    "Heavy rain, snow and strong winds are ongoing across much of California, and the National Weather Service said widespread flooding is expected to continue into the new year. Life-threatening flash flooding and urban flooding are likely across much of the state, particularly in upslope areas of the Sierra Nevada, coastal Southern California and the Los Angeles Metro.",
+    "A deepening low pressure system of 978 mb (28.88 inHg) northwest of the Oregon coast, paired with a leading cold front, is directing deep moisture into the state. Some mountainous areas of Central California have already recorded as much as 7 to 8 inches of rain, and up to 12 inches of snow in the Sierra Nevada. Preliminary totals include 12.0 inches of snow at Strawberry 5 N and 8.31 inches of rain at Anderson Peak, and a gust of 82 mph at San Bruno 3 W.",
+    "A Blizzard Warning is in effect for much of the Sierra Nevada, including the Lake Tahoe area, and the Weather Prediction Center said 2 to 6 feet of snow is possible over the Sierras. The center has a Moderate Risk (level 3/4) for excessive rainfall in parts of California from Wednesday through Thursday morning and a High Risk (level 4/4) in Southern California from Friday through Saturday morning.",
+    "Additional rainfall totals of 4 to 6 inches are forecast for the Los Angeles Metro, with locally up to 8 inches, and 3 to 5 inches for the San Francisco Bay Area. The San Diego metro could see 3 to 6 inches, with locally up to 8 inches in the San Diego Mountains. Flash flooding and debris flows are possible near burn scars. Residents should follow their local National Weather Service office and local officials.",
+    "The National Weather Service had 57 alerts in effect and 42 more issued for events that have not yet begun. Alerts include Wind Advisories, Flood Watches, Winter Storm Warnings and High Wind Watches across California and neighboring states."
+   ],
+   "id": "2026-12-30-heavy-rain-snow-and-wind-bring-life-threatening-flooding-to-california",
+   "published": "2026-12-30T22:25:37.768Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Damaging winds and a marginal tornado threat possible in the Central Valley",
+   "dek": "The Storm Prediction Center's Day 1 outlook shows a Marginal Risk, with a 2% tornado probability and a 5% wind probability.",
+   "topic": "severe",
+   "region": "California Central Valley",
+   "importance": 2,
+   "paragraphs": [
+    "The Storm Prediction Center said thunderstorms with isolated damaging wind gusts and a marginal tornado threat remain possible in parts of the California Central Valley this afternoon.",
+    "The Day 1 outlook gives a 2% tornado probability, a 5% wind probability and 0% for hail. The center's Day 2 outlook is also a Marginal Risk, and its Day 3 outlook is a Slight Risk.",
+    "Storm reports were not available in today's briefing, so no preliminary tally of reported storms is included."
+   ],
+   "id": "2026-12-30-damaging-winds-and-a-marginal-tornado-threat-possible-in-the-central-v",
+   "published": "2026-12-30T22:25:37.768Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "severe-733a5e546df9",
+     "width": 1200,
+     "height": 817,
+     "caption": "Where severe storms were forecast for {date}. The darker and redder the area, the higher the risk.",
+     "alt": "Map of the United States with the Storm Prediction Center's severe storm outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "NOAA/NWS Storm Prediction Center",
+     "creditUrl": "https://www.spc.noaa.gov/products/outlook/archive/2026/day1otlk_20261230_2000.html",
+     "vars": {
+      "date": "2026-12-30",
+      "risk": "Marginal (1 of 5)"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado has burned 102,004 acres and is 96% contained",
+   "dek": "The National Interagency Fire Center lists it with a 2,060-acre fire in Florida and a 1,318-acre fire in California.",
+   "topic": "fire",
+   "region": "Colorado",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,004 acres and is 96% contained, according to the National Interagency Fire Center.",
+    "The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained. The 5-4 Fire in California has burned 1,318 acres, and its containment figure was not reported."
+   ],
+   "id": "2026-12-30-aspen-acres-fire-in-colorado-has-burned-102-004-acres-and-is-96-contai",
+   "published": "2026-12-30T22:25:37.768Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ],
+   "events": [
+    "fire:Aspen Acres Fire:Colorado"
+   ]
+  },
   {
    "headline": "Two large wildfires in Colorado and Oregon are 96% contained",
    "dek": "The Aspen Acres Fire in Colorado covers 102,004 acres, and the Bench Fire in Oregon covers 67,071 acres.",
@@ -1315,197 +1402,127 @@
      }
     }
    ]
-  },
-  {
-   "headline": "Blizzard conditions continue overnight across Iowa and the Upper Midwest",
-   "dek": "Seven Winter Storm Warnings were in effect nationwide, and snow totals reached 14.3 inches at Winterset, Iowa.",
-   "topic": "winter",
-   "region": "Iowa and the Upper Midwest",
-   "importance": 5,
-   "paragraphs": [
-    "Blizzard conditions were expected to continue tonight from Iowa to the Upper Midwest, according to the National Weather Service. Heavy snow and wind gusts up to 50 mph will make travel very dangerous, if not impossible, and whiteout conditions are expected across parts of Iowa, Minnesota and northwest Wisconsin.",
-    "Seven Winter Storm Warnings were in effect in states including Iowa, Minnesota and Michigan. The National Weather Service reported snow totals of 14.3 inches at Winterset, Iowa, and 12.5 inches at Johnston, Iowa.",
-    "Snow should taper off Thursday morning, though blowing snow and lake-effect snow will persist near Lake Superior. Power outages are possible. Follow your local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-23-blizzard-conditions-continue-overnight-across-iowa-and-the-upper-midwe",
-   "published": "2026-12-23T22:25:35.497Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "winter-950133f289f5",
-     "width": 1200,
-     "height": 800,
-     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
-     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
-     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
-     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
-     "vars": {
-      "time": "2026-12-23T18:00:00.000Z",
-      "end": "2026-12-24T18:00:00.000Z",
-      "risk": "Extreme impacts"
-     }
-    },
-    {
-     "file": "radar-c9e8eca2126a",
-     "width": 1200,
-     "height": 675,
-     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
-     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
-     "credit": "Iowa Environmental Mesonet, data NWS",
-     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-102.82,39.70,-76.83,50.06&ts=202612232220&layers[]=nexrad&layers[]=sbw",
-     "vars": {
-      "time": "2026-12-23T22:20:00.000Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Flood threat builds across New England as heavy rain and snowmelt arrive",
-   "dek": "A Moderate Risk of excessive rainfall is in effect for parts of southern and central New England.",
-   "topic": "flood",
-   "region": "New England",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center said a powerful low-level jet will carry near-record moisture up the East Coast on Thursday, shifting the flood threat into the Northeast. A Moderate Risk of excessive rainfall, level 3 of 4, is in effect for parts of southern and central New England.",
-    "Several inches of rain, combined with snowmelt farther north, will likely cause widespread flooding. The agency said some rivers could reach major flood stage on Christmas Day, and urban areas may flood quickly.",
-    "Six Flood Warnings are in effect in states including Maine, New Hampshire, Massachusetts and Connecticut, with 28 more issued that have not yet begun. Strong southerly winds could bring down trees and power lines from Long Island to coastal Maine. Follow your local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-23-flood-threat-builds-across-new-england-as-heavy-rain-and-snowmelt-arri",
-   "published": "2026-12-23T22:25:35.497Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "rain-0c00aa9c3a2d",
-     "width": 1200,
-     "height": 675,
-     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
-     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
-     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:2E::cat:categorical::t:state::csector:conus::valid:2026-12-23%202225::_r:t::dpi:100.png",
-     "vars": {
-      "date": "2026-12-24",
-      "risk": "Moderate (3 of 4)"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Severe storms and flash floods threaten the Southeast and Gulf Coast",
-   "dek": "Eight Flash Flood Warnings were in effect in Georgia, Alabama and Florida, and a 69 mph gust was reported at Belle Chasse, Louisiana.",
-   "topic": "severe",
-   "region": "the Southeast and Gulf Coast",
-   "importance": 4,
-   "paragraphs": [
-    "The Storm Prediction Center said scattered severe thunderstorms were expected across much of the Ohio Valley and Midwest into early tonight, with multiple rounds across the Gulf Coast States into the Carolinas. Damaging gusts and tornadoes, some of which could be strong, are the main threats.",
-    "Preliminary local storm reports for the 24 hours ending Wednesday included 8 tornado reports, 54 wind reports and 59 hail reports. The largest hail was 2.75 inches at Aubrey, Texas, and the strongest gust was 69 mph at Belle Chasse, Louisiana. Storm reports are preliminary.",
-    "Eight Flash Flood Warnings and five Tornado Watches were in effect, including in Georgia, Alabama and Florida. Follow your local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-23-severe-storms-and-flash-floods-threaten-the-southeast-and-gulf-coast",
-   "published": "2026-12-23T22:25:35.497Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "severe-64740b45d297",
-     "width": 1200,
-     "height": 817,
-     "caption": "Where severe storms were forecast for {date}. The darker and redder the area, the higher the risk.",
-     "alt": "Map of the United States with the Storm Prediction Center's severe storm outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "NOAA/NWS Storm Prediction Center",
-     "creditUrl": "https://www.spc.noaa.gov/products/outlook/archive/2026/day1otlk_20261223_2000.html",
-     "vars": {
-      "date": "2026-12-23",
-      "risk": "Slight (2 of 5)"
-     }
-    },
-    {
-     "file": "radar-82559453e8e0",
-     "width": 1200,
-     "height": 675,
-     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
-     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
-     "credit": "Iowa Environmental Mesonet, data NWS",
-     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-108.21,22.29,-73.90,38.90&ts=202612232220&layers[]=nexrad&layers[]=sbw",
-     "vars": {
-      "time": "2026-12-23T22:20:00.000Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Pacific storm brings heavy mountain snow and coastal flooding to the West",
-   "dek": "Ten Coastal Flood Advisories were in effect along the West Coast, with severe coastal flooding possible around San Francisco Bay.",
-   "topic": "wind",
-   "region": "the West Coast",
-   "importance": 3,
-   "paragraphs": [
-    "A strong Pacific front will move onshore tonight and push into California on Thursday, the Weather Prediction Center said. Heavy snow is expected in the Cascades, the mountains of northern California and the Sierra Nevada, with rain and strong winds along the coast.",
-    "Very high tides and elevated surf will cause coastal flooding along much of the West Coast, which could be severe around San Francisco Bay. One High Wind Warning was in effect in Oregon, California, Maine and Washington.",
-    "Snow will spread into the northern Rockies and Great Basin by Christmas Day, while high winds affect parts of Wyoming and Montana."
-   ],
-   "id": "2026-12-23-pacific-storm-brings-heavy-mountain-snow-and-coastal-flooding-to-the-w",
-   "published": "2026-12-23T22:25:35.497Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "warnings-2554ad2872f0",
-     "width": 800,
-     "height": 500,
-     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
-     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
-     "credit": "National Weather Service",
-     "creditUrl": "https://www.weather.gov/",
-     "vars": {
-      "time": "2026-12-23T22:25:35.497Z"
-     }
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-cys-ed14835db37c",
+   "office": "CYS",
+   "publisher": "NWS Cheyenne, WY",
+   "title": "Cheyenne, WY: High Wind Warnings",
+   "paragraphs": [
+    "2:45PM 12/30 - High Wind Warnings remain in effect for the Arlington/Elk Mountain area until 11AM Thursday. In addition, a High Wind Warning has been issued for the I-80 Summit area and the I-25 Bordeaux areas from 11PM tonight through 11AM Wednesday. Expect sporadic wind gusts up to around 65 mph."
+   ],
+   "published": "2026-12-30T21:39:01.000Z",
+   "ends": "2026-12-31T18:00:00.000Z",
+   "url": "https://www.weather.gov/cys",
+   "picture": {
+    "file": "nws-cys-ed14835db37c",
+    "width": 1200,
+    "height": 675,
+    "alt": "Map of high wind warnings",
+    "caption": null,
+    "credit": "National Weather Service, Cheyenne, WY",
+    "creditUrl": "https://www.weather.gov/cys"
+   }
+  },
+  {
+   "id": "nws-psr-8ac31e11e82f",
+   "office": "PSR",
+   "publisher": "NWS Phoenix",
+   "title": "Phoenix: Excessive Rainfall Outlook",
+   "paragraphs": [
+    "Southwest AZ and much of southeastern CA falls under the Slight Risk category for excessive rainfall Friday into early Saturday morning, with Yuma, El Centro, and Globe under a Marginal Risk. Forecast rainfall totals range between 0.25-1.00\" for the lower deserts and 1.00-2.00\" for the foothills and higher terrain of AZ, with potentially higher amounts due to isolated thunderstorms. Urban and flash flooding will be possible with this event."
+   ],
+   "published": "2026-12-30T21:20:21.000Z",
+   "ends": "2027-01-01T06:00:00.000Z",
+   "url": "https://www.weather.gov/psr",
+   "picture": {
+    "file": "nws-psr-8ac31e11e82f",
+    "width": 1200,
+    "height": 675,
+    "alt": "A graphic displaying the Day 3 Excessive Rainfall Outlook for AZ and southeastern CA. On the right, more specifics on the timing and forecast rainfall totals are given. On the left, impacts of excessive rain such as flooding are shown, as well as tips on staying weather aware.",
+    "caption": null,
+    "credit": "National Weather Service, Phoenix",
+    "creditUrl": "https://www.weather.gov/psr"
+   }
+  },
+  {
+   "id": "nws-fgz-7f4b958ff504",
+   "office": "FGZ",
+   "publisher": "NWS Flagstaff, AZ",
+   "title": "Flagstaff, AZ: Winter Storm Watch",
+   "paragraphs": [
+    "A Winter Storm Watch has been issued from late Friday night through Saturday night for the Kaibab Plateau, Mogollon Rim, and White Mountains. Significant snowfall combined with gusty southwest winds will create hazardous travel conditions in these areas, consider adjusting travel plans as delays and closures will be possible. Conditions will improve by Sunday."
+   ],
+   "published": "2026-12-30T21:17:59.000Z",
+   "ends": "2026-12-31T21:13:00.000Z",
+   "url": "https://www.weather.gov/fgz",
+   "picture": null
+  },
+  {
+   "id": "nws-lkn-cc3a4609fb8b",
+   "office": "LKN",
+   "publisher": "NWS Elko, NV",
+   "title": "Elko, NV: Winter Storm Warning",
+   "paragraphs": [
+    "Winter Storm Warnings have been expanded across the area. Snow levels will hover around 6500 feet through tonight before dropping from northern Nevada into central Nevada Thursday and Thursday night to valley floors as a mix of rain and snow transitions to mostly snow into Thursday and lasting through Saturday as the storm system slowly moves off to our east. Travel could be very difficult to impossible. The hazardous conditions will impact the Thursday morning and evening commutes. Gusty winds could bring down tree branches."
+   ],
+   "published": "2026-12-30T20:37:35.000Z",
+   "ends": "2026-12-31T20:30:00.000Z",
+   "url": "https://www.weather.gov/lkn",
+   "picture": {
+    "file": "nws-lkn-cc3a4609fb8b",
+    "width": 1200,
+    "height": 675,
+    "alt": "A look at the updated Winter Storm Warnings across the area. See the graphic for more details.",
+    "caption": null,
+    "credit": "National Weather Service, Elko, NV",
+    "creditUrl": "https://www.weather.gov/lkn"
+   }
+  },
+  {
+   "id": "nws-vef-4ab310eda2a1",
+   "office": "VEF",
+   "publisher": "NWS Las Vegas, NV",
+   "title": "Las Vegas, NV: Flood Watch",
+   "paragraphs": [
+    "The flood watch has been expanded to encompass the entire region through Saturday morning. Beware of flooded roadways and elevated flows in washes and drainages."
+   ],
+   "published": "2026-12-30T19:25:04.000Z",
+   "ends": "2026-12-31T19:23:00.000Z",
+   "url": "https://www.weather.gov/vef",
+   "picture": {
+    "file": "nws-vef-4ab310eda2a1",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic of Flood Watch which covers entire region.",
+    "caption": null,
+    "credit": "National Weather Service, Las Vegas, NV",
+    "creditUrl": "https://www.weather.gov/vef"
+   }
+  },
+  {
+   "id": "nws-afc-484477bf8f9a",
+   "office": "AFC",
+   "publisher": "NWS Anchorage, AK",
+   "title": "Anchorage, AK: Blizzard Warning for Whittier",
+   "paragraphs": [
+    "A winter weather advisory is in effect for Whittier through 6:00 P.M. today for snow accumulations between 5 and 7 inches and wind gusts as high as 40 mph creating visibilities below one half mile."
+   ],
+   "published": "2026-12-30T16:39:56.000Z",
+   "ends": "2026-12-31T03:30:00.000Z",
+   "url": "https://www.weather.gov/afc",
+   "picture": {
+    "file": "nws-afc-484477bf8f9a",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic showing A winter weather advisory is in effect for Whittier through 6:00 P.M. today for snow accumulations between 5 and 7 inches and wind gusts as high as 40 mph creating visibilities below one half mile.",
+    "caption": null,
+    "credit": "National Weather Service, Anchorage, AK",
+    "creditUrl": "https://www.weather.gov/afc"
+   }
+  },
   {
    "id": "nws-byz-2963349d9145",
    "office": "BYZ",
@@ -1549,6 +1566,30 @@
    }
   },
   {
+   "id": "nws-car-a78e2583b7c7",
+   "office": "CAR",
+   "publisher": "NWS Caribou, ME",
+   "title": "Caribou, ME: Accumulating snow southeast today",
+   "paragraphs": [
+    "Good Wednesday Morning,",
+    "Another system is working it's way north toward the area this morning. This one will move into Nova Scotia and eventually New Brunswick this afternoon. As it passes, 2-4 inches of snow is possible over Washington County with amounts generally less than one inch further to the north along the New Brunswick border. Brisk northwest winds will affect the area this afternoon and overnight with gusts up to 25 mph.",
+    "The remainder of the week into the weekend looks to be quiet with highs in the 20s north, 30s south and low ranging from the single digits to mid-teens.",
+    "For the latest forecast details, please visit www.weather.gov/car."
+   ],
+   "published": "2026-12-30T08:48:28.000Z",
+   "ends": "2026-12-31T20:32:00.000Z",
+   "url": "https://www.weather.gov/car",
+   "picture": {
+    "file": "nws-car-a78e2583b7c7",
+    "width": 1200,
+    "height": 675,
+    "alt": "A weather forecast graphic from the National Weather Service in Caribou, ME, dated December 30, 2026. The left side shows a map of eastern Maine with snow accumulation forecasts ranging from less than an inch inland to 3-4 inches along the coast near Washington County. The top right shows a 4-day forecast: Today (Snow East, 25-35° high, 8-18° low), Thursday (Partly cloudy, 23-33° high, 5-16° low), Friday (Partly cloudy, 24-33° high, 0-12° low), and Weekend (Partly cloudy, 21-33° high). The bottom right lists forecast highlights, noting snow east today, dry weather for the rest of the week, and cold lows north on Sunday and Monday nights with sub-zero wind chills.",
+    "caption": null,
+    "credit": "National Weather Service, Caribou, ME",
+    "creditUrl": "https://www.weather.gov/car"
+   }
+  },
+  {
    "id": "nws-lox-e3fccba64cfb",
    "office": "LOX",
    "publisher": "NWS Los Angeles, CA",
@@ -1567,53 +1608,6 @@
     "caption": null,
     "credit": "National Weather Service, Los Angeles, CA",
     "creditUrl": "https://www.weather.gov/lox"
-   }
-  },
-  {
-   "id": "nws-vef-53bb9c206f99",
-   "office": "VEF",
-   "publisher": "NWS Las Vegas, NV",
-   "title": "Las Vegas, NV: Winter Storm - Springs",
-   "paragraphs": [
-    "Heads up in the Spring Mountains above 7,000 feet! Periods of heavy snow are expected Wednesday afternoon and evening and continuing off and on thru New Years. The snow level will fluctuate - so there is some uncertainty in snow totals below 8,000 feet. Stay tuned!"
-   ],
-   "published": "2026-12-29T20:42:53.000Z",
-   "ends": "2026-12-30T20:42:00.000Z",
-   "url": "https://www.weather.gov/vef",
-   "picture": null
-  },
-  {
-   "id": "nws-cys-1425243c0cec",
-   "office": "CYS",
-   "publisher": "NWS Cheyenne, WY",
-   "title": "Cheyenne, WY: High Wind Warning and Watches",
-   "paragraphs": [
-    "A High Wind Warning is now in place for Arlington/Elk Mountain from 5AM Wednesday through 11AM Thursday, where wind gusts up to 65 mph will be possible. A High Wind Watch remains in effect for the I-80 Summit and Bordeaux, where there is higher uncertainty of seeing gusts greater than 58 mph."
-   ],
-   "published": "2026-12-29T20:32:55.000Z",
-   "ends": "2026-12-31T18:00:00.000Z",
-   "url": "https://www.weather.gov/cys",
-   "picture": null
-  },
-  {
-   "id": "nws-afc-77d63882c391",
-   "office": "AFC",
-   "publisher": "NWS Anchorage, AK",
-   "title": "Anchorage, AK: Expected Snowfall for Coastal Southcentral",
-   "paragraphs": [
-    "A series of fronts from a Gulf low will generate periods of snow across coastal Southcentral Alaska through New Years Eve night. Highest amounts are expected across the eastern Kenai Peninsula south and west to Seldovia. Gusty northerly winds may result in localized areas of blowing snow for Seward, Seldovia, and the Homer Bluff."
-   ],
-   "published": "2026-12-29T19:28:24.000Z",
-   "ends": "2026-12-31T19:28:24.000Z",
-   "url": "https://www.weather.gov/afc",
-   "picture": {
-    "file": "nws-afc-77d63882c391",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic of snowfall map across Kenai Peninsula. There are snowfall totals by city which line up with graphic.",
-    "caption": null,
-    "credit": "National Weather Service, Anchorage, AK",
-    "creditUrl": "https://www.weather.gov/afc"
    }
   },
   {
@@ -1651,48 +1645,6 @@
    }
   },
   {
-   "id": "nws-mtr-67e36822145f",
-   "office": "MTR",
-   "publisher": "NWS San Francisco Bay Area, CA",
-   "title": "San Francisco Bay Area, CA: Major Coastal Flooding Wednesday Morning",
-   "paragraphs": [
-    "A Coastal Flood Warning is in effect due to anticipated high tide flooding Wednesday morning for bayshore locations along the San Francisco Bay, San Pablo Bay, and Southern Monterey Bay. High tides will result in flooding of low-lying infrastructure, numerous road closures, and coastal erosion. Rising tides will bring water and waves farther up the beach than normal, restricting escape from beaches and coastal areas. Do not drive around barricades or through water of unknown depth!"
-   ],
-   "published": "2026-12-29T12:52:29.000Z",
-   "ends": "2026-12-30T18:00:00.000Z",
-   "url": "https://www.weather.gov/mtr",
-   "picture": {
-    "file": "nws-mtr-67e36822145f",
-    "width": 1200,
-    "height": 675,
-    "alt": "What & When: Coastal Flood Advisory: Up to 1.1 ft of inundation above ground level is possible in low-lying areas near shorelines and tidal waterways through 1 AM Wednesday, Coastal Flood Watch: Significant coastal flooding with up to 2.2 ft of inundation above ground level is possible in low-lying areas near shorelines and tidal waterways 1 AM through 9 AM Wednesday. Where: Bayshore locations along the San Francisco Bay, San Pablo Bay, and Southern Monterey Bay Impacts & Safety: High tides will result in flooding of low-lying infrastructure, numerous road closures, and coastal erosion, Rising tides will bring water and waves farther up the beach than normal, restricting escape from beaches and coastal areas, Do not drive around barricades or through water of unknown depth",
-    "caption": null,
-    "credit": "National Weather Service, San Francisco Bay Area, CA",
-    "creditUrl": "https://www.weather.gov/mtr"
-   }
-  },
-  {
-   "id": "nws-riw-2075bb5577ab",
-   "office": "RIW",
-   "publisher": "NWS Western and Central Wyoming",
-   "title": "Western and Central Wyoming: Today's Weather",
-   "paragraphs": [
-    "Another quiet weather day overall with high clouds overhead and no chance of precipitation. Wind will be gusty across eastern portions of the area today. Winter Storm Watches have been issued for western Wyoming as a winter storm arrives Wednesday."
-   ],
-   "published": "2026-12-29T11:35:26.000Z",
-   "ends": "2026-12-30T14:00:00.000Z",
-   "url": "https://www.weather.gov/riw",
-   "picture": {
-    "file": "nws-riw-2075bb5577ab",
-    "width": 1200,
-    "height": 675,
-    "alt": "Daily weather story graphic with a blue gray background. A maximum wind gust image is on the left and a map showing Winter Storm Watches for western Wyoming is on the right with white text beneath it.",
-    "caption": null,
-    "credit": "National Weather Service, Western and Central Wyoming",
-    "creditUrl": "https://www.weather.gov/riw"
-   }
-  },
-  {
    "id": "nws-otx-a5b5f704b9a7",
    "office": "OTX",
    "publisher": "NWS Spokane, WA",
@@ -1714,27 +1666,6 @@
    }
   },
   {
-   "id": "nws-cae-883eae30947a",
-   "office": "CAE",
-   "publisher": "NWS Columbia, SC",
-   "title": "Columbia, SC: Chilly Low Temperatures This Week",
-   "paragraphs": [
-    "Patchy freezing fog is possible this morning with temps just below freezing, but roads should remain warm enough to prevent issues. The next few mornings, but especially Friday morning, will be rather chilly with temps starting in the mid 20s to lower 30s."
-   ],
-   "published": "2026-12-29T06:18:57.000Z",
-   "ends": "2026-12-30T18:13:00.000Z",
-   "url": "https://www.weather.gov/cae",
-   "picture": {
-    "file": "nws-cae-883eae30947a",
-    "width": 1200,
-    "height": 675,
-    "alt": "Overnight lows this week ranging from the mid 20s to the lower 30s.",
-    "caption": null,
-    "credit": "National Weather Service, Columbia, SC",
-    "creditUrl": "https://www.weather.gov/cae"
-   }
-  },
-  {
    "id": "nws-eka-cd24f5a68fce",
    "office": "EKA",
    "publisher": "NWS Eureka, CA",
@@ -1753,27 +1684,6 @@
     "caption": null,
     "credit": "National Weather Service, Eureka, CA",
     "creditUrl": "https://www.weather.gov/eka"
-   }
-  },
-  {
-   "id": "nws-sto-addf4bb497a5",
-   "office": "STO",
-   "publisher": "NWS Sacramento, CA",
-   "title": "Sacramento, CA: Storm Timeline",
-   "paragraphs": [
-    "A series of storms will bring periods of heavy rain, significant mountain snow, strong, damaging winds, and isolated thunderstorm chances throughout the week ahead with minimal downtime expected between storms."
-   ],
-   "published": "2026-12-28T21:28:44.000Z",
-   "ends": "2026-12-30T21:28:44.000Z",
-   "url": "https://www.weather.gov/sto",
-   "picture": {
-    "file": "nws-sto-addf4bb497a5",
-    "width": 1200,
-    "height": 675,
-    "alt": "A series of storms will bring periods of heavy rain, significant mountain snow, strong, damaging winds, and isolated thunderstorm chances throughout the week ahead with minimal downtime expected between storms. Plan travel accordingly and prepare for very difficult to impossible travel conditions. Mountain travel is HIGHLY discouraged around the middle of the week.",
-    "caption": null,
-    "credit": "National Weather Service, Sacramento, CA",
-    "creditUrl": "https://www.weather.gov/sto"
    }
   }
  ]
