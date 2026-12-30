@@ -1,0 +1,3 @@
+// the server's own answer about Iceland, each second, without any page's delay (5 s memo on the server)
+const secs = Number(process.argv[2]); let last = "";
+for (const end = Date.now() + secs * 1000; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) { let s; try { const d = await (await fetch("http://localhost:3397/api/world-warnings?lat=66.07&lon=-23.13", { headers: { "cache-control": "no-cache" } })).json(); const i = d.sources.find((x) => x.id === "is"); s = JSON.stringify({ tells: i?.tells, w: d.warnings.map((w) => w.id), empty: d.empty }); } catch (e) { s = "ERR " + (e.cause?.code ?? e.message); } if (s !== last) { last = s; console.log(new Date().toISOString().slice(11, 23), "SERVER", s); } }
