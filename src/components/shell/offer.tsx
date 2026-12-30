@@ -1,13 +1,21 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useClearOfWarnings } from "@/hooks/use-clear-of-warnings";
 import { cn } from "@/lib/utils";
 
-/** The box of "there's a new version", of the page (./old-page) and of the Android app (./app-update): it covers no warning, nor Radar's panel (useClearOfWarnings). */
-export function Offer({ now, must, className, children }: { now?: boolean; must?: boolean; className?: string; children: React.ReactNode }) {
+/** In sight for this long it counts as seen: while a page is drawn it may be there for a moment. */
+const SEEN_MS = 1500;
+
+/** The box of "there's a new version", of the page (./old-page) and of the Android app (./app-update), and of what a link says that can't just open (./layer-link-notice, ./pro-off-notice): it covers no warning, nor Radar's panel (useClearOfWarnings). */
+export function Offer({ now, must, onSeen, className, children, ...rest }: { now?: boolean; must?: boolean; /** It has been in sight. */ onSeen?: () => void; className?: string; children: React.ReactNode; "data-chrome"?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const { is, top } = useClearOfWarnings(box, { now, must });
+  useEffect(() => {
+    if (is !== "on" || !onSeen) return;
+    const id = setTimeout(onSeen, SEEN_MS);
+    return () => clearTimeout(id);
+  }, [is, onSeen]);
   return (
     <div
       ref={box}
@@ -18,6 +26,7 @@ export function Offer({ now, must, className, children }: { now?: boolean; must?
         is === "away" && "pointer-events-none opacity-0",
         className,
       )}
+      {...rest}
       style={top === null ? undefined : { top, bottom: "auto" }}
     >
       {children}
