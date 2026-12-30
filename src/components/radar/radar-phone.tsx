@@ -306,6 +306,8 @@ function Peek({ data: d, large, opening, mapped, detail, actions, onOpen }: { la
           <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
           {/* Also with large text: "none" doesn't stand without its age. Only, where the strip over the map says it there's no room to say it twice. */}
           {line.checked && !(large && aged) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.checked}</span>}
+          {/* The others stay in sight as a number. (Screen readers have it below, with a name.) */}
+          {brief && !detail && !named && here > 1 && <span aria-hidden className="block text-[0.8125rem] leading-[1.125rem] text-ink-2">{t.plural(here - 1, "and {n} more", "and {n} more")}</span>}
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
           {/* A dry map means nothing then, whatever else has the line. */}
           {silent && reading && line.sub !== reading && <span className={cn("mt-0.5 block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{reading}</span>}
