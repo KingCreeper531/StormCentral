@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
 import { translator } from "@/lib/i18n/core";
+import { barSpot, spotNow, subscribe } from "./bar-spot";
 import { barOf, blockSeen, tornadoBeside } from "./warning-in-view";
 
 const NOW = Date.UTC(2026, 4, 1, 22);
@@ -107,8 +108,67 @@ describe("whether the warning's own block is in sight", () => {
 
 it("stands inside Radar's page on a phone, which a swipe on it then moves, but not behind the open panel", () => {
   const page = readFileSync("src/components/modes/severe-mode.tsx", "utf8");
-  expect(page).toMatch(/\{!desktop && <div data-bar-spot className=\{cn\("sticky top-0 [^"]*\bh-0\b[^"]*", detent !== "peek" && "touch-none"\)\}/);
+  expect(page).toMatch(/\{!desktop && <div ref=\{barSpot\} className="sticky top-0 [^"]*\bh-0\b[^"]*" \/>\}/);
   // First in what scrolls: beside it, or fixed to the window, a finger on it would move nothing.
-  expect(page.indexOf("data-bar-spot")).toBeGreaterThan(page.indexOf("overflow-y-auto overscroll-contain"));
-  expect(page.indexOf("data-bar-spot")).toBeLessThan(page.indexOf("data-slab"));
+  expect(page.indexOf("ref={barSpot}")).toBeGreaterThan(page.indexOf('"overflow-y-auto" : "overflow-y-hidden"'));
+  expect(page.indexOf("ref={barSpot}")).toBeLessThan(page.indexOf("data-slab"));
+  // The page itself stops behind the panel. A bar that takes no swipe lost the next tap with it, and a pinch.
+  expect(page).toContain('!desktop && (detent === "peek" ? "overflow-y-auto" : "overflow-y-hidden")');
+  expect(page.slice(page.indexOf("ref={barSpot}")).split("/>")[0]).not.toContain("touch-");
+});
+
+describe("where the bar stands on Radar", () => {
+  /** `view`: the page it's in, which can fade. */
+  const el = (name: string, view: object | null = null) => ({ name, closest: () => view }) as unknown as HTMLElement;
+
+  it("is known the moment it comes or goes: a turned phone was without its bar for half a second", () => {
+    const heard: (HTMLElement | null)[] = [];
+    const stop = subscribe(() => heard.push(spotNow()));
+    const [one, two] = [el("one"), el("two")];
+    const leaves = barSpot(one)!;
+    expect(spotNow()).toBe(one);
+    leaves();
+    expect(spotNow()).toBeNull();
+    // The next page's can come before the last one goes.
+    const first = barSpot(one)!;
+    const second = barSpot(two)!;
+    first();
+    expect(spotNow()).toBe(two);
+    second();
+    stop();
+    barSpot(one)!();
+    expect(heard).toEqual([one, null, one, two, null]);
+  });
+
+  it("isn't on a page that fades in or goes, or the bar would be faint with it", async () => {
+    const page = { leaving: false, fades: [] as { finished: Promise<void> }[], hasAttribute: () => page.leaving, getAnimations: () => page.fades };
+    let changed = () => {};
+    vi.stubGlobal("MutationObserver", class {
+      constructor(f: () => void) {
+        changed = f;
+      }
+      observe() {}
+      disconnect() {}
+    });
+    let done = () => {};
+    page.fades = [{ finished: new Promise((ok) => (done = ok)) }];
+    const it = el("it", page);
+    const leaves = barSpot(it)!;
+    expect(spotNow()).toBeNull();
+    page.fades = [];
+    done();
+    await vi.waitFor(() => expect(spotNow()).toBe(it));
+    page.leaving = true;
+    changed();
+    expect(spotNow()).toBeNull();
+    leaves();
+    vi.unstubAllGlobals();
+  });
+
+  it("isn't looked for from time to time, and the bar fades in only when there was none", () => {
+    const bar = readFileSync("src/components/shell/warning-in-view.tsx", "utf8");
+    expect(bar).not.toContain("starting:");
+    expect(bar).toMatch(/el\.current\?\.animate\([^\n]*\n  \}, \[shown\]\);/);
+    expect(bar).toContain('const inRadar = spot === "page" && !!holder;');
+  });
 });

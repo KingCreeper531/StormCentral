@@ -43,6 +43,7 @@ import type { Padding } from "@/lib/map/padding";
 import { useRadarCamera } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
+import { barSpot } from "../shell/bar-spot";
 import type { Detent } from "../ui/sheet";
 
 /** An upright tablet: beside the column the map is narrow and has height to spare. */
@@ -404,11 +405,13 @@ export function SevereMode() {
           // Where no tab bar lies under it, the time bar ends above the phone's own bar for swiping.
           desktop && "pb-[env(safe-area-inset-bottom)]",
           // With large text on a phone it's all taller than the screen: then it scrolls, and the map keeps some room.
-          !desktop && "overflow-x-hidden overflow-y-auto overscroll-contain",
+          !desktop && "overflow-x-hidden overscroll-contain",
+          // Not behind the open panel. (By `touch-action` on what lies over it, a tap after a flick there was lost.)
+          !desktop && (detent === "peek" ? "overflow-y-auto" : "overflow-y-hidden"),
         )}
       >
-        {/* The slim bar of a warning out of sight (shell/warning-in-view): a swipe on it moves the page, but not behind the open panel. */}
-        {!desktop && <div data-bar-spot className={cn("sticky top-0 z-[36] -mr-[env(safe-area-inset-right)] -ml-[var(--safe-l)] h-0 shrink-0", detent !== "peek" && "touch-none")} />}
+        {/* The slim bar of a warning out of sight (shell/warning-in-view): a swipe on it moves the page. */}
+        {!desktop && <div ref={barSpot} className="sticky top-0 z-[36] -mr-[env(safe-area-inset-right)] -ml-[var(--safe-l)] h-0 shrink-0" />}
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
           <div ref={slabRef} data-slab className="absolute inset-x-0 top-0 z-10 bg-frame safe-x opacity-[0.999]">

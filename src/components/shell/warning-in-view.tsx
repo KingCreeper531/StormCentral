@@ -15,6 +15,7 @@ import { isOver, isTest, placeInSentence, untilText, warningName } from "@/lib/o
 import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet-store";
+import { useBarSpot } from "./bar-spot";
 import { useBriefBar } from "./brief-bar";
 
 /** What the slim bar says of a warning: here and as the red bar of the pages about something else (./red-bar). */
@@ -125,11 +126,7 @@ const LOOK_MS = 300;
 /** A block that isn't there at all is still on its way, for this long. */
 const COMING_MS = 2_500;
 
-/** Radar on a phone scrolls inside its page. There the bar stands in that (modes/severe-mode): fixed to the window, a swipe on it moved nothing. */
-const SPOT = "[data-bar-spot]";
-const onPage = () => document.querySelector<HTMLElement>(SPOT) ?? "page";
-
-/** Where the bar goes: under the top bar (or in that part of Radar's page), over a dialog, or nowhere. A native dialog is over everything: there it has to be inside. */
+/** Where the bar goes: under the top bar (on a phone's Radar inside its page: ./bar-spot), over a dialog, or nowhere. A native dialog is over everything: there it has to be inside. */
 type Spot = null | "page" | "dialog" | HTMLElement;
 
 /** `names`: of the lines that `blocks` finds only one that names this is the block, and without one there is nothing to be in sight of. */
@@ -150,10 +147,10 @@ function useSpot(blocks: string | null, names: string | null, sheetId: string | 
       if (!found.length) {
         if (names) return setSpot(null);
         missing ||= Date.now();
-        return setSpot(Date.now() - missing > COMING_MS ? onPage() : null);
+        return setSpot(Date.now() - missing > COMING_MS ? "page" : null);
       }
       missing = 0;
-      setSpot(blockSeen(found, !!document.querySelector(OWN)) ? null : onPage());
+      setSpot(blockSeen(found, !!document.querySelector(OWN)) ? null : "page");
     };
     const soon = () => (frame ||= requestAnimationFrame(look));
     soon();
@@ -207,7 +204,8 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   const el = useRef<HTMLDivElement>(null);
   const both = useCallback((d: HTMLDivElement | null) => ((el.current = d), box(d)), [box]);
   const [remRef, rem] = useHeight<HTMLSpanElement>();
-  const inRadar = !!spot && typeof spot === "object" && spot.matches(SPOT);
+  const holder = useBarSpot();
+  const inRadar = spot === "page" && !!holder;
   const brief = useBriefBar(el, inRadar ? bar?.parts?.name : undefined, rem);
   const shown = !!bar && !!spot;
   useLayoutEffect(() => {
@@ -220,6 +218,10 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       style.removeProperty("--over-h");
     };
   }, [shown, height]);
+  // It fades in when it comes, and not anew where it only changes its place: over a dialog, or as the phone is turned.
+  useLayoutEffect(() => {
+    if (shown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.current?.animate({ opacity: [0, 1] }, 150);
+  }, [shown]);
   const press = useCallback(() => {
     if (!bar) return;
     // What is open closes as with the Escape key, so that nothing lies over the steps.
@@ -237,7 +239,7 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       {...WARNING_LINE}
       className={cn(
         barSurface(bar.level),
-        "transition-opacity duration-150 starting:opacity-0 print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
+        "print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
         // Fixed also with very large text, so it has to stay low: its words stop growing.
         "[--bar-title:min(1rem,24px)] [--bar-words:min(0.875rem,20px)]",
         inRadar ? "absolute inset-x-0 top-0" : "fixed right-0",
@@ -250,5 +252,5 @@ export function WarningInView({ model }: { model: OpeningModel }) {
       <BarButton bar={bar} brief={brief} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-[max(24px,env(safe-area-inset-left))]" />
     </div>
   );
-  return createPortal(drawn, spot instanceof HTMLElement ? spot : document.body);
+  return createPortal(drawn, inRadar ? holder : spot instanceof HTMLElement ? spot : document.body);
 }
