@@ -1,0 +1,40 @@
+
+NEAR THE MARKS (this decides): 1816 rows with a tornado to come (377 tornadoes, 108 days), 22018 without
+  1/8 of the days: +6.4   90% +3.4 to +8.9   99% +2.0 to +10.7   each draw [7.4, 5.2, 6.5]
+  1/4 of the days: +8.6   90% +5.2 to +11.1   99% +3.5 to +12.8   each draw [9.9, 6.4, 9.5]
+  1/2 of the days: +13.4   90% +10.2 to +15.8   99% +8.6 to +17.5   each draw [11.2, 12.8, 16.2]
+  1/1 of the days: +16.1   90% +12.5 to +19.0   99% +10.5 to +20.8   each draw [15.5, 17.1, 15.8]
+  line: +3.4 a doubling, +21.3 at 2.8 times the tornadoes (90% +16.8 to +25.0)
+  all less half +2.7 (2 asked), half less a quarter +4.8 (above 0), line +21.3 (+14 asked): GOES ON
+
+without the three biggest days ['2022-03-30', '2022-04-05', '2021-12-10']: 1584 rows with a tornado to come (317 tornadoes, 105 days), 20204 without
+  1/8 of the days: +5.8   90% +2.7 to +8.7   99% +1.4 to +10.5   each draw [6.9, 4.9, 5.7]
+  1/4 of the days: +8.4   90% +4.8 to +11.3   99% +3.2 to +12.9   each draw [9.5, 6.1, 9.5]
+  1/2 of the days: +12.7   90% +9.6 to +15.5   99% +8.1 to +17.1   each draw [10.7, 11.8, 15.6]
+  1/1 of the days: +15.1   90% +11.5 to +18.4   99% +9.5 to +20.4   each draw [14.5, 16.0, 14.9]
+  line: +3.2 a doubling, +20.0 at 2.8 times the tornadoes (90% +15.3 to +24.4)
+  all less half +2.4 (2 asked), half less a quarter +4.4 (above 0), line +20.0 (+14 asked): GOES ON
+
+all left-out examples from 0.02049 on: 1339 rows with a tornado to come (624 tornadoes, 138 days), 6820 without
+  1/8 of the days: +7.7   90% +5.2 to +9.7   99% +4.5 to +11.1   each draw [8.5, 7.3, 7.2]
+  1/4 of the days: +9.7   90% +7.3 to +11.4   99% +6.4 to +12.7   each draw [10.6, 8.9, 9.6]
+  1/2 of the days: +13.5   90% +11.1 to +15.2   99% +10.0 to +16.3   each draw [11.9, 11.7, 16.8]
+  1/1 of the days: +17.2   90% +14.3 to +19.6   99% +12.5 to +20.8   each draw [16.3, 18.4, 17.0]
+  line: +3.5 a doubling, +22.3 at 2.8 times the tornadoes (90% +18.3 to +25.7)
+  all less half +3.8 (2 asked), half less a quarter +3.8 (above 0), line +22.3 (+14 asked): GOES ON
+
+near the marks, small points learned only one way: as many steps as "all": 1816 rows with a tornado to come (377 tornadoes, 108 days), 22018 without
+  1/8 of the days: +6.9   90% +3.8 to +9.3   99% +2.4 to +10.7   each draw [6.2, 6.2, 8.3]
+  1/4 of the days: +7.4   90% +3.9 to +9.8   99% +2.4 to +11.6   each draw [7.6, 5.0, 9.7]
+  1/2 of the days: +13.4   90% +10.4 to +15.7   99% +9.1 to +17.4   each draw [12.0, 12.4, 15.8]
+  1/1 of the days: +16.1   90% +12.4 to +18.8   99% +10.9 to +20.8   each draw [15.5, 17.1, 15.8]
+  line: +3.5 a doubling, +21.5 at 2.8 times the tornadoes (90% +17.1 to +25.2)
+  all less half +2.7 (2 asked), half less a quarter +6.0 (above 0), line +21.5 (+14 asked): GOES ON
+
+near the marks, small points learned only one way: 25 passes over its own days: 1816 rows with a tornado to come (377 tornadoes, 108 days), 22018 without
+  1/8 of the days: +7.0   90% +4.0 to +9.4   99% +2.7 to +11.1   each draw [9.3, 5.2, 6.5]
+  1/4 of the days: +8.4   90% +5.2 to +10.8   99% +3.8 to +12.3   each draw [10.2, 6.4, 8.6]
+  1/2 of the days: +12.9   90% +9.5 to +15.2   99% +8.0 to +16.8   each draw [11.7, 12.1, 14.8]
+  1/1 of the days: +16.1   90% +12.4 to +18.8   99% +10.9 to +20.8   each draw [15.5, 17.1, 15.8]
+  line: +3.4 a doubling, +21.1 at 2.8 times the tornadoes (90% +16.6 to +24.8)
+  all less half +3.3 (2 asked), half less a quarter +4.5 (above 0), line +21.1 (+14 asked): GOES ON

@@ -58,3 +58,21 @@ Another machine has read them, and they are too large to hand over. So only the 
 
 ## What goes in (04:32 UTC)
 663 days; 8,159 examples, 1,339 of them with a tornado to come; near the marks 23,834 rows are judged, 1,816 of them with a tornado to come (377 tornadoes).
+
+## The result (counted 2026-12-30, 13:20 UTC): it goes on
+105 networks, 8.6 hours. "Without" has no network. In pairs near the marks, wins of 100 less the old line's own 54.4:
+
+| Days | T | 90% range | the three draws | without any picture (419 days) |
+|---|---|---|---|---|
+| an eighth | +6.4 | +3.4 to +8.9 | 7.4, 5.2, 6.5 | -1.1 |
+| a quarter | +8.6 | +5.2 to +11.1 | 9.9, 6.4, 9.5 | +1.0 |
+| half | +13.4 | +10.2 to +15.8 | 11.2, 12.8, 16.2 | +0.6 |
+| all | **+16.1** | +12.5 to +19.0 | 15.5, 17.1, 15.8 | +3.1 |
+| line, 2.8 times the tornadoes | **+21.3** | +16.8 to +25.0 | | +4.8 |
+
+- **All three conditions hold:** all less half +2.7 (2 asked), half less a quarter +4.8, the line at +21.3 (+14 asked). The line decides; 2 pairs mean little by themselves. Without the three biggest days +20.0, each way of learning alone +21.5 and +21.1. All in `try2.txt`.
+- **What it says:** this network gets better with more days, about 3.4 pairs of 100 for each doubling, and nothing shows yet that it stops.
+- **What it doesn't say: that version 3 gains by it.** The bar was fixed against a list without a network, and there our **old networks A and W already stand at +14.2 and +14.7** on the same rows (`try2_check.py`). T with all days is 2 pairs ahead of them, its three seeds together 3. Both are in the package already. What more days could add on top is the way from +16 to about +21, if the line holds.
+- The bar of +14 was thus nearly met before any new day, and I didn't see that when I wrote it. The old network's place in these pairs should have stood beside the bar.
+- By my own table (`../VERSION-3.md`) 5 more pairs are worth hardly anything at the marks. Tries 7 and 8 ask that question.
+- The pass of each network is picked on the fold it is judged on, so all points flatter a little.
