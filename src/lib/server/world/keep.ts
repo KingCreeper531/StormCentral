@@ -27,6 +27,8 @@ const AGAIN_MS = 15_000;
 const MISSING_MS = [20_000, 60_000, 120_000];
 /** A list that has nothing in it all of a sudden is asked for again so soon, twice: it may be there again. */
 const EMPTY_AGAIN_MS = [20_000, 60_000];
+/** After a "too many requests" that doesn't say for how long, once: it may be a matter of seconds. */
+const REFUSED_AGAIN_MS = 60_000;
 /** A look at those can take: one is begun within its first five seconds, and has twenty to answer (AGAIN_FOR_MS, PATIENCE_MS in ./gather). */
 const LOOK_MS = 25_000;
 /** Its memory, in MB: enough for 1,400 messages of Germany's at once. What's over it ends that process, not the app. */
@@ -48,6 +50,8 @@ interface Due {
   times?: number;
   /** How often in a row its list had nothing in it, all of a sudden. */
   empty?: number;
+  /** "Too many requests" was the last answer. */
+  refused?: true;
 }
 interface State {
   known: Map<string, Known>;
@@ -171,8 +175,9 @@ async function one(source: WorldSource, again = false): Promise<void> {
   if ("failed" in got) {
     const failures = (due?.failures ?? 0) + 1;
     // Never longer than a round, or it would be silent for long after its service is back.
-    const pause = got.waitMs != null ? Math.max(source.everyMs, got.waitMs) : Math.min(AGAIN_MS * 2 ** (failures - 1), source.everyMs);
-    s.due.set(source.id, { at: Date.now() + pause, failures, times: due?.times });
+    const refused = got.waitMs != null;
+    const pause = !refused ? Math.min(AGAIN_MS * 2 ** (failures - 1), source.everyMs) : got.waitMs || due?.refused ? Math.max(source.everyMs, got.waitMs!) : REFUSED_AGAIN_MS;
+    s.due.set(source.id, { at: Date.now() + pause, failures, times: due?.times, ...(refused && { refused }) });
     if (failures === 3) tell(`${source.id} can't be had: ${got.failed}`);
   } else {
     s.due.set(source.id, afterwards(due, again, got, source.everyMs));

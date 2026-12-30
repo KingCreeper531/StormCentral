@@ -34,6 +34,8 @@ export function newestOf(messages: Iterable<Message>): Map<string, Message> {
   for (const m of messages) if (m.status === "Actual" && /^(?:Alert|Update|Cancel)$/.test(m.type) && !((out.get(low(m))?.sent ?? -Infinity) >= m.sent)) out.set(low(m), m);
   return out;
 }
+/** What the last word under a warning's own identifier does to it. One that warns of nothing any more ends it, but only in the places it names. */
+export const endsWith = (last: Message, w: Pick<WorldWarning, "where">): "whole" | "in part" => (last.warnings.length || !last.places?.size || w.where.every((p) => last.places!.has(p)) ? "whole" : "in part");
 export const means = (of: Meant, id: string, sent: number): boolean => sent <= (of.get(id) ?? -Infinity);
 
 /** What is remembered of a source beyond what its list has now: `taken` back, or `doubted`, by a message that isn't there any more, and all identifiers that were ever `known`. */
@@ -41,8 +43,8 @@ export interface Remembered {
   taken: Meant;
   doubted: Meant;
   known: ReadonlySet<string>;
-  /** When those that were taken back had been sent themselves, where that's known. */
-  sent: ReadonlyMap<string, number>;
+  /** When those we had, or that were taken back, had been sent themselves, where that's known. */
+  sent: ReadonlyMap<string, ReadonlySet<number>>;
 }
 
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
@@ -65,7 +67,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
       const later = id === low(m) ? undefined : own.get(id)?.filter((o) => o.sent > until(m, id));
       if (!later?.length) continue;
       const time = m.times?.get(id);
-      const another = time != null && (before?.sent.get(id) === time || own.get(id)!.some((o) => o.sent === time));
+      const another = time != null && (before?.sent.get(id)?.has(time) || own.get(id)!.some((o) => o.sent === time));
       if (!another) for (const o of later) say(doubted, id, o.sent);
     }
   }
@@ -87,15 +89,17 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
   let undrawn = 0;
   let lapsed = 0;
   for (const m of messages) {
-    if (newest.get(low(m)) !== m || means(gone, low(m), m.sent)) continue;
+    const last = newest.get(low(m));
+    if (!last || means(gone, low(m), m.sent)) continue;
     for (const w of m.warnings) {
+      if (last !== m && endsWith(last, w.warning) === "whole") continue;
       if (w.ends != null && w.ends <= now) continue;
       if (w.ends == null && source.lists === "sent" && now - Math.max(m.sent, Date.parse(w.warning.begins ?? "") || 0) > UNCLEAR_MS) {
         if (!spokeAgain(m, w)) lapsed++;
         continue;
       }
       if (w.undrawn) undrawn++;
-      out.push({ warning: means(doubted, low(m), m.sent) ? { ...w.warning, maybeWithdrawn: true } : w.warning, exact: w.exact, words: w.words });
+      out.push({ warning: last !== m || means(doubted, low(m), m.sent) ? { ...w.warning, maybeWithdrawn: true } : w.warning, exact: w.exact, words: w.words });
     }
   }
   out.sort(inOrder);

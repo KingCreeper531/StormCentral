@@ -5,8 +5,9 @@
  */
 import { decodePack } from "../../hazard-packs";
 import { speaksOf, type Message } from "../../world/cap";
-import { inOrder, means, newestOf, UNCLEAR_MS, until as meantUntil, type Meant, type Out } from "../../world/in-effect";
+import { endsWith, inOrder, means, newestOf, UNCLEAR_MS, until as meantUntil, type Meant, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
+import type { WorldWarning } from "../../world/types";
 import type { PolygonalGeometry } from "../../geo";
 import type { Answered } from "./answered";
 
@@ -57,6 +58,8 @@ export interface Trail {
 /** What a source's last answer had. */
 export interface Before {
   readonly out: Out[];
+  /** The same without their shapes, which may be packed. */
+  warnings: readonly WorldWarning[];
   /** Its list's time. */
   at: number;
   /** Of those that only stay, when a list last named them, epoch ms. */
@@ -87,7 +90,7 @@ export function beforeOf(l: List | null | undefined): Before | undefined {
 }
 /** From one as the app gets it. Its shapes stay packed until somebody asks, which is seldom: Germany's of a bad day are too many to have them twice. */
 export function packed({ pack, warnings, exact, words, ...l }: List): Before {
-  return { get out() { return outOf({ pack, warnings, exact, words }); }, at: l.read.readAt, stayed: l.stayed ?? {}, trail: l.trail ?? null, emptySince: l.emptySince };
+  return { get out() { return outOf({ pack, warnings, exact, words }); }, warnings, at: l.read.readAt, stayed: l.stayed ?? {}, trail: l.trail ?? null, emptySince: l.emptySince };
 }
 
 /** An empty list where there were warnings may be a fault of the service (Iceland's of Dec 29, 2026, with a snowstorm out): for so long after the first empty one what we had stays, in doubt, if it isn't older than a day. */
@@ -102,7 +105,15 @@ const sure = (o: Out): Out => {
   delete warning.maybeWithdrawn;
   return { ...o, warning };
 };
-export const notOver = ({ warning: w }: Out, now: number): boolean => w.ends == null || Date.parse(w.ends) > now;
+/** A warning that ends so soon may have been taken off the list a little before. */
+export const SOON_MS = 15 * 60_000;
+export const notOver = (w: Pick<WorldWarning, "ends">, now: number): boolean => w.ends == null || Date.parse(w.ends) > now;
+
+/** CAP's identifiers of a warning, in lower case: of a message with several each has a number behind it. */
+export const idsOf = (sourceId: string, w: Pick<WorldWarning, "id">): [string, string] => {
+  const full = w.id.slice(sourceId.length + 1).toLowerCase();
+  return [full, full.replace(/#\d+$/, "")];
+};
 
 interface Read {
   out: readonly Out[];
@@ -125,12 +136,7 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
   const shown = new Map(out.map((o) => [o.warning.id, Date.parse(o.warning.sent)]));
   /** Of which only an older one came again, under the same identifier. */
   const older = new Set<string>();
-  /** Of a message with several warnings each has a number behind it. */
-  const idsOf = (o: Out) => {
-    const full = o.warning.id.slice(source.id.length + 1).toLowerCase();
-    return [full, full.replace(/#\d+$/, "")];
-  };
-  const known = new Set([...(before.trail?.known ?? []), ...Object.keys(before.trail?.taken ?? {}), ...read.keys(), ...had.flatMap(idsOf)]);
+  const known = new Set([...(before.trail?.known ?? []), ...Object.keys(before.trail?.taken ?? {}), ...read.keys(), ...before.warnings.flatMap((w) => idsOf(source.id, w))]);
   // A later update or cancellation for the very same places and danger names only some we never had: maybe the ones between
   // the two. In a list of what holds now an update's old references are the rule, so there only a cancellation (./in-effect).
   const between = new Map<string, number>();
@@ -144,31 +150,32 @@ export function staying(before: Before, now: number, source: Pick<WorldSource, "
   const more: Out[] = [];
   for (const o of had) {
     const { warning: w } = o;
-    const ids = idsOf(o);
+    const ids = idsOf(source.id, w);
     // Its own message was read again, not only an older one under the same identifier: what that says counts, also that it's over.
     const sent = Date.parse(w.sent);
-    if (sent <= (shown.get(w.id) ?? -Infinity) || ids.some((id) => sent <= (read.get(id)?.sent ?? -Infinity) || means(gone, id, sent))) continue;
+    const last = ids.map((id) => read.get(id)).find((m) => m && sent <= m.sent);
+    if (sent <= (shown.get(w.id) ?? -Infinity) || (last && endsWith(last, w) !== "in part") || ids.some((id) => means(gone, id, sent))) continue;
     const came = before.trail?.from[w.id];
     const still = !!came && named.has(came.address);
-    const last = still ? at : (before.stayed[w.id] ?? before.at);
-    const since = source.lists === "sent" ? Math.min(last, Math.max(sent, Date.parse(w.begins ?? "") || 0)) : last;
+    const lastNamed = still ? at : (before.stayed[w.id] ?? before.at);
+    const since = source.lists === "sent" ? Math.min(lastNamed, Math.max(sent, Date.parse(w.begins ?? "") || 0)) : lastNamed;
     if (w.ends != null ? Date.parse(w.ends) <= now : now - since > UNCLEAR_MS) continue;
     // A list of what holds now doesn't name it any more. Only one that came into the list after it can stand in its place:
     // else it was withdrawn. From a list that an older version kept nobody knows its address.
     const left = source.lists === "in-effect" && !still;
     if (left && came && came.address !== IN_ARCHIVE && newestGap <= came.since) continue;
-    stayed[w.id] = last;
+    stayed[w.id] = lastNamed;
     if (shown.has(w.id)) older.add(w.id);
     if (came) from[w.id] = came;
     // Worked out anew each time: once the list names it again, or what put the doubt on it is gone, it's as sure as before.
-    const doubt = left || (came ? came.doubt : w.maybeWithdrawn) || ids.some((id) => means(doubted, id, sent)) || (between.get(speaksOf(w)) ?? 0) > sent;
+    const doubt = left || !!last || (came ? came.doubt : w.maybeWithdrawn) || ids.some((id) => means(doubted, id, sent)) || (between.get(speaksOf(w)) ?? 0) > sent;
     more.push(doubt ? inDoubt(o) : sure(o));
   }
   return { out: more.length ? [...out.filter((o) => !older.has(o.warning.id)), ...more].sort(inOrder) : [...out], stayed, from };
 }
 
 /** Who counts as taken back before the new messages are looked at. */
-export function remembered(taken: Trail["taken"], messages: readonly Message[], source: Pick<WorldSource, "lists">, named: ReadonlyMap<string, number>, at: number): { taken: Trail["taken"]; gone: Meant; doubted: Meant; sent: ReadonlyMap<string, number> } {
+export function remembered(taken: Trail["taken"], messages: readonly Message[], source: Pick<WorldSource, "lists">, named: ReadonlyMap<string, number>, at: number): { taken: Trail["taken"]; gone: Meant; doubted: Meant } {
   const replaced = new Set(messages.flatMap((m) => (m.status === "Actual" && /^(?:Cancel|Update)$/.test(m.type) ? m.about : [])));
   const read = Map.groupBy(messages, (m) => m.id.toLowerCase());
   const now: Trail["taken"] = {};
@@ -192,7 +199,16 @@ export function remembered(taken: Trail["taken"], messages: readonly Message[], 
     if (looks && (t.cancels || !(replaced.has(t.who) || t.who in taken))) now[id].doubt = true;
   }
   const of = (doubt: boolean) => new Map(Object.entries(now).flatMap(([id, t]) => (!!t.doubt === doubt ? [[id, t.sent] as const] : [])));
-  return { taken: now, gone: of(false), doubted: of(true), sent: new Map(Object.entries(now).flatMap(([id, t]) => (t.own != null ? [[id, t.own] as const] : []))) };
+  return { taken: now, gone: of(false), doubted: of(true) };
+}
+
+/** When the messages that we had, or that were taken back, were sent: several under one identifier, if it was used again. */
+export function sentOf(sourceId: string, before: Before | undefined, taken: Trail["taken"]): ReadonlyMap<string, ReadonlySet<number>> {
+  const out = new Map<string, Set<number>>();
+  const say = (id: string, sent: number) => void out.set(id, (out.get(id) ?? new Set()).add(sent));
+  for (const [id, t] of Object.entries(taken)) if (t.own != null) say(id, t.own);
+  for (const w of before?.warnings ?? []) for (const id of idsOf(sourceId, w)) say(id, Date.parse(w.sent));
+  return out;
 }
 
 /** And with those that the new messages take back. `everyone`: also whom we never had, where the list keeps what's over. */
