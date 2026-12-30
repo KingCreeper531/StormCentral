@@ -25,6 +25,8 @@ const FIRST_ROUND_MS = 3 * 60_000;
 const AGAIN_MS = 15_000;
 /** Files of its list that didn't come are asked for again so soon, each time after the last: three times in a row, then with each round until the list is whole. */
 const MISSING_MS = [20_000, 60_000, 120_000];
+/** A look at those can take: one is begun within its first five seconds, and has twenty to answer (AGAIN_FOR_MS, PATIENCE_MS in ./gather). */
+const LOOK_MS = 25_000;
 /** Its memory, in MB. What's over it ends that process, not the app. */
 const ROOM = 256;
 
@@ -119,12 +121,16 @@ function next(): void {
     s.helper.stop();
     return;
   }
-  const first = shown().map((x) => ({ x, at: s.due.get(x.id)?.at ?? 0 })).sort((a, b) => Number(b.at <= now && s.first.has(b.x.id)) - Number(a.at <= now && s.first.has(a.x.id)) || a.at - b.at)[0];
+  const all = shown().map((x) => ({ x, due: s.due.get(x.id) }));
+  const rounds = all.map(({ x, due }) => ({ x, at: due?.again?.round ?? due?.at ?? 0 })).sort((a, b) => Number(b.at <= now && s.first.has(b.x.id)) - Number(a.at <= now && s.first.has(a.x.id)) || a.at - b.at);
+  const first = rounds[0];
   if (!first) return;
+  // Files that didn't come: only where nobody's round is due before it can be over. With one source slow the others' lists come as ever.
+  const missing = all.flatMap(({ x, due }) => (due?.again ? [{ x, at: due.at }] : [])).sort((a, b) => a.at - b.at)[0];
+  if (missing && first.at > now + LOOK_MS && missing.at <= now) return void one(missing.x, true);
   // Never two within a second, so that the first look at all of them isn't one burst either.
-  const wait = first.at > now ? first.at - now : 0;
-  if (wait) {
-    s.timer = setTimeout(next, Math.min(wait, WANTED_MS));
+  if (first.at > now) {
+    s.timer = setTimeout(next, Math.min(first.at - now, missing && missing.at > now ? missing.at - now : Infinity, WANTED_MS));
     s.timer.unref?.();
     return;
   }
@@ -132,23 +138,25 @@ function next(): void {
 }
 
 /** When a source that has answered is asked the next time, and for what. */
-function afterwards(due: Due | undefined, missing: boolean, everyMs: number): Due {
+function afterwards(due: Due | undefined, again: boolean, missing: boolean, everyMs: number): Due {
   const now = Date.now();
-  const round = due?.again?.round ?? now + everyMs;
+  const round = (again && due?.again?.round) || now + everyMs;
   if (!missing) return { at: round, failures: 0 };
-  const times = due?.times ?? 0;
+  // One that had to yield until the round came isn't one.
+  const times = (due?.times ?? 0) + (again ? 1 : 0);
   const soon = now + (MISSING_MS[times] ?? Infinity);
-  return soon < round ? { at: soon, failures: 0, again: { round }, times: times + 1 } : { at: round, failures: 0, times };
+  return soon < round ? { at: soon, failures: 0, again: { round }, times } : { at: round, failures: 0, times };
 }
 
-async function one(source: WorldSource): Promise<void> {
+/** `again`: only the files that didn't come with its last list. */
+async function one(source: WorldSource, again = false): Promise<void> {
   s.first.delete(source.id);
   s.busy = true;
   const due = s.due.get(source.id);
   // Built by postinstall. Without it every country counts as one we can't get, and the log says why.
   if (!existsSync(FILE)) tell(`no ${FILE}: run scripts/build-world-worker.mjs`);
   // In a step of its own: a process that can't even be started is a failed question like any other.
-  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow(), dir: keepDir(), ...(due?.again && { again: true as const }) })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
+  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow(), dir: keepDir(), ...(again && { again: true as const }) })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;
   if ("failed" in got) {
     const failures = (due?.failures ?? 0) + 1;
@@ -157,7 +165,7 @@ async function one(source: WorldSource): Promise<void> {
     s.due.set(source.id, { at: Date.now() + Math.min(AGAIN_MS * 2 ** (failures - 1), most), failures, times: due?.times });
     if (failures === 3) tell(`${source.id} can't be had: ${got.failed}`);
   } else {
-    s.due.set(source.id, afterwards(due, !!got.missing, source.everyMs));
+    s.due.set(source.id, afterwards(due, again, !!got.missing, source.everyMs));
     put(source.id, got);
     if (got.unkept) tell(`the lists can't be kept for the next start: ${got.unkept}`);
   }

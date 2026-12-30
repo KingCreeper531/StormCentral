@@ -69,27 +69,46 @@ describe("the files of a list that didn't come", () => {
     expect(turns.sort()).toEqual(["a", "b", "c"]);
   });
 
-  it("never wait longer because they have failed often; of many such only three a round, each in its turn", async () => {
+  it("never wait longer because they didn't come so often: with every round, as long as they're named", async () => {
     const s = service(["a", "b"], {});
     const memory = newMemory();
-    for (let i = 0; i < 12; i++) {
-      await gather(is, memory, NOW + i * 300_000, s.how);
-      expect(s.taken(), `round ${i}`).toEqual(["LIST", "a", "b"]);
+    for (let i = 0; i < 20; i++) {
+      await gather(is, memory, Date.now(), s.how);
+      expect(s.taken().sort(), `round ${i}`).toEqual(["LIST", "a", "b"]);
+      vi.setSystemTime(Date.now() + 300_000);
     }
-    const names = Array.from({ length: 9 }, (_, i) => `f${i}`);
-    const many = service(names, {});
-    const other = newMemory();
-    for (let i = 0; i < 4; i++) await gather(is, other, NOW, many.how);
-    many.taken();
-    const later = new Set<string>();
-    for (let i = 1; i <= 3; i++) {
-      vi.setSystemTime(NOW + i * 300_000);
-      await gather(is, other, Date.now(), many.how);
-      const files = many.taken().slice(1);
-      expect(files).toHaveLength(3);
-      for (const f of files) later.add(f);
-    }
-    expect([...later].sort()).toEqual(names);
+    // And there it is at last.
+    s.web.b = fixture("is-snowstorm-allclear");
+    expect(await gather(is, memory, NOW, s.how)).toMatchObject({ missing: true, read: { unread: 1 }, out: [{}] });
+  });
+
+  it("only one in whose place something unusable comes is left alone after eight times, for half an hour, and isn't worth a look of its own", async () => {
+    const s = service(["west", "page"], { west: fixture("is-snowstorm-allclear"), page: Buffer.from("<!DOCTYPE html><html></html>") });
+    const memory = newMemory();
+    const look = async () => {
+      const got = await gather(is, memory, Date.now(), s.how);
+      return [s.taken().includes("page"), !!got.missing, got.read.unread];
+    };
+    for (let i = 0; i < 7; i++) expect(await look()).toEqual([true, true, 1]);
+    expect(await look()).toEqual([true, false, 1]);
+    vi.setSystemTime(Date.now() + 29 * 60_000);
+    expect(await look()).toEqual([false, false, 1]);
+    vi.setSystemTime(Date.now() + 60_000);
+    s.web.page = fixture("is-snowstorm-update-allclear");
+    expect(await look()).toEqual([true, false, 0]);
+  });
+
+  it("in a round never more than three at once, and those that failed before don't hold up the next source for long", async () => {
+    const s = service(Array.from({ length: 12 }, (_, i) => `f${i}`), {});
+    const memory = newMemory();
+    await gather(is, memory, NOW, s.how);
+    expect(s.taken()).toHaveLength(13);
+    expect(s.most()).toBe(3);
+    s.slow(20_000);
+    const began = Date.now();
+    await gather(is, memory, began, s.how);
+    // The list, and one time three.
+    expect(s.taken().length).toBeLessThanOrEqual(4);
   });
 
   it("without a list that was read it's an ordinary round", async () => {
@@ -168,6 +187,32 @@ describe("when a source is asked again", () => {
   it("one that fails with a gap in what we have is never left alone for longer than a round; without one the pause grows as before", async () => {
     const longest = (got: Awaited<ReturnType<typeof times>>) => Math.max(...got.slice(1).map(([at], i) => at - got[i]![0]));
     expect(longest(await times(["gap", "fails"], 60 * 60_000))).toBeLessThanOrEqual(306);
+  });
+  it("two slow services at once: Japan's and Germany's rounds go on, and the files that are missing come in between", async () => {
+    const { want } = await import("./keep");
+    /** A list that takes its twenty seconds and files that never come; a look at the files alone. */
+    const took = (q: Asked) => (q.source === "is" || q.source === "no" ? (q.again ? 25_000 : 45_000) : 1_500);
+    const begun: Record<string, number[]> = {};
+    let looks = 0;
+    let done = 0;
+    for (const end = Date.now() + 2 * 3_600_000; Date.now() < end; await vi.advanceTimersByTimeAsync(500)) {
+      want();
+      for (; done < asked.length; done++) {
+        const q = asked[done]!;
+        if (q.again) {
+          looks++;
+          // Nobody else's round is due before it's over.
+          for (const [id, at] of Object.entries(begun)) expect(at.at(-1)! + took({ source: id, now: 0 }) + sourceOf(id)!.everyMs, `${id} during a look`).toBeGreaterThan(q.at + 25_000 - 1_000);
+        }
+        else (begun[q.source] ??= []).push(q.at);
+        setTimeout(() => q.answer(list(q.source, q.source === "is" || q.source === "no")), took(q));
+      }
+    }
+    const longest = (id: string) => Math.max(...begun[id]!.slice(1).map((t, i) => t - begun[id]![i]!)) / 1000;
+    // Three minutes, and what the two take: never both rounds and a look on top.
+    expect(longest("jp")).toBeLessThanOrEqual(180 + 2 * 45 + 25);
+    expect(longest("de")).toBeLessThanOrEqual(180 + 2 * 45 + 25);
+    expect(looks).toBe(6);
   });
   it("(without a gap)", async () => {
     const got = await times(["whole", "fails"], 100 * 60_000);
