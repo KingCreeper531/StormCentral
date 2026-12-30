@@ -1,0 +1,9 @@
+all, as counted                                b_p3_change     57.1 [46.7,66.2] cases 121 days 59 controls 246
+no storm within 20 km of the microphone        b_p3_change     57.8 [43.5,71.1] cases 81 days 44 controls 167
+storm within 20 km                             b_p3_change     57.3 [30.2,81.8] cases 25 days 17 controls 41
+controls with a hail or wind report            b_p3_change     41.5 [23.7,58.9] cases 54 days 42 controls 63
+EF1 and stronger                               b_p3_change     55.2 [42.5,67.3] cases 84 days 47 controls 174
+EF2 and stronger                               b_p3_change     56.8 [28.9,76.9] cases 27 days 17 controls 54
+0 to 15 km                                     too few
+15 to 30 km                                    b_p3_change     42.6 [25.5,61.3] cases 36 days 28 controls 76
+30 to 50 km                                    b_p3_change     61.6 [47.4,72.9] cases 77 days 42 controls 167

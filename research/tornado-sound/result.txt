@@ -1,0 +1,42 @@
+asked {0: 1476, 1: 173} no recording {0: 21, 1: 2}
+gaps 1 clipped {0: 12, 1: 2}
+cases usable 168 with a matched control 121
+matched on radar only                          b_p3_change     61.0 [53.9,67.5] cases 162 days 70 controls 494
+matched on radar and wind                      b_p3_change     57.1 [46.7,66.2] cases 121 days 59 controls 246
+-- the same in the hour before, same pairs
+b_p3_change     57.1, the hour before  51.4, difference +5.7 [-9.8,+20.5] (change: told beside)
+labels by chance: b_p3_change middle 50.0, 95 of 100 within [42.6,57.2]
+-- the match itself (should be near 50)
+balance                                        dist            51.1 [41.7,63.3] cases 121 days 59 controls 246
+balance                                        rank            50.0 [38.5,59.0] cases 121 days 59 controls 246
+balance                                        rv              42.7 [34.2,53.0] cases 121 days 59 controls 246
+balance                                        llrot           45.0 [35.4,58.6] cases 121 days 59 controls 246
+balance                                        rrange          55.5 [44.9,65.4] cases 121 days 59 controls 246
+balance                                        c1              44.0 [34.4,53.4] cases 121 days 59 controls 246
+balance                                        c3              44.9 [34.5,55.4] cases 121 days 59 controls 246
+balance                                        ln              62.1 [52.0,72.7] cases 121 days 59 controls 246
+balance                                        h               45.9 [31.1,58.4] cases 121 days 59 controls 246
+balance                                        doy             57.4 [44.4,72.0] cases 121 days 59 controls 246
+balance                                        h_w             53.3 [43.6,63.7] cases 121 days 59 controls 246
+balance                                        r_w             52.1 [41.5,63.0] cases 121 days 59 controls 246
+radar pairs, wind taken off b_p3_change        rest            57.6 [51.5,65.9] cases 162 days 70 controls 494
+-- told beside it, not for the bar
+no storm within 20 km of the microphone        b_p3_change     62.4 [36.5,84.1] cases 33 days 27 controls 49
+storm within 20 km                             too few
+controls with a hail or wind report            too few
+EF1 and stronger                               b_p3_change     46.1 [19.4,74.8] cases 28 days 22 controls 44
+EF2 and stronger                               too few
+0 to 15 km                                     too few
+15 to 30 km                                    b_p3_change     44.2 [9.5,85.0] cases 13 days 12 controls 18
+30 to 50 km                                    b_p3_change     60.9 [31.8,85.6] cases 29 days 23 controls 45
+32 to 22 minutes before                        x               57.9 [46.1,69.3] cases 121 days 59 controls 246
+22 to 12 minutes before                        x               60.7 [50.3,71.9] cases 121 days 59 controls 246
+12 to 2 minutes before                         x               57.1 [46.7,66.2] cases 121 days 59 controls 246
+by when the sound set out                      x               57.5 [46.7,66.7] cases 121 days 59 controls 246
+the other measures                             a_h_level       47.9 [35.3,60.7] cases 121 days 59 controls 246
+the other measures                             a_h_change      44.1 [32.4,56.2] cases 121 days 59 controls 246
+the other measures                             a_p3_level      46.7 [33.1,59.5] cases 121 days 59 controls 246
+the other measures                             a_p3_change     49.0 [37.5,60.4] cases 121 days 59 controls 246
+the other measures                             b_h_level       56.2 [43.3,67.4] cases 121 days 59 controls 246
+the other measures                             b_h_change      59.5 [48.6,70.5] cases 121 days 59 controls 246
+the other measures                             b_p3_level      53.2 [40.9,63.9] cases 121 days 59 controls 246

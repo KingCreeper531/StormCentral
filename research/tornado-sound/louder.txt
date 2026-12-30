@@ -1,0 +1,6 @@
+storms 367 with echo 311
+         echo dBZ   VIL  n100   dist     d3    rv   h_w  case
+half                                                         
+louder       61.0  50.5  10.0  32.39  32.10  45.0 -9.20  0.41
+quieter      59.0  36.0   9.0  33.92  35.47  45.0 -8.86  0.25
+rank correlation with loudness {'echo dBZ': 0.21, 'VIL': 0.27, 'n100': 0.04, 'dist': -0.07, 'rv': -0.03, 'h_w': -0.06}
