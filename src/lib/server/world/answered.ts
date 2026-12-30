@@ -4,11 +4,12 @@ import { encodePack } from "../../hazard-packs";
 import type { Exact } from "../../world/shape";
 import type { CountryRead, IssuerWords, WorldWarning } from "../../world/types";
 import type { Got } from "./gather";
+import type { Trail } from "./stay";
 
 /** `dir`: where the last good lists are kept over a restart, null for nowhere. `kept`: not the source is asked, but what is kept of it. */
-export type Asked = { source: string; now: number; dir: string | null; kept?: true };
+export type Asked = { source: string; now: number; dir: string | null; kept?: true; /** Only its files that didn't come with the last list. */ again?: true };
 export type Answered =
-  | { source: string; failed: string }
+  | { source: string; failed: string; waitMs?: number }
   | {
       source: string;
       read: CountryRead;
@@ -23,6 +24,21 @@ export type Answered =
       boxes: Record<string, readonly [number, number, number, number]>;
       /** By the warning's id. */
       words: Record<string, IssuerWords[]>;
+      /** Of those that only stay (./stay): when a list was last read that had them. An older version of the app passes over it. */
+      stayed?: Record<string, number>;
+      /** Some of its files didn't come: worth asking for again soon. */
+      missing?: true;
+      /** One came that we didn't have, or one is missing that wasn't before. */
+      came?: true;
+      anew?: true;
+      /** Its server wants to be left alone for so long. */
+      waitMs?: number;
+      /** For the next start (./stay): the app never gets it. */
+      trail?: Trail;
+      /** Its list named nothing, all of a sudden: the one before stays the kept one. */
+      empty?: true;
+      /** Of a list that was kept: since when its source's has had nothing in it, epoch ms. */
+      emptySince?: number;
       /** Why it couldn't be kept for the next start. */
       unkept?: string;
     };
@@ -36,8 +52,11 @@ function around(shape: Exact): [number, number, number, number] {
   return box;
 }
 
-export function answered(id: string, { read, out }: Got): Exclude<Answered, { failed: string }> {
-  const kept = out.slice(0, WARNINGS_MOST);
+export function answered(id: string, { read, out, ...rest }: Got): Exclude<Answered, { failed: string }> {
+  // Those that only stay go first where there are too many.
+  const stays = (o: Got["out"][number]) => !!rest.stayed && o.warning.id in rest.stayed;
+  const most = new Set(out.length > WARNINGS_MOST ? [...out.filter((o) => !stays(o)), ...out.filter(stays)].slice(0, WARNINGS_MOST) : out);
+  const kept = out.filter((o) => most.has(o));
   // By the shapes as they came: a splinter that the map leaves out can lie far from all that is drawn.
   const boxes = kept.filter((o) => o.exact.length).map((o) => around(o.exact));
   const pick = (i: 0 | 1 | 2 | 3, how: (...n: number[]) => number) => boxes.reduce((a, b) => how(a, b[i]), boxes[0]![i]);
@@ -51,5 +70,6 @@ export function answered(id: string, { read, out }: Got): Exclude<Answered, { fa
     exact: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, o.exact])),
     boxes: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, around(o.exact)])),
     words: Object.fromEntries(kept.map((o) => [o.warning.id, o.words])),
+    ...rest,
   };
 }

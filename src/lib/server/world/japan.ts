@@ -6,7 +6,7 @@ import { JMA_MOST, jmaDanger, jmaLevel, jmaWords, readJma, type JmaReport } from
 import type { Out } from "../../world/in-effect";
 import { gravity } from "../../world/order";
 import type { WorldSource } from "../../world/sources";
-import type { Ask, Got } from "./gather";
+import { AGAIN_FOR_MS, AGAIN_MOST, ROUND_MS, type Memory, type Rests, type Ask, type Got } from "./gather";
 import { nameOf, together } from "./japan-areas";
 
 type Feed = Extract<WorldSource["feed"], { kind: "jma" }>;
@@ -23,15 +23,22 @@ export interface JapanMemory {
   /** The newest file any list named. Empty before the first. */
   seen: string;
 }
-export const newJapan = (): JapanMemory => ({ known: new Map(), waiting: new Map(), seen: "" });
+/** `before`: what we had before a restart. Each stands for its office and danger until a newer file of these is read (./stay). */
+export function newJapan(before: readonly Out[] = []): JapanMemory {
+  const known: JapanMemory["known"] = new Map();
+  for (const o of before) {
+    const [, key, stamp] = /^jp:([A-Z0-9]+_\d+)_(\d{14})#\d+$/.exec(o.warning.id) ?? [];
+    // Without its time: its file is read again, by what this version of the app knows. Until then it stays.
+    if (key && stamp) known.set(key, { stamp: "", out: [...(known.get(key)?.out ?? []), o] });
+  }
+  return { known, waiting: new Map(), seen: "" };
+}
 
 /** A week of it had 3.8 MB on a quiet one. Never read as a whole, only looked through for addresses. */
 const LIST_MOST = 25_000_000;
 /** Its 58 offices and 7 dangers. A list that names more isn't one we know. */
 const KEYS_MOST = 1_000;
 const AT_ONCE = 4;
-/** At the start it's some 200 files. What isn't there after this long comes the next time, before the helper is taken for stuck (keep.ts). */
-const ENOUGH_MS = 50_000;
 
 /** What a list names of the warnings, and how far back it goes. */
 function look(list: string, feed: Feed): { files: Map<string, File[]>; first: string; last: string } {
@@ -82,31 +89,39 @@ function warningsOf(report: JmaReport, key: string, stamp: string, source: World
   });
 }
 
-export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask): Promise<Got> {
+export async function gatherJapan(source: WorldSource, feed: Feed, memory: JapanMemory, now: number, how: Ask, listed: number | null = null, end = Date.now() + ROUND_MS, all: Pick<Memory, "missed"> = { missed: new Set() }, rests: Rests = () => false): Promise<Got> {
   const list = async (url: string) => {
     const got = await how(url, LIST_MOST, null);
     return look(got === "same" ? "" : new TextDecoder().decode(got.body), feed);
   };
-  let named = await list(feed.url);
-  // At the start, and after a pause longer than the short list: what came between is only in the long one.
-  if (named.first > memory.seen) {
-    const longer = await list(feed.week);
-    // The long one is an hour behind: both together.
-    for (const [key, files] of named.files) longer.files.set(key, [...files, ...(longer.files.get(key) ?? [])]);
-    named = { ...named, files: longer.files, last: named.last > longer.last ? named.last : longer.last };
-  }
-  for (const [key, files] of named.files) {
-    const have = memory.known.get(key)?.stamp ?? "";
-    const all = new Map([...files, ...(memory.waiting.get(key) ?? [])].filter((f) => f.stamp > have).map((f) => [f.url, f]));
-    if (all.size) memory.waiting.set(key, [...all.values()].sort((a, b) => (a.stamp < b.stamp ? 1 : -1)));
-  }
-  memory.seen = named.last;
+  const news = async () => {
+    let named = await list(feed.url);
+    // At the start, and after a pause longer than the short list: what came between is only in the long one.
+    if (named.first > memory.seen) {
+      const longer = await list(feed.week);
+      // The long one is an hour behind: both together.
+      for (const [key, files] of named.files) longer.files.set(key, [...files, ...(longer.files.get(key) ?? [])]);
+      named = { ...named, files: longer.files, last: named.last > longer.last ? named.last : longer.last };
+    }
+    for (const [key, files] of named.files) {
+      const have = memory.known.get(key)?.stamp ?? "";
+      const all = new Map([...files, ...(memory.waiting.get(key) ?? [])].filter((f) => f.stamp > have).map((f) => [f.url, f]));
+      if (all.size) memory.waiting.set(key, [...all.values()].sort((a, b) => (a.stamp < b.stamp ? 1 : -1)));
+    }
+    memory.seen = named.last;
+  };
+  // Between two rounds only what's still waiting is asked for.
+  if (listed == null) await news();
 
-  const until = Date.now() + ENOUGH_MS;
-  const todo = [...memory.waiting.keys()];
+  // At the start it's some 200 files: what isn't there at the end comes the next time.
+  const until = listed != null ? Date.now() + AGAIN_FOR_MS : end;
+  let came = false as boolean;
+  const again = listed != null;
+  const todo = [...memory.waiting.keys()].slice(0, again ? AGAIN_MOST : undefined);
   const next = async () => {
-    for (let key = todo.shift(); key && Date.now() < until; key = todo.shift()) {
+    for (let key = todo.shift(); key && Date.now() < Math.min(until, end); key = todo.shift()) {
       const files = memory.waiting.get(key)!;
+      if (rests(files[0]!.url, again)) continue;
       let withdrawn = false;
       let had = true;
       for (const { url, stamp } of files) {
@@ -129,7 +144,13 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
         withdrawn = false;
         break;
       }
-      if (!had) continue;
+      if (!had) {
+        // To the end of the line: the next time it's another one's turn first.
+        memory.waiting.delete(key);
+        memory.waiting.set(key, files);
+        continue;
+      }
+      came = true;
       memory.waiting.delete(key);
       const before = memory.known.get(key);
       // It took back the one we had: nobody can tell from here whether it holds. The next file says.
@@ -138,11 +159,14 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
       if (memory.known.has(key)) memory.known.get(key)!.stamp = newest;
     }
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, next));
+  await Promise.all(Array.from({ length: listed != null ? 1 : AT_ONCE }, next));
 
   const out = [...memory.known.values()].flatMap((k) => k.out);
   out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
+  const files = [...memory.waiting.values()].map((f) => f[0]!.url);
+  const anew = files.some((url) => !all.missed.has(url));
+  all.missed = new Set(files);
   const undrawn = out.filter((o) => !o.warning.area || o.warning.area.lacking).length;
-  return { read: { readAt: now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out };
+  return { read: { readAt: listed ?? now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out, ...(files.some((url) => !rests(url, true)) && { missing: true as const }), ...(came && { came: true as const }), ...(anew && { anew: true as const }) };
 }
 const doubted = (o: Out): Out => ({ ...o, warning: { ...o.warning, maybeWithdrawn: true } });

@@ -26,8 +26,14 @@ export interface Message {
   sent: number;
   /** Identifiers of earlier messages it replaces or takes back. */
   about: string[];
+  /** When those were sent, by its own word: only of the ones it gives a time for. */
+  times?: ReadonlyMap<string, number>;
   /** What it is about and where, in the issuer's words: to tell what a message means whose reference fits none. */
   subject: string;
+  /** The danger and the places of each of its warnings, or of what it takes back (`speaksOf`). */
+  speaks: string[];
+  /** When the last of it ends, by itself: a cancellation too has an end. Null without one. */
+  until: number | null;
   warnings: { warning: WorldWarning; exact: Exact; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Its kind of weather by the issuer's own name and codes for it. Empty without a name. */ kind: string; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
 }
 
@@ -73,9 +79,17 @@ export function readCap(xml: string, source: WorldSource, regions?: Regions): Me
     sent,
     // "sender,identifier,time" each. By the identifier alone: China's name a wrong time.
     about: textOf(alert, "references").split(/\s+/).flatMap((r) => r.split(",")[1]?.trim().toLowerCase() || (r.includes(",") ? [] : r.toLowerCase())).slice(0, 500),
+    times: new Map(textOf(alert, "references").split(/\s+/).flatMap((r) => {
+      const [, name, time] = r.split(",");
+      const at = timeOf(time ?? "");
+      return name && at != null ? [[name.trim().toLowerCase(), at] as const] : [];
+    })),
     subject: first ? JSON.stringify([textOf(first, "event").toLowerCase(), kids(first, "area").map((a) => textOf(a, "areaDesc").toLowerCase()).sort()]) : "",
+    speaks: [],
+    until: Math.max(...kids(alert, "info").map((info) => timeOf(textOf(info, "expires")) ?? 0), 0) || null,
     warnings: [],
   };
+  if (status === "Actual" && type === "Cancel") message.speaks = kids(alert, "info").slice(0, INFOS_MOST).map((info) => speaksOf({ danger: dangerOf(codesOf(info), plain(textOf(info, "event"), NAME_MOST)), where: whereOf(info, source) }));
   if (status !== "Actual" || (type !== "Alert" && type !== "Update") || (textOf(alert, "scope") || "Public") !== "Public") return message;
   const infos = kids(alert, "info");
   if (!infos.length || infos.length > INFOS_MOST) throw new Error(`${infos.length} <info>`);
@@ -102,8 +116,14 @@ export function readCap(xml: string, source: WorldSource, regions?: Regions): Me
     const got = warningOf(group, message, source, several ? `#${++n}` : "", regions);
     if (got) message.warnings.push(got);
   }
+  message.speaks = message.warnings.map((w) => speaksOf(w.warning));
   return message;
 }
+
+/** Of what, and where: alike for two that speak of the same. */
+export const speaksOf = ({ danger, where }: Pick<WorldWarning, "danger" | "where">): string => [danger, ...where].join("\n");
+const codesOf = (info: Node) => [...kids(info, "eventCode"), ...kids(info, "parameter")].map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
+const whereOf = (info: Node, source: WorldSource) => [...new Set(kids(info, "area").map((a) => plain(textOf(a, "areaDesc"), NAME_MOST)))].filter((w) => w && !source.emptyNames?.test(w)).slice(0, 200);
 
 /** CAP's own default is en-US; a source that says one and writes another has it corrected in its entry. */
 const langOf = (info: Node, source: WorldSource) => {
@@ -149,12 +169,11 @@ function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, pl
   }));
   // Each from its own language's part: without one there, the event's name in that language stays.
   const exactNames = group.map((g) => (source.exactName ? plain(named(g, "parameter").find(([name]) => name === source.exactName)?.[1] ?? "", NAME_MOST) : ""));
-  const codes = [...kids(info, "eventCode"), ...kids(info, "parameter")].map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
+  const codes = codesOf(info);
   const event = words[0]!.event.toLowerCase();
   const severity = one<Severity>(textOf(info, "severity"), ["Extreme", "Severe", "Moderate", "Minor"], "Unknown");
   const level = source.level(codes, { severity, urgency, event: words[0]!.event });
   const web = textOf(info, "web");
-  const where = [...new Set(areas.map((a) => plain(textOf(a, "areaDesc"), NAME_MOST)))].filter((w) => w && !source.emptyNames?.test(w));
   const warning: WorldWarning = {
     id: `${source.id}:${id}${place}`,
     source: source.id,
@@ -170,7 +189,7 @@ function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, pl
     ends: ends == null ? null : iso(ends),
     ...(endUnclear && { endUnclear }),
     ...(above >= 50 && { above }),
-    where: where.slice(0, 200),
+    where: whereOf(info, source),
     area: geometry && { by: drawn.length ? "drawn" : "regions", geometry, ...(lacking && { lacking }) },
     names: Object.fromEntries(words.map((w, i) => [w.lang, (source.ownTitle && w.headline) || exactNames[i] || w.event])),
     // Only a plain address of the web: never "javascript:".
