@@ -122,3 +122,15 @@ it("an issuer's own name keeps its language, also behind 'maybe withdrawn'", () 
   say([{ ...yellow, danger: "other", maybeWithdrawn: true }]);
   expect(renderToStaticMarkup(createElement(WorldPart, { is: "line", model, onPress: () => {}, otherwise: null }))).toContain('Maybe withdrawn: <span lang="de">NAME-yellow</span> · Yellow level');
 });
+
+it("where only warnings for the sea have no place on the map, the land is told that it has none", () => {
+  const quiet = () => renderToStaticMarkup(createElement(WorldPart, { is: "line", bar: false, model: { ...model, opening: { ...model.opening, kind: "uncovered" } } as OpeningModel, onPress: () => {}, otherwise: null })).replace(/&#x27;/g, "'");
+  const partial = { is: "partial", asOf: NOW, unread: false, undrawn: true };
+  say([], { ...partial, sea: true });
+  expect(quiet()).toContain("No warning for land from DWD here right now. There are some for the sea.");
+  say([], partial);
+  expect(quiet()).toContain("Some warnings of DWD can't be placed. There may be one here.");
+  // Of what couldn't be read nobody knows whether it's for the sea.
+  say([], { ...partial, unread: true, sea: true });
+  expect(quiet()).toContain("We may be missing a warning here");
+});

@@ -17,7 +17,7 @@ export type CountryTells =
   /** It answers, but its last message is so long ago that nobody can tell whether anyone still warns there. */
   | { is: "quiet"; asOf: number; newestAt: number | null }
   /** New, but not all of it: some couldn't be read, or have no shape that says where. */
-  | { is: "partial"; asOf: number; unread: boolean; undrawn: boolean }
+  | { is: "partial"; asOf: number; unread: boolean; undrawn: boolean; /** Those without a shape are all for the sea (./types `atSea`). */ sea?: true }
   /** New and whole: only now an empty place may be called empty. */
   | { is: "whole"; asOf: number };
 

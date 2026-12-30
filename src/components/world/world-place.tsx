@@ -44,13 +44,15 @@ function placeSays(data: WorldPlaceNow, t: Translator): { home: boolean; say: st
         ? t("We can't tell which country's warnings count here. There may be some we don't have.")
         : mine.some((s) => s.tells.is === "partial" && s.tells.unread)
           ? t("We may be missing a warning here: not all could be read.")
-          : mine.some((s) => s.tells.is === "partial")
-            ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
-            : mine.length && mine.every((s) => s.tells.is === "whole")
-              ? mine.length === 1
-                ? t("No weather warning from {issuer} here right now", { issuer: own.issuer })
-                : t("No official weather warning here right now")
-              : null;
+          : mine.length === 1 && own.tells.is === "partial" && own.tells.sea
+            ? t("No warning for land from {issuer} here right now. There are some for the sea.", { issuer: own.issuer })
+            : mine.some((s) => s.tells.is === "partial")
+              ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
+              : mine.length && mine.every((s) => s.tells.is === "whole")
+                ? mine.length === 1
+                  ? t("No weather warning from {issuer} here right now", { issuer: own.issuer })
+                  : t("No official weather warning here right now")
+                : null;
   return { home, say };
 }
 

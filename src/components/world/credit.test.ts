@@ -15,6 +15,11 @@ it("New Zealand's sentence stands with its warnings, no smaller than these and i
   for (const html of [beside, listed]) expect(html).toMatch(/^<p lang="en" class="text-sm [^"]*">.*<\/p><p class="text-xs /);
 });
 
+it("Ireland's five statements, word for word, with its warnings and in the list", () => {
+  for (const html of [shown("ie"), shown("ie", true)])
+    for (const text of ["Copyright Met Éireann. Source www.met.ie. This material has been modified from the original.", "This data is published under a Creative Commons Attribution 4.0 International (CC BY 4.0).", "Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.", "https://creativecommons.org/licenses/by/4.0/"]) expect(html).toContain(text);
+});
+
 it("Costa Rica's is its credit; nobody else has a sentence", () => {
   expect(shown("cr")).toContain("Información elaborada por Instituto Meteorológico Nacional. Ministerio de Ambiente y Energía, ");
   expect(shown("no")).not.toContain("text-sm");

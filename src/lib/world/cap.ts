@@ -202,6 +202,7 @@ function warningOf(group: Node[], { id, sent }: Message, source: WorldSource, pl
     ...(above >= 50 && { above }),
     where: whereOf(info, source),
     area: geometry && { by: drawn.length ? "drawn" : "regions", geometry, ...(lacking && { lacking }) },
+    ...(!geometry && byNumber.length === areas.length && byNumber.flat().length > 0 && byNumber.flat().every((n) => regionCode?.sea?.test(n)) && { atSea: true as const }),
     names: Object.fromEntries(words.map((w, i) => [w.lang, (source.ownTitle && w.headline) || exactNames[i] || w.event])),
     // Only a plain address of the web: never "javascript:".
     url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,

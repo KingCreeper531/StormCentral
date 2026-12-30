@@ -33,14 +33,17 @@ function sayNow(source: WorldSource, now: number): WorldSourceNow {
   const known = knownOf(source.id);
   const { out } = has(source, now);
   const { id, countries, zone, issuer, page, credit, license, leavesOut, ownTitle, notice } = source;
+  const tells = tellsOf(known?.read ?? NEVER, source, now, looking(source.id), known?.kept);
+  const homeless = out.filter((w) => !w.area || w.area.lacking);
   return {
     id, countries, zone, issuer, page, credit, license,
     ...(leavesOut && { leavesOut }),
     ...(ownTitle && { ownTitle }),
     ...(notice && { notice }),
-    tells: tellsOf(known?.read ?? NEVER, source, now, looking(source.id), known?.kept),
+    // Each of them by what is out now: what the reading counted may have ended since.
+    tells: tells.is === "partial" && tells.undrawn && homeless.length && homeless.every((w) => w.atSea) ? { ...tells, sea: true } : tells,
     count: out.length,
-    undrawn: [...new Set(out.filter((w) => !w.area || w.area.lacking).flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
+    undrawn: [...new Set(homeless.flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
   };
 }
 

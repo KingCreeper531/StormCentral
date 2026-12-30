@@ -110,7 +110,7 @@ export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "iss
       // An empty list has no time: it can have emptied a minute ago.
       return t(tells.newestAt ? "Nothing has come from {issuer} for a long time. That doesn't mean there are no warnings." : "The list of {issuer} is empty right now. That doesn't mean there are no warnings.", { issuer });
     case "partial":
-      return `${t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) })} ${tells.unread ? t("Some of them couldn't be read.") : ""} ${tells.undrawn ? t("Some of them can't be placed on the map.") : ""}`.trim();
+      return `${t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) })} ${tells.unread ? t("Some of them couldn't be read.") : ""} ${tells.undrawn ? t(tells.sea ? "Those for the sea are told in words, not on the map." : "Some of them can't be placed on the map.") : ""}`.trim();
     case "whole":
       return t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) });
   }
@@ -129,7 +129,7 @@ export function shortTells({ tells }: Pick<WorldSourceNow, "tells">, now: number
     case "quiet":
       return t(tells.newestAt ? "nothing new for a long time" : "its list is empty");
     case "partial":
-      return tells.unread ? t("some couldn't be read") : t("some can't be placed on the map");
+      return tells.unread ? t("some couldn't be read") : t(tells.sea ? "those for the sea only in words" : "some can't be placed on the map");
     case "whole":
       return null;
   }

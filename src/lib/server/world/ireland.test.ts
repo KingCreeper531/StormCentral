@@ -48,7 +48,7 @@ describe("Ireland", () => {
     expect(tells).toBe("partial");
     expect(warnings).toHaveLength(2);
     expect(warnings.find((w) => w.names["en-GB"] === "Yellow Gale")).toMatchObject({
-      danger: "wind", level: { word: "Yellow" }, area: null, where: ["From Roche's Point to Slyne Head to Fair Head"], ends: "2026-12-30T23:59:00.000Z", url: "https://www.met.ie/warnings",
+      danger: "wind", level: { word: "Yellow" }, area: null, atSea: true, where: ["From Roche's Point to Slyne Head to Fair Head"], ends: "2026-12-30T23:59:00.000Z", url: "https://www.met.ie/warnings",
     });
     // Its text is HTML, written as text.
     expect(JSON.stringify([...Object.values(words)])).toContain("Westerly winds will reach force 6 or higher at times.");
