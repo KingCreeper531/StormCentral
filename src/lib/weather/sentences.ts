@@ -583,8 +583,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     // Rain now in an hour of snow says when the snow goes on: "Rain now, over by 8 PM" hid it.
     if (!f.current.snowsOn && !dangers.length && !isStormCode(word) && !isIce(word ?? 0) && (kind === "rain" || (kind === "snow" && kindOf(f, here) === kind))) turns = turnOf(f, kind, later);
     if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, now, turns ? [turns] : dangers, t, !!turns || (kind === "snow" && dangerOf(f, dangers[0]!) === "heavy") || isStormCode(word) || isIce(word ?? 0) || isDangerKind(kindOf(f, here)));
-    // Nor is snow over by the end of the rain after it.
-    else first = over == null || (stop != null && stop !== over) || (kind === "snow" && kindOf(f, later.filter((h) => h.falls).slice(-1)) === "rain") ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
+    // Nor is snow over by the end of the rain after it, unless its word has rain too: "Rain and snow".
+    else first = over == null || (stop != null && stop !== over) || (kind === "snow" && word !== 68 && word !== 69 && kindOf(f, later.filter((h) => h.falls).slice(-1)) === "rain") ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {
     first = say.noDry ? "" : flat(f, now, list) ? drySentence(f, say, night, morning, end) : littleSentence(f, say, night, morning, end, list);
   } else {

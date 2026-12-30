@@ -3,7 +3,7 @@ import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import { translator } from "../i18n/core";
 import { dayLimit } from "./amounts";
-import { dayDetail, hourDetail, hourLimit } from "./forecast-detail";
+import { dayDetail, hourDetail, hourLimit, spoken } from "./forecast-detail";
 import { hourWord } from "./hour-word";
 import { UNIT_PRESETS } from "./units";
 import { skyName } from "./hour-row";
@@ -208,4 +208,9 @@ it("no limit where it calms wrongly: ice, thunder, and warm days with little in 
   expect(day({ c: 12 })).toMatch(/The forecast has about .* no more than/);
   expect(day({ c: 25 })).toMatch(/The forecast has about [\d.]+ in\. \| High/);
   for (const code of [66, 95]) expect(day({ code, c: 1 })).not.toMatch(/no more than|forecast has/i);
+});
+
+it("read aloud, a title that ends with \"3 a.m.\" has one full stop, in Spanish too", () => {
+  expect(spoken({ title: "Lluvia hasta las 3 a.m.", lines: ["99% de probabilidad."] })).toBe("Lluvia hasta las 3 a.m. 99% de probabilidad.");
+  expect(spoken({ title: "Rain until 3 AM", lines: ["99% chance.", "Down to 30°."] })).toBe("Rain until 3 AM. 99% chance. Down to 30°.");
 });

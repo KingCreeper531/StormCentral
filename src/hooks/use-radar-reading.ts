@@ -39,7 +39,7 @@ const BACK_MIN = 40;
 
 /**
  * What the radar shows around the place, in words. From NOAA's mosaic, whichever radar or moment the map shows: its
- * newest scan and one about a quarter of an hour older; in Europe and Brazil from the pictures our server makes (radar/own). Null while there's nothing to say yet, and for a past date.
+ * newest scan and one about a quarter of an hour older; where our server makes the pictures of other countries (radar/own), from those. Null while there's nothing to say yet, and for a past date.
  */
 export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: PageStorm | null = null): ReadingSaid | null {
   const t = useT();

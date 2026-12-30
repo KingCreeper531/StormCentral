@@ -2,7 +2,7 @@
  * The addresses of the radar pictures our own server makes from other countries' data, and which of them there are. For
  * both sides. A new country is an entry in OWN_SOURCES here, one in intl.ts (its name and where it sees), its credit in credits.ts, and one on the
  * server (server/own-radar/service.ts: where its files are and how they're read). Its own terms and its map projection
- * have a file each beside this one (europe.ts, brazil.ts).
+ * have a file each beside this one (europe.ts, brazil.ts, italy.ts, singapore.ts).
  */
 
 import { IT_BOX } from "./italy";
@@ -10,7 +10,7 @@ import { IT_BOX } from "./italy";
 /** The pages inside the Android and desktop apps ask the website, as for the living map (living/now.ts). */
 const FROM = process.env.NEXT_PUBLIC_LIVING_FROM ?? "";
 
-export const OWN_SOURCES = ["opera", "brazil", "italy"] as const;
+export const OWN_SOURCES = ["opera", "brazil", "italy", "singapore"] as const;
 export type OwnSourceId = (typeof OWN_SOURCES)[number];
 export const isOwnSource = (v: unknown): v is OwnSourceId => (OWN_SOURCES as readonly unknown[]).includes(v);
 
@@ -18,7 +18,7 @@ export const isOwnSource = (v: unknown): v is OwnSourceId => (OWN_SOURCES as rea
  * The box a source's tiles cover, [w, s, e, n]: wider than its picture, for the land around that no radar of it sees. Without
  * stripes it would look dry beside striped neighbors (Russia, Egypt, Argentina). No other radar of ours is in it.
  */
-export const OWN_BOXES: Record<OwnSourceId, [number, number, number, number]> = { opera: [-35, 25, 62, 76], brazil: [-83, -56, -30, 13], italy: IT_BOX };
+export const OWN_BOXES: Record<OwnSourceId, [number, number, number, number]> = { opera: [-35, 25, 62, 76], brazil: [-83, -56, -30, 13], italy: IT_BOX, singapore: [95, -8, 113, 9] };
 
 /** Europe's picture without Italy (italy.ts), in addresses. */
 export const CUT = "opera.it";
