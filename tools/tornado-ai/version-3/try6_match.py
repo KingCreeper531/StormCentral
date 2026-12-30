@@ -60,6 +60,7 @@ def day(a):
 if __name__ == "__main__":
     rows, work, out = sys.argv[1:]
     q = pd.read_parquet(rows)
+    q["n"] = np.arange(len(q))  # a few rows share day, time and id
     with Pool(4) as p:
         o = pd.concat(p.map(day, [(g, work, d) for d, g in q.groupby("day")], chunksize=1), ignore_index=True)
     o.to_parquet(out, index=False)

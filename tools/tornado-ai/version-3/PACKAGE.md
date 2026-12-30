@@ -90,3 +90,5 @@ The parent session's yes at 13:31, the keeper's at 13:32 UTC with one change (th
 - Rehearsals ask all four conditions, 200 rounds each way.
 
 **Tried without any outcome** (tornadoes drawn by lot from version 2's own rows): numbers by lot pass in none of 16 rounds and lose about 8 of 700 tornadoes; one number with a real sign brings 290 to 394 and passes. On one day of `teach`, rows made one minute later than the list's own all find their own storm and its numbers.
+
+**`try7a.py`** (written 2026-12-30 while the days were being read, before any number): T for the radar-only rows, then the pairs. Rows of version 2 without T, A or W stay out, for all voices alike. On two days of `teach` it gives each kept network's word again, without any difference. Tried on made-up tornadoes: a voice that knows nothing stands at about -5 (the list wins 53.5 of its own pairs), the list's own chance at 0.

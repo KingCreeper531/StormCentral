@@ -84,7 +84,7 @@ class Data:
             k, o = self.apart[:, f], self.fold == f
             ws.append(W.fit(x[k], off[k], y[k], STRENGTH))
             h[o] += x[o] @ ws[-1]
-        n, z = self.q[["day", "t", "lat", "lon", "east", "north", "id"]].copy(), self.base.copy()
+        n, z = self.q[["n", "day", "t", "lat", "lon", "east", "north", "id"]].copy(), self.base.copy()
         z[self.on] = h
         dx, dy = np.nan_to_num(ahead * self.e + side * self.n), np.nan_to_num(ahead * self.n - side * self.e)
         la, lo = n.lat.to_numpy(float).copy(), n.lon.to_numpy(float).copy()
@@ -147,7 +147,7 @@ def one(a):
 if __name__ == "__main__":
     what, table, folder, *a = sys.argv[1:]
     DATA = d = Data(table, folder)
-    old_list = d.q[["day", "t", "lat", "lon", "east", "north", "id"]].assign(score=d.base)
+    old_list = d.q[["n", "day", "t", "lat", "lon", "east", "north", "id"]].assign(score=d.base)
     OLD, level = d.count(old_list)
     print(len(d.tor), "tornadoes,", sum(x["ef"] >= 2 for x in d.tor), "of EF2 and stronger;", d.on.sum(), "rows from the border on")
     if what == "rehearse":
