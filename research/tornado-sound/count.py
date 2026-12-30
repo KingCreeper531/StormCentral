@@ -16,7 +16,7 @@ for z in'ab':
 for k,v in M.items(): A[k]=v
 c75=lambda s:np.minimum(s,75)
 A['c1']=c75(A.d1);A['c3']=c75(A.d3)
-RADAR=dict(dist=6,rank=2,rv=8,llrot=12,rrange=25,c1=25,c3=15)
+RADAR=dict(dist=6,rank=2,rv=8,llrot=12,rrange=25,c1=25,c3=15,ln=1)      # ln: listed rotations within 100 km, factor 2
 cyc=lambda x,y,n:np.minimum(abs(x-y),n-abs(x-y))
 def pairs(A,wind=True,ctl=None,cas=None,wide=1.):
     cal=dict(RADAR);
@@ -27,12 +27,13 @@ def pairs(A,wind=True,ctl=None,cas=None,wide=1.):
         d=abs(X-x);ok=np.flatnonzero((d<=1).all(1)&(cyc(b.h.values,a.h[i],24)<=4)&(cyc(b.doy.values,a.doy[i],365)<=60));ok=ok[np.argsort((d[ok]**2).sum(1))][:4]
         out+=[(i,b.index[j],1/len(ok)) for j in ok]
     return pd.DataFrame(out,columns=['i','j','w'])
-def auc(A,P,m,n=2000,seed=1):
+def auc(A,P,m,n=2000,seed=1,draws=False):
     v=A[m];x=v.loc[P.i].values;y=v.loc[P.j].values;s=(x>y)+.5*(x==y);w=P.w.values
     bl=A.block;u,inv=np.unique(np.r_[bl.loc[P.i].values,bl.loc[P.j].values],return_inverse=True);bi,bj=inv[:len(P)],inv[len(P):]
     r=np.random.default_rng(seed);o=[]
     for _ in range(n):
         c=np.bincount(r.integers(0,len(u),len(u)),minlength=len(u));q=w*c[bi]*np.where(bi==bj,1,c[bj]);o.append((q*s).sum()/q.sum())
+    if draws: return 100*(w*s).sum()/w.sum(),100*np.array(o)
     return 100*(w*s).sum()/w.sum(),*(100*np.percentile(o,[2.5,97.5]))
 def shuffled(A,P,m,n=1000,seed=2):
     # the labels dealt out by chance within every group of a case and its controls
@@ -46,13 +47,20 @@ def show(t,A,P,m,**k):
     print(f'{t:46s} {m:14s} %5.1f [%.1f,%.1f]'%auc(A,P,m,**k),'cases',P.i.nunique(),'days',A.day.loc[P.i].nunique(),'controls',P.j.nunique())
 over=(A[['dist','d1','d2','d3']].min(axis=1)<20)
 if __name__=='__main__':
-    P=pairs(A);N=pairs(A,wind=False);print('cases usable',int((A.case==1).sum()),'with a matched control',P.i.nunique())
+    P=pairs(A);N=pairs(A,wind=False)
+    if which=='count' and '--wide' in sys.argv: P=pairs(A,wide=1.5);N=pairs(A,wind=False,wide=1.5)
+    print('cases usable',int((A.case==1).sum()),'with a matched control',P.i.nunique())
     ms=list(M) if which=='open' else [sys.argv[2]]
     for m in ms:
         show('matched on radar only',A,N,m);show('matched on radar and wind',A,P,m)
+    print('-- the same in the hour before, same pairs')
+    for m in ms:
+        z=m[0];A['before']=A[f'r_{z}q'];x,dx=auc(A,P,m,draws=True);y,dy=auc(A,P,'before',draws=True);d=np.percentile(dx-dy,[2.5,97.5])
+        print(f'{m:14s} {x:5.1f}, the hour before {y:5.1f}, difference {x-y:+.1f} [{d[0]:+.1f},{d[1]:+.1f}]',end='')
+        print(' (level: has to be above 0)' if m.endswith('level') else ' (change: told beside)')
     for m in ms: shuffled(A,P,m)
     print('-- the match itself (should be near 50)')
-    for m in list(RADAR)+['h_w','r_w']: show('balance',A,P,m,n=300)
+    for m in list(RADAR)+['h','doy','h_w','r_w']: show('balance',A,P,m,n=300)
     if which=='count':
         m=ms[0];z,p,k=m.split('_')
         print('-- told beside it, not for the bar')

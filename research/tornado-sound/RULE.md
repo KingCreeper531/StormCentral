@@ -8,12 +8,14 @@
 
 **Changed before any count, the same day.** The first version of this page took all days of 2010 to 2016. The keeper of the shut test days closed 2013, 2014 and 291 days of 2015 and 2016; they were cut from every list by a program and deleted. Seen of them before that: ten of the 16 sample recordings named above (days 2013-04-17, 05-28 twice, 05-30, 2014-02-21, 04-25, 04-27, 04-29, 09-02, 10-14), one of 2015-12-27 that came empty, one or two rows of lists that showed their columns, and totals over all years. No comparison of storms was made. At the keeper's wish the match also takes hour and season, the stretch ends before touchdown, and labels are dealt out by chance as a test.
 
+**Added before any comparison, at the keeper's wish:** the number of storms around in the match, the same question asked of the hour before, and balance lines for both and for the hour of the day. Cases had more storms around (listed rotations within 100 km: middle 11 against 7), so this mattered.
+
 ## Data
 - Microphones: networks TA and N4, channel BDF, 40 samples a second, east of 107 W. Days (12 to 12 UTC): all of 2010 to 2012 and the 440 free days of 2015 and 2016. No case or control reaches into a shut day, from 95 minutes before to 65 after.
 - Tornadoes: SPC's list. Rotation: NCEI's list of the radars' mesocyclones (MDA), strength 5 or more, within 80 nautical miles of the radar.
 - **Case**: first tornado within 50 km of a running microphone (no other within 50 km of it in the 90 minutes before), with a listed rotation within 15 km of touchdown from 15 minutes before to 5 after. One per microphone and 30 minutes.
 - **Control**: the strongest listed rotation of its hour within 50 km of a microphone, with no tornado within 75 km of it and none within 50 km of the microphone from 90 minutes before to 60 after. Its time takes the place of touchdown.
-- By radar alone (no sound looked at) up to 6 controls per case were picked, up to 2 more with a report of hail of 1 inch or more or of damaging wind within 20 km and 30 minutes. Each is picked once. 245 cases, 1,436 and 303 controls.
+- By radar alone (no sound looked at) up to 6 controls per case were picked, up to 2 more with a report of hail of 1 inch or more or of damaging wind within 20 km and 30 minutes. Then up to 5 more per case that also have as many storms around. Each is picked once. 245 cases; 1,436, 303 and 374 controls.
 
 ## Days
 Blocks of 7 days (12 to 12 UTC, counted from January 1, 2010). Every third block is to **choose** on (72 cases, 40 days), the others are to **count** on, once (173 cases, 71 days). A case only meets controls of the same part.
@@ -26,7 +28,7 @@ Travel time: time counts as the sound **arrives**, as a live alarm would have it
 Left out: less than 90 % of the 30 minutes or 80 % of the hour before recorded, or the instrument at its limit.
 
 ## Match
-A case is compared with up to 4 controls of its part that lie within: distance 6 km; strength 2 ranks; largest rotation 8 knots; lowest-level rotation 12 knots; radar range 25 nautical miles; nearest rotation to the microphone 30 to 20 minutes before within 25 km, in the last 10 minutes within 15 km (beyond 75 km counts as 75); hour of the day by the sun 4 hours; season 60 days; **wind**: median power at 0.04 to 0.12 Hz, where wind drives the pressure at the ground, within 3 dB in the last 30 minutes and 5 dB in the hour before. If fewer than 60 % of the usable cases to choose on find a control, all limits are widened by half, for both parts.
+A case is compared with up to 4 controls of its part that lie within: distance 6 km; strength 2 ranks; largest rotation 8 knots; lowest-level rotation 12 knots; radar range 25 nautical miles; nearest rotation to the microphone 30 to 20 minutes before within 25 km, in the last 10 minutes within 15 km (beyond 75 km counts as 75); hour of the day by the sun 4 hours; season 60 days; listed rotations within 100 km of the microphone in the 30 minutes before (all rows, plus one) within a factor of 2; **wind**: median power at 0.04 to 0.12 Hz, where wind drives the pressure at the ground, within 3 dB in the last 30 minutes and 5 dB in the hour before. If fewer than 60 % of the usable cases to choose on find a control, all limits are widened by half, for both parts.
 
 Few of these stations had a wind gauge, so the microphone's own wind noise stands for the wind. It may also hold pressure waves of the storm itself; the result without wind matching is therefore told as well.
 
@@ -39,6 +41,7 @@ On the days to choose on, the measure with the highest figure under the full mat
 - Lower end 55 or more and figure 60 or more: worth going on; thunder must then be told apart first.
 - If it is closed and the upper end is 60 or more, only a big signal is ruled out, and that has to be said.
 - Anything between: a weak signal, not worth it alone.
+- **The hour before.** The same band as a level 90 to 35 minutes before is asked of the same pairs. If the chosen measure is a level, its figure has to be higher, with the range of the difference above zero; otherwise the answer is no, whatever the bar says. For a change it is told beside.
 - If the measure reaches the bar on radar alone but not with wind matched, the answer is no.
 
 Told beside it, without weight for the bar: without wind matching; no rotation within 20 km of the microphone at any time; only controls with hail or wind reports; EF1+, EF2+; 0 to 15, 15 to 30, 30 to 50 km; the three 10-minute pieces; the labels dealt out by chance within every group, 1,000 times, which has to give 50; the other seven measures.
@@ -46,4 +49,6 @@ Told beside it, without weight for the bar: without wind matching; no rotation w
 **Not covered.** One microphone can't tell where a sound comes from, as an array can. Thunder is not matched. Touchdown times in SPC's list can be off by minutes. Storms with an earlier tornado nearby are left out.
 
 ## How many are left (radar, hour and season alone, no sound)
-To choose on: 63 of 72 cases keep a control (38 days). To count on: **160 of 173** (69 days, middle number of controls 6). The wind match will cost some more. With about 110 cases the range is about 7 to each side: a true 62 passes the bar one time in two, a true 66 nearly always, and 80, what a big jump would take, can't be missed. A true 55 to 60 would stay unseen.
+To choose on: 60 of 72 cases keep a control (38 days). To count on: **151 of 173** (68 days, middle number of controls 4). The wind match will cost some more. With about 100 cases the range is about 7 to each side: a true 62 passes the bar one time in two, a true 66 nearly always, and 80, what a big jump would take, can't be missed. A true 55 to 60 would stay unseen.
+
+The USArray is gone. A yes would be a finding, and nothing for the app by itself.
