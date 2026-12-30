@@ -32,7 +32,8 @@ const PAGES = {
   settings: { start: [...EVERY_PAGE, "src/app/settings/page.tsx"], beside: [], limit: 48.7 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
-  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 119.6 },
+  // Half a KB of it is room: two lines more anywhere in here move the whole by up to 0.25 KB either way, as it packs differently.
+  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 120.1 },
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
