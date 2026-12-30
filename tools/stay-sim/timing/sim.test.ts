@@ -1,4 +1,4 @@
-import { deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync } from "node:zlib";
 import { mkdtempSync, readFileSync, existsSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -50,7 +50,7 @@ function zip(files: Buffer[]): Buffer {
   for (const f of files) {
     const body = deflateRawSync(f); const head = Buffer.alloc(31);
     head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(8, 8); head.writeUInt16LE(1, 26);
-    const row = Buffer.alloc(47); row.writeUInt32LE(0x02014b50, 0); row.writeUInt16LE(8, 10); row.writeUInt32LE(body.length, 20); row.writeUInt32LE(f.length, 24); row.writeUInt16LE(1, 28); row.writeUInt32LE(at, 42);
+    const row = Buffer.alloc(47); row.writeUInt32LE(0x02014b50, 0); row.writeUInt16LE(8, 10); row.writeUInt32LE(crc32(f), 16); row.writeUInt32LE(body.length, 20); row.writeUInt32LE(f.length, 24); row.writeUInt16LE(1, 28); row.writeUInt32LE(at, 42);
     parts.push(head, body); table.push(row); at += head.length + body.length;
   }
   const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(at, 16);

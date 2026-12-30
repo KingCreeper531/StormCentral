@@ -17,3 +17,5 @@ export const writeFile = (p, d) => {
   if (globalThis.__crash === "norename") return new Promise(() => {});
   return Promise.resolve();
 };
+export const writeFileSync = (p, d) => void disk().set(base(p), { data: enc(d), mtimeMs: Date.now() });
+export const renameSync = (a, b) => { const f = disk().get(base(a)); if (!f) throw no(); disk().set(base(b), f); disk().delete(base(a)); };

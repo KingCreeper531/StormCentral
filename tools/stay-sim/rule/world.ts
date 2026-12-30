@@ -1,3 +1,4 @@
+import { crc32 } from "node:zlib";
 /** A made-up service with a history of messages: what is true at each moment, what its list names, and which files answer. */
 export const MIN = 60_000, HOUR = 60 * MIN;
 export function rng(seed: number) {
@@ -118,7 +119,7 @@ export function zipOf(files: Buffer[]): Buffer {
   files.forEach((f, i) => {
     const name = Buffer.from(`f${i}.xml`);
     const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt32LE(f.length, 18); h.writeUInt32LE(f.length, 22); h.writeUInt16LE(name.length, 26);
-    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt32LE(f.length, 20); c.writeUInt32LE(f.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(at, 42);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt32LE(crc32(f), 16); c.writeUInt32LE(f.length, 20); c.writeUInt32LE(f.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(at, 42);
     parts.push(h, name, f); table.push(c, name); at += 30 + name.length + f.length;
   });
   const size = table.reduce((n, b) => n + b.length, 0);
