@@ -59,3 +59,15 @@ On a list that knows nothing else the package brought 5.1 more right of 100 mark
 
 ## Still to be had before it is read
 Version 2's rows on the 308 days down to the border, without any outcome: 232 days from the joining session's tables, 55 from the exam's rows, and 21, all of the 140 reserve days, whose path 1 chance is the column `second6` of `storms/reserve-140.parquet` (tornado-tables; the list's own place, so `at_tornado` first), not from the frozen `marks.py`. Its final second step learned from days within 3 days of 13 of them (the keeper, 03:36 UTC). The column is each day's own fold: scored again with `both-places-second-fold0` to `4`, the own fold's model gives the stored chances to 0.00005 on all 18 days with a chance above 0.05 (no such row on the other three), and no other model comes nearer than 0.003 on them (03:39 UTC, no outcome read). Path 2 and the line speak by the day's fold. The stored tables begin at a chance of 0.2; the lower ones have to come from the two paths' own tables.
+
+## The order after tries 3 and 4: proposal, 2026-12-30 13:35 UTC, waits for the keeper
+Asked by the parent session and wished by the keeper: first whether anything of ours stands **on top of version 2,** then more days and larger readings. The reading of the 308 days serves two questions at once, so it comes next, 13 machine hours, and the extra try (5) and the 572 other old days wait.
+
+1. **The package's brake (try 6),** as above.
+2. **An early look with the network there is now ("try 7a").** T of the best form after tries 3 and 4, learned on `teach`, seeds 1 to 3, their mean, at the same chance of the list that is left after try 6. Rows and pairs as in the rule's try 5: from half the level of that list on, log odds at most 0.2 apart, less the old line's share. A and W stand beside it in the same pairs.
+   - **3 or more in the middle:** the extra try with the old days runs, and the grown network answers try 7 once, as written.
+   - **Under 3: T ends there.** No extra try, no 572 days, no larger network. Why 3: try 7 asks 5 of the grown network. By try 2's line today's network has about three quarters of what the grown one would have (+16 of +21), so 5 there is 3 to 4 here. Below 3 the grown one would most likely fail too.
+   - The range is shown and decides nothing here: a pass only allows more work. The 99% range is asked in try 7.
+3. This is a ninth try of ten. One is left for a named mistake.
+
+**Weak point:** try 7 and 7a use the same 308 days, so T could get past by the same luck twice. A pass in both is therefore worth less than two; the gate and block 2 are other days.

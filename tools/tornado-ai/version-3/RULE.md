@@ -107,3 +107,5 @@ How it is done, by the builder:
 - The first chance of the old days' rows, for the last layer, comes for a left-out fold f from the one forest learned without f (the same that speaks for f itself).
 - The old days' pictures stay unlabelled until the keeper's word in the ledger.
 - A larger network isn't part of it. It would need a rule of its own, pushed before try 5.
+
+**Added 2026-12-30, 13:30 UTC, before the extra try has run (the keeper):** after try 2 the line at +14 is nearly certain and says little (+21.3 already, the old networks at +14). **The condition that means something is "2 more than from `teach` alone".** Both stay as they are. The networks without pictures rise by themselves by about 1.4 a doubling.

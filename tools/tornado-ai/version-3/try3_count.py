@@ -1,4 +1,4 @@
-"""Tries 3 and 4 (TRY-3-4.md).   RADAR=… python try3_count.py <folder of pack> <out of try2_learn.py> <out of try3_learn.py>"""
+"""Tries 3 and 4 (TRY-3-4.md).   RADAR=… python try3_count.py <folder of pack> <out of try2_learn.py> <out of try3_learn.py> <tables of nets.py…>"""
 import sys
 
 import numpy as np
@@ -6,7 +6,7 @@ import pandas as pd
 
 import try2_count as C
 
-folder, two, three = sys.argv[1:]
+folder, two, three, *OLD = sys.argv[1:]  # OLD: tables of nets.py (day, row, A, W)
 m, got = C.load(folder, two)
 read = lambda w, s: m[["day", "row"]].merge(pd.concat([pd.read_parquet(f"{three}/{w}-{s}-{f}.parquet") for f in range(5)]), on=["day", "row"], how="left", validate="one_to_one")
 more = {w: [read(w, s) for s in (1, 2, 3)] for w in (3, 4)}
@@ -20,6 +20,11 @@ for name, k in (("NEAR THE MARKS (this decides)", j), ("without the three bigges
     v = {n: C.lead(m[k], [x[k] for x in q], times) for n, q in z.items()}
     for n, q in z.items():
         print(f"  {n}: {v[n][0]:+.1f}, each seed {[round(C.lead(m[k], [x[k]], times[:, :1])[0], 1) for x in q]}")
+    p = pd.concat([pd.read_parquet(f) for f in OLD]).drop_duplicates(["day", "row"])
+    p = m[["day", "row"]].merge(p, on=["day", "row"], how="left")
+    for n in "AW":
+        on = k & p[n].notna().to_numpy()
+        print(f"  beside: old network {n} {C.lead(m[on], [p[n].to_numpy(float)[on]], times[:, :1] * 0 + 1)[0]:+.1f} on {on.sum()} of {k.sum()} rows")
     best = max(("T alone", "try 3: T, R"), key=lambda n: v[n][0])
     for a, b in (("try 3: T, R", "T alone"), ("try 4: T, R, H", best)):
         r = np.percentile(v[a][1] - v[b][1], [0.5, 5, 95, 99.5])

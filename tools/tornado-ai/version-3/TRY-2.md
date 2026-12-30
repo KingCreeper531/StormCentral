@@ -73,6 +73,7 @@ Another machine has read them, and they are too large to hand over. So only the 
 - **All three conditions hold:** all less half +2.7 (2 asked), half less a quarter +4.8, the line at +21.3 (+14 asked). The line decides; 2 pairs mean little by themselves. Without the three biggest days +20.0, each way of learning alone +21.5 and +21.1. All in `try2.txt`.
 - **What it says:** this network gets better with more days, about 3.4 pairs of 100 for each doubling, and nothing shows yet that it stops.
 - **What it doesn't say: that version 3 gains by it.** The bar was fixed against a list without a network, and there our **old networks A and W already stand at +14.2 and +14.7** on the same rows (`try2_check.py`). T with all days is 2 pairs ahead of them, its three seeds together 3. Both are in the package already. What more days could add on top is the way from +16 to about +21, if the line holds.
+- **The networks without any picture have a slope of their own,** +1.4 a doubling and +4.8 at 2.8 times. So the pictures give about +2 of the +3.4 a doubling, and about +16 of the +21. Roughly, because those were made on 419 days and with 5 parts.
 - The bar of +14 was thus nearly met before any new day, and I didn't see that when I wrote it. The old network's place in these pairs should have stood beside the bar.
 - By my own table (`../VERSION-3.md`) 5 more pairs are worth hardly anything at the marks. Tries 7 and 8 ask that question.
 - The pass of each network is picked on the fold it is judged on, so all points flatter a little.

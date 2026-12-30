@@ -19,4 +19,6 @@ The same inner layer, one last layer for each aim. Only aims, never inputs. Made
 - **R stays in** if try 3 is 2 or more above T alone (+16.1). **H stays in** if try 4 is 2 or more above the better of T alone and try 3.
 - Single seeds of one network lie about 1 apart, so the mean of three wanders by about 0.5 and a difference of two such means by 0.7. 2 is well beyond that.
 
+**Beside every number stand the old networks A and W in the same pairs,** +14.2 and +14.7 (the keeper, 13:22 UTC). A gain that only brings T to where A and W are is none for version 3.
+
 Shown beside it, deciding nothing: without the three biggest days; how well R1, R2 and H are foreseen on the left-out folds, so that a no can be told from an aim that was never learned.
