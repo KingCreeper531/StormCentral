@@ -133,10 +133,39 @@ describe("a forecast's snow where it's too warm for it", () => {
     expect(read(rain, "es")).toMatch(/ Nieve desde las 10/);
     // Snow at 10, rain from 11 to 1 PM, snow again for two hours; and for one.
     const spell = forecast(1);
-    for (const i of [11, 12, 13]) spell.hourly.code[i] = 61;
-    expect(read(spell)).toMatch(/^Snow now(\.|, over by 3 PM PST\.)/);
-    spell.hourly.code[14] = 61;
-    expect(read(spell)).toMatch(/^Snow now, rain from 10 AM PST\./);
+    const codes = (...list: number[]) => read({ ...spell, hourly: { ...spell.hourly, code: n.map((i) => (i >= 10 && i <= 15 ? list[i - 10]! : 3)) } } as Forecast);
+    expect(codes(71, 61, 61, 71, 71, 71)).toMatch(/^Snow now, over by 3 PM PST\./);
+    // One hour of it again, fewer hours than of rain, and rain at the end: the rain is named.
+    for (const list of [[71, 61, 61, 61, 61, 71], [71, 61, 61, 61, 71, 71], [71, 61, 71, 71, 71, 61]]) expect(codes(...list)).toMatch(/^Snow now, rain from 10 AM PST\./);
+    // Snow now in an hour of rain, with rain after it: "over by" would be the rain's.
+    expect(codes(61, 61, 61, 61, 61, 61)).toMatch(/^Snow now\./);
+  });
+
+  it("a word in doubt names the turn however little falls, by what it says itself, and after a pause", () => {
+    const reports = {
+      airport: (what: string) => `${what} possible now. Nothing was falling at Kansas City airport, 2 mi away, 9 min ago.`,
+      radar: (what: string) => `${what} possible now. Radar shows none here.`,
+    };
+    for (const said of Object.values(reports)) {
+      const doubt = (what: "Rain" | "Snow", list: number[], mm: number) => {
+        const f = forecast(1);
+        const codes = n.map((i) => (i >= 10 && i < 10 + list.length ? list[i - 10]! : 3));
+        f.hourly = { ...f.hourly, code: codes, precip: codes.map((c) => (c > 50 ? mm : 0)), precipProb: codes.map((c) => (c > 50 ? 90 : 3)), snowfall: codes.map((c) => (c === 71 ? mm * 0.7 : 0)) };
+        f.minutely15!.precip = f.minutely15!.time.map((s) => f.hourly.precip[Math.ceil((s - start) / HOUR)]! / 4);
+        f.current = { ...f.current, code: 3, falls: false, reported: { named: now * 1000 + 1, what: "", instead: what === "Snow" ? 71 : 61, say: () => said(what) } } as unknown as Forecast["current"];
+        return (["en", "es"] as const).map((lang) => quietHeading(f, { t: translator(lang), units: UNIT_PRESETS.imperial, now: now * 1000 })!.replace(/\s/g, " "));
+      };
+      for (const mm of [0.2, 2]) {
+        const [en, es] = doubt("Rain", [61, 61, 71, 71, 71, 71], mm);
+        expect(en).toContain(`${said("Rain")} Snow from 11 AM PST.`);
+        expect(es).toContain(`${said("Rain")} Nieve desde las 11`);
+        // A dry spell between them.
+        expect(doubt("Rain", [61, 3, 3, 71, 71, 71], mm)[0]).toContain(`${said("Rain")} Snow from noon PST.`);
+        // The National Blend's snow is the word, the hour's own is rain: snow isn't said twice.
+        expect(doubt("Snow", [61, 71, 71, 71], mm)[0]!.match(/snow/gi)).toHaveLength(1);
+        expect(doubt("Snow", [71, 71, 61, 61], mm)[0]).toContain("Rain from 11 AM PST.");
+      }
+    }
   });
 
   it("where the Blend has snow too, and colder, the snow stays; at 3 °C and more in both it's rain without centimeters", () => {
