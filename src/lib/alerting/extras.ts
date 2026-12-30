@@ -26,6 +26,7 @@ import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { clockAt, clockAround, clockBy, formatTemp, formatWind, hashId } from "./format";
 import { isOver } from "./told";
+import { tomorrowFor, withHours } from "./tomorrow";
 import { knownList, type WarnedList } from "./known-list";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
@@ -234,6 +235,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
   const what = tr(cfg, dayFalls(f, i, now).kind);
+  /** "No rain expected." */
+  let none = false;
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
   else if (pop >= some) {
     // The likeliest hour still ahead today.
@@ -256,12 +259,16 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
     );
   } else if (!unsaid) {
     // The same line as on the page (`NO_CHANCE`).
-    parts.push(tr(cfg, pop < NO_CHANCE && !maybeWet(f, i, now) ? "No {what} expected." : "Little chance of {what}.", { what }));
+    none = pop < NO_CHANCE && !maybeWet(f, i, now);
+    parts.push(tr(cfg, none ? "No {what} expected." : "Little chance of {what}.", { what }));
   }
   const gust = d.gustMax[i];
   if (gust != null && gust >= 11) parts.push(tr(cfg, "Gusts to {wind}.", { wind: formatWind(gust, cfg.units.wind) }));
   const uv = d.uvMax[i];
   if (uv != null && uv >= 6) parts.push(tr(cfg, uv >= 8 ? "UV {uv} (very high)." : "UV {uv} (high).", { uv: Math.round(uv) }));
+  // Behind all of it, from noon on, what these words end before: the early hours of the next day.
+  const next = tomorrowFor(f, now, lang(cfg));
+  if (next && (!next.dry || none)) parts.push(withHours(next.text, (hour) => withArticle(clock(cfg, hour * 3_600_000, 0), { lang: lang(cfg), locale: "" })));
   // Spanish clock times end in a period ("3 p. m."), so a sentence ending in one mustn't get a second.
   return parts.map((p) => p.replace(/\.\.$/, ".")).join(" ");
 }
