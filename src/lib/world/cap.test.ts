@@ -146,6 +146,13 @@ describe("a real file of each kind", () => {
     expect(de("Severe", [["STURMBÖEN", "EXTREME HITZE"]]).leads).toBeUndefined();
     expect(de("Severe", [["<urgency>Immediate", "<urgency>Future"]]).leads).toBeUndefined();
     expect(holds(["ec-extreme-rain"], "ec")[0]!.leads).toBeUndefined();
+    // Red where the service itself speaks of danger to life or of acting now; its other levels don't.
+    for (const [as, name, color] of [["no", "no-blowing-snow", "; {};"], ["ie", "ie-gale-update", "; {};"], ["is", "is-snowstorm-allclear", "<value>{}</value>"], ["fi", "fi-sea-wind", "<value>{}</value>"], ["nz", "nz-watch", "<value>{}</value>"]] as const) {
+      const real = file(name);
+      const own = ["yellow", "orange", "red"].find((c) => real.toLowerCase().includes(color.replace("{}", c)))!;
+      const leads = (to: string) => !!readCap(real.replace(new RegExp(color.replace("{}", own), "gi"), color.replace("{}", to)), sourceOf(as)!).warnings[0]!.warning.leads;
+      expect([as, ...["yellow", "orange", "red"].map(leads)]).toEqual([as, false, false, true]);
+    }
   });
 
   it("never passes on a forecaster's name or address", () => {
