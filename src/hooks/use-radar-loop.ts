@@ -98,6 +98,10 @@ export interface RadarLoop {
   going: number;
   /** The frame it's going to, or else the one in view, when nothing but errors came for it: an empty map there isn't a dry one. It's asked for again with the next scan. */
   lost: RadarFrame | undefined;
+  /** A frame with an empty square in view where its picture didn't come: the one on the map, or any while the loop plays, so that it's said without a break. */
+  bare: RadarFrame | undefined;
+  /** All of those, by id. */
+  holes: ReadonlySet<string> | undefined;
   /** Another layer at the loop's times loads something for the frame it is going to: the loop goes there once all of it is in. */
   onWait: (layer: string, waits: boolean) => void;
   ready: boolean[];
@@ -335,6 +339,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const waits = useRef(new Set<string>());
   const [waited, setWaited] = useState(0);
   const [pictures, setPictures] = useState<boolean | null>(null);
+  const [holes, setHoles] = useState<BufferStatus["bare"]>();
 
   // Which frame shows, and in which list. A new list is settled while rendering (as React recommends for
   // adjusting state): after it, the map would get the new list with the old place in it for a moment,
@@ -414,6 +419,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
       setReady(s.ready);
       setFailed(s.failed);
       setPictures(s.pictures);
+      setHoles(s.bare);
       const loop = keysOf(placeRef.current.frames);
       if (placeRef.current.next && newestIsIn(loop, s.ready)) setIndex(loop.live - 1);
     },
@@ -532,6 +538,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     newestOnly,
     going: named ? going : -1,
     lost,
+    bare: holes?.size ? shown.find((f, i) => holes.has(f.id) && (playing || i === drawn.index)) : undefined,
+    holes,
     onWait,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,
