@@ -4,22 +4,23 @@
  * width). Phones show the visible panels in order, one column.
  */
 
+/** What they are called is in ./daily-panel-names: only the page's editor and a panel that failed say it, and this comes with every page. */
 export const DAILY_PANELS = [
-  { id: "storms", label: "Storms heading your way", col: "full", hint: "Shows when radar sees a strong storm coming" },
-  { id: "hero", label: "Current conditions", col: "main" },
-  { id: "nowcast", label: "Next 3 hours", col: "side" },
-  { id: "hourly", label: "Hourly forecast", col: "main" },
-  { id: "radar", label: "Radar", col: "side" },
-  { id: "severe", label: "Severe weather outlook", col: "full", hint: "Shows when you're in an SPC risk area" },
-  { id: "conditions", label: "Conditions", col: "main" },
-  { id: "outlook", label: "10-day forecast", col: "side" },
-  { id: "sunmoon", label: "Sun and moon", col: "main" },
-  { id: "notes", label: "Forecaster notes", col: "main", hint: "US only" },
-  { id: "climate", label: "Compared with normal", col: "side", hint: "US only" },
-  { id: "rainfall", label: "Rainfall and flooding", col: "main" },
-  { id: "fire", label: "Fire and smoke", col: "side" },
-  { id: "reports", label: "Reports near you", col: "full" },
-] as const satisfies readonly { id: string; label: string; col: DailyColumn; hint?: string }[];
+  { id: "storms", col: "full" },
+  { id: "hero", col: "main" },
+  { id: "nowcast", col: "side" },
+  { id: "hourly", col: "main" },
+  { id: "radar", col: "side" },
+  { id: "severe", col: "full" },
+  { id: "conditions", col: "main" },
+  { id: "outlook", col: "side" },
+  { id: "sunmoon", col: "main" },
+  { id: "notes", col: "main" },
+  { id: "climate", col: "side" },
+  { id: "rainfall", col: "main" },
+  { id: "fire", col: "side" },
+  { id: "reports", col: "full" },
+] as const satisfies readonly { id: string; col: DailyColumn }[];
 
 export type DailyPanelId = (typeof DAILY_PANELS)[number]["id"];
 export type DailyColumn = "main" | "side" | "full";

@@ -3,7 +3,8 @@
 import { LayoutGrid } from "lucide-react";
 import { useOpening } from "@/hooks/use-opening";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
-import { panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
+import type { DailyItem, DailyPanelId } from "@/lib/daily-layout";
+import { PANEL_NAMES } from "@/lib/daily-panel-names";
 import { dailySections } from "@/lib/daily-sections";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -132,7 +133,7 @@ const RENDER: Record<DailyPanelId, (c: PanelContext & { f: Forecast }) => React.
 /** One panel. A panel that fails hides itself and the rest keeps working; each tries again on a new place. */
 export function DailyPanel({ id, c }: { id: DailyPanelId; c: PanelContext }) {
   return (
-    <PanelBoundary name={panelInfo(id).label} resetKey={c.f ? `${c.f.lat},${c.f.lon}` : "loading"}>
+    <PanelBoundary name={PANEL_NAMES[id].label} resetKey={c.f ? `${c.f.lat},${c.f.lon}` : "loading"}>
       {c.f || OWN.has(id) ? RENDER[id](c as PanelContext & { f: Forecast }) : c.failed ? null : LOADING[id]?.(c)}
     </PanelBoundary>
   );
