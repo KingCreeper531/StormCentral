@@ -855,7 +855,7 @@ describe("a few hundred odd forecasts", () => {
       english.forEach((e, i) => {
         expect(!!e, `${where}: said in one language only`).toBe(!!spanish[i]);
         for (const x of [e, spanish[i]]) if (x) expect(x, where).not.toMatch(/—|NaN|undefined|null|Infinity|[{}!·]|\.\.|\s{2}|-0°|Invalid/);
-        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/(thunderstorms|freezing rain) .*from .*,/i.test(e) ? 170 : 120);
+        if (e) expect(e.length, `${where}: ${e}`).toBeLessThanOrEqual(/(thunderstorms|freezing rain|heavy snow) .*from .*,/i.test(e) ? 170 : 120);
         if (spanish[i]) expect(spanish[i], where).not.toMatch(/\b(rain|snow|dry|by|until|chance|wind|from|the|today|tonight|heavy|light|freezing|thunderstorms|breezy|windy|gusts|strong|sun|tomorrow|or)\b/i);
       });
       // Too old, or not about now.
@@ -871,18 +871,18 @@ describe("a few hundred odd forecasts", () => {
       if (quiet) {
         const [whole, ...rest] = quiet.split(/(?<=\.) (?=[\dDB-])/);
         // Behind the sentence of this part of the day, or an end or a beginning: a turn, or what the early morning has, each at an hour that has it.
-        const [, said0, behind] = /^((?:Dry|.*?(?: over by | from about |ittle chance|% chance of (?:rain|snow|rain or snow) (?:tonight|today|for the))).*?)((?:, (?:\d+% chance of )?(?:snow|rain|rain or snow|freezing rain|heavy snow|thunderstorms) (?:possible )?from (?!about)[^,]+)+)\.$/.exec(whole!) ?? [];
+        const [, said0, behind] = /^((?:Dry|.*?(?: over by | from about |ittle chance|% chance of (?:rain|snow|rain or snow) (?:tonight|today|for the))).*?)((?:, (?:\d+% chance of )?(?:snow|rain|rain or snow|freezing rain|heavy snow|thunderstorms) (?:possible |again )?from (?!about)[^,]+)+)\.$/.exec(whole!) ?? [];
         const said = said0 ? `${said0}.` : whole;
-        for (const [, what, at] of (behind ?? "").matchAll(/, (?:\d+% chance of )?(.+?) (?:possible )?from (.+?)(?=, |$)/g)) {
+        for (const [, what, at] of (behind ?? "").matchAll(/, (?:\d+% chance of )?(.+?) (?:possible |again )?from (.+?)(?=, |$)/g)) {
           count("behind");
           const has = (x: number) => H.code.some((c, i) => H.time[i]! * 1000 - HOUR === x && ((H.precip[i] ?? 0) >= 0.1 || (H.snowfall[i] ?? 0) >= 0.07 || c! >= 51) && (what === "thunderstorms" ? c! >= 95 : what === "heavy snow" ? [75, 86].includes(c!) : what === "freezing rain" ? [56, 57, 66, 67].includes(c!) : true));
           expect(has(when(at!, has)), `${where}: ${whole}`).toBe(true);
         }
         // Dangers to come stand before the milder rain; here they're read after it.
-        const item = String.raw`(?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:possible|(?:possible )?from (?!about)[^,]+)`;
+        const item = String.raw`(?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:now|possible|(?:possible |again )?from (?!about)[^,]+)`;
         const first = new RegExp(`^((?:${item}, (?!little))+)(.*)\\.$`, "i").exec(said!);
         const alone = new RegExp(`^${item}(?:, ${item})*\\.$`, "i").test(said!);
-        for (const [, p, what, maybe, at] of said!.matchAll(/(?:(\d+)% chance of )?(thunderstorms|freezing rain|heavy snow) (possible )?from (?!about)(.+?)(?=, |\.$)/gi)) {
+        for (const [, p, what, maybe, at] of said!.matchAll(/(?:(\d+)% chance of )?(thunderstorms|freezing rain|heavy snow) (?:again )?(possible )?from (?!about)(.+?)(?=, |\.$)/gi)) {
           const hour = spans.find((x) => x.from === when(at!, (y) => spans.some((x) => x.from === y && x.code != null && (/thunder/i.test(what!) ? x.code >= 95 : /heavy/i.test(what!) ? [75, 86].includes(x.code) : [56, 57, 66, 67].includes(x.code)))));
           expect(hour, `${where}: ${said}`).toBeDefined();
           // A figure or "possible" only where that hour isn't likely by itself, and they don't contradict each other.
@@ -920,9 +920,9 @@ describe("a few hundred odd forecasts", () => {
           expect(all >= 5 || list.some((x) => (x.p ?? 0) >= 5 || (x.mm ?? 0) >= 0.1 || x.snow || (H.snowfall[x.i] ?? 0) > 0 || (H.code[x.i] ?? 0) >= 51) || Q.some((x) => (x.mm ?? 0) >= 0.1), `${where}: ${head}: nothing at all`).toBe(true);
         } else if (/ from about /.test(head!)) {
           count("rain from");
-          const [, p, time, then] = /^(?:(\d+)% chance of )?.*?from about (.+?)((?:, (?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:possible(?=[,.])|(?:possible )?from .+?))*)\.$/.exec(head!)!;
+          const [, p, time, then] = /^(?:(\d+)% chance of )?.*?from about (.+?)((?:, (?:\d+% chance of )?(?:thunderstorms|freezing rain|heavy snow) (?:possible(?=[,.])|(?:possible |again )?from .+?))*)\.$/.exec(head!)!;
           // Each danger at an hour that has it.
-          for (const [, what, at] of (then ?? "").matchAll(/, (thunderstorms|freezing rain|heavy snow) (?:possible )?from (.+?)(?=, |$)/g)) {
+          for (const [, what, at] of (then ?? "").matchAll(/, (thunderstorms|freezing rain|heavy snow) (?:possible |again )?from (.+?)(?=, |$)/g)) {
             const has = (x: number) => H.code.some((c, i) => H.time[i]! * 1000 - HOUR === x && (what === "thunderstorms" ? c! >= 95 : what === "heavy snow" ? [75, 86].includes(c!) : [56, 57, 66, 67].includes(c!)));
             expect(has(when(at!, has)), `${where}: ${head}`).toBe(true);
           }

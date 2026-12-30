@@ -47,7 +47,8 @@ const PAGES = {
   radarMap: { start: HOME, beside: [FEED, [SEVERE, "src/components/radar/radar-map.tsx"]], limit: 418.4 },
   // Daily with notifications on, and always in the Android app: the checks' code comes with the page's own (alerts/alert-watcher).
   // Only what a warning needs: custom alerts, lightning, rain and the briefing (alerts/more-checks) and Android's widgets (alerts/keep-widget) come after it.
-  told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 141.5 },
+  // Daily's first sentence is in it too: it grew by what begins in the night before 9 AM.
+  told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 142 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
