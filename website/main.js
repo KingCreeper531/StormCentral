@@ -8,7 +8,6 @@
 (() => {
   "use strict";
 
-  const REPO = "KingCreeper531/StormCentral";
   const STORE = "https://apps.microsoft.com/detail/9P3SXT2T0CLQ";
   const WEB_APP = "https://app.stormcentralwx.com/";
 
@@ -365,21 +364,22 @@
   }
   $(`.dl[data-platform="${os === "ios" || os === "other" ? "web" : os}"]`)?.classList.add("is-you");
 
-  const mb = (bytes) => `${Math.round(bytes / 1048576)} MB`;
+  /** Empty when the size isn't known (functions/api/latest.js). */
+  const mb = (bytes) => (bytes ? `(${Math.round(bytes / 1048576)} MB)` : "");
 
   function applyRelease(rel) {
     const version = String(rel.tag_name || "").replace(/^v/, "");
     const exe = rel.assets?.find((a) => /^StormCentral-Setup-.*\.exe$/.test(a.name));
     const apk = rel.assets?.find((a) => /^StormCentral-[\d.]+\.apk$/.test(a.name));
-    // Until a release has a .dmg, the Mac button stays on the Releases page.
+    // Until a release has a .dmg, the Mac button stays on our page of versions.
     const dmg = rel.assets?.find((a) => /^StormCentral-[\d.]+\.dmg$/.test(a.name));
     if (exe) {
       $("#dl-exe").href = exe.browser_download_url;
-      $("#dl-exe-size").textContent = `(${mb(exe.size)})`;
+      $("#dl-exe-size").textContent = mb(exe.size);
     }
     if (dmg) {
       $("#dl-dmg").href = dmg.browser_download_url;
-      $("#dl-dmg-size").textContent = `(${mb(dmg.size)})`;
+      $("#dl-dmg-size").textContent = mb(dmg.size);
       if (os === "mac") setHero(dmg.browser_download_url, "Download for Mac");
     }
     // The same for the four Linux files, each named after its own kind of processor.
@@ -392,11 +392,11 @@
       const file = rel.assets?.find((a) => a.name.startsWith("StormCentral-") && a.name.endsWith(`-linux-${ending}`));
       if (!file) continue;
       $(`#dl-${id}`).href = file.browser_download_url;
-      $(`#dl-${id}-size`).textContent = `(${mb(file.size)})`;
+      $(`#dl-${id}-size`).textContent = mb(file.size);
     }
     if (apk) {
       $("#dl-apk").href = apk.browser_download_url;
-      $("#dl-apk-size").textContent = `(${mb(apk.size)})`;
+      $("#dl-apk-size").textContent = mb(apk.size);
       if (os === "android") setHero(apk.browser_download_url, "Download for Android");
       if (os !== "android" && os !== "ios") drawQr(apk.browser_download_url);
     }
@@ -432,7 +432,7 @@
       // Storage can be unavailable (private mode); fetch instead.
     }
     try {
-      const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+      const res = await fetch("/api/latest");
       if (!res.ok) return;
       const rel = await res.json();
       applyRelease(rel);
@@ -442,7 +442,7 @@
         // Not cached; fine.
       }
     } catch {
-      // Offline or rate-limited: the links still go to the Releases page.
+      // Offline, or nobody answers: the links still go to our page of versions.
     }
   })();
 
