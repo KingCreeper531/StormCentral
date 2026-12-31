@@ -305,7 +305,10 @@
   font-size: clamp(2.35rem, 4.4vw + 0.8rem, 3.9rem);
   line-height: 1.04;
   letter-spacing: -0.035em;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.hello > * {
+  min-width: 0;
 }
 .hello p {
   color: var(--ink-2);
