@@ -87,8 +87,9 @@ export function decrypt(file: Buffer, pass: string): Buffer {
  * is kept for a month. They register again by themselves, and the server makes the table anew.
  * Nor who is just on the way through a first sign-in with Google, with their address, or has a code in their mailbox,
  * nor what a device was asked to sign: that's over in an hour. Nor to whom a mail went, which is over in a day.
+ * Nor the pictures strangers send with a report (src/lib/issues.ts): they can be 200 MB, and deleted ones shouldn't live on here.
  */
-export const LEFT_OUT = ["push_registrations", "pending_sign_ins", "sign_in_codes", "passkey_challenges", "sent_mails"];
+export const LEFT_OUT = ["push_registrations", "pending_sign_ins", "sign_in_codes", "passkey_challenges", "sent_mails", "issue_pictures"];
 
 /** Every table but those, and the indexes. */
 export async function readTables(db: Pick<Client, "execute">): Promise<{ tables: Table[]; indexes: string[] }> {

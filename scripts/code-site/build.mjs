@@ -51,6 +51,10 @@ const own = (file) => {
 const STYLES = own("code.css");
 const SCRIPT = own("code.js");
 const TRY = own("try.js");
+const REPORTS = own("reports.js");
+/** The app's server, which keeps the reports, and where to write when it doesn't answer (the same as in the privacy policy). */
+const APP = option("--app", "https://app.stormcentralwx.com");
+const MAIL = "stormcentralwxofficial@gmail.com";
 const FONT = readFileSync(path.join(SITE, "styles.css"), "utf8").match(/url\("(assets\/fonts\/geist\.woff2\?v=\w+)"\)/)[1];
 
 // ── What there is ────────────────────────────────────────────────────────
@@ -86,7 +90,7 @@ const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n ==
 // ── A page ───────────────────────────────────────────────────────────────
 const icon = (d) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const SEARCH = icon("m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z");
-const TABS = [["Look inside", "/code/files/", "files"], ["What's new", "/code/new/", "new"], ["Versions", "/code/versions/", "versions"], ["How it works", "/code/how/", "how"], ["Stormy", "/code/stormy/", "stormy"]];
+const TABS = [["Look inside", "/code/files/", "files"], ["What's new", "/code/new/", "new"], ["Versions", "/code/versions/", "versions"], ["How it works", "/code/how/", "how"], ["Stormy", "/code/stormy/", "stormy"], ["Reports", "/code/reports/", "reports"]];
 const search = (id, words, more = "") => `<form class="seek ${more}" action="/code/search/" role="search"><label class="sr" for="${id}">${words}</label>${SEARCH}<input id="${id}" name="q" type="search" placeholder="${words}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>`;
 const crumbs = (list) => `<nav class="crumbs" aria-label="Where you are"><ol>${list.map(([name, to]) => `<li>${to ? `<a href="${to}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}</li>`).join("")}</ol></nav>`;
 
@@ -94,7 +98,7 @@ const crumbs = (list) => `<nav class="crumbs" aria-label="Where you are"><ol>${l
 const AHEAD = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/code/*" }, { not: { href_matches: "/code/*.xml" } }] }, eagerness: "moderate" }] });
 
 /** The pages people read, for search engines. The thousands of others (a file, a change) are for those who come from here: they say so. */
-const LISTED = new Set(["", "files/", "new/", "versions/", "how/", "stormy/", "stormy/language/", ...TEXTS.map(([to]) => `how/${to}/`)]);
+const LISTED = new Set(["", "files/", "new/", "versions/", "how/", "reports/", "stormy/", "stormy/language/", ...TEXTS.map(([to]) => `how/${to}/`)]);
 
 function page(at, { title, about: words, tab, body, cls = "", head = "", find = true }) {
   const link = ([name, to, id]) => `<a href="${to}"${id === tab ? ' class="on" aria-current="page"' : ""}>${name}</a>`;
@@ -414,6 +418,41 @@ page("stormy/index.html", {
   page("stormy/language/index.html", { title: "The Stormy language", about: "How to write a program in Stormy.", tab: "stormy", body: `<div class="wrap">${crumbs([["Stormy", "/code/stormy/"], ["The language", null]])}<h1>The Stormy language</h1>${toc(heads.filter((h) => h.level === 2))}<article class="prose">${html}</article></div>` });
 }
 
+// ── Reports. Fixed pages: the lists and answers come from the app's server when they're opened, so none needs a build. ──
+const REPORT_HEAD = `\n<script src="${REPORTS}" data-app="${esc(APP)}" data-mail="${MAIL}" data-issues="${GITHUB}/issues" defer></script>`;
+const NO_SCRIPT = `<noscript><p class="notice">This page needs JavaScript. You can also write to us: <a href="mailto:${MAIL}">${MAIL}</a></p></noscript>`;
+
+page("reports/index.html", {
+  title: "Reports",
+  about: "Mistakes and ideas people told us about Storm Central, and how far we are with them. No account needed.",
+  tab: "reports",
+  cls: "reports",
+  head: REPORT_HEAD,
+  body: `<div class="wrap narrow" id="reports" data-page="list"><h1>Something wrong? Tell us.</h1><p class="intro">You don't need an account. Maybe somebody has told us already.</p>${NO_SCRIPT}<div id="top" role="status"></div><div class="ask"><form class="seek" role="search"><label class="sr" for="find-report">Search the reports</label>${SEARCH}<input id="find-report" type="search" placeholder="Search: radar, widget, snow" autocomplete="off"></form><a class="btn btn-primary" id="write" href="/code/reports/new/">Write a report</a></div><div id="own"></div><div class="tabs" id="states" role="group" aria-label="Which reports"></div><p class="fine" id="said" role="status">Loading the reports …</p><div id="list"></div></div>`,
+});
+page("reports/view/index.html", { title: "A report", about: "A report about Storm Central, with its answers.", tab: "reports", cls: "reports", head: `${REPORT_HEAD}`, body: `<div class="wrap narrow">${crumbs([["Reports", "/code/reports/"], ["A report", null]])}<h1>A report</h1>${NO_SCRIPT}<div id="reports" data-page="view" aria-live="polite"><p class="fine">Loading …</p></div></div>` });
+page("reports/mine/index.html", { title: "Your report", about: "Your own report, with its answers.", tab: "reports", cls: "reports", head: `\n<meta name="referrer" content="no-referrer">${REPORT_HEAD}`, body: `<div class="wrap narrow">${crumbs([["Reports", "/code/reports/"], ["Your report", null]])}<h1>Your report</h1>${NO_SCRIPT}<div id="reports" data-page="mine"><p class="fine">Loading …</p></div></div>` });
+const field = (name, label, { rows = 0, max, note = "", id = "", only = "" } = {}) => `<div class="field"${only ? ` data-for="${only}"` : ""}><label for="r-${name}"${id ? ` id="${id}"` : ""}>${label}</label>${rows ? `<textarea id="r-${name}" name="${name}" rows="${rows}" maxlength="${max}"></textarea>` : `<input id="r-${name}" name="${name}" maxlength="${max}" autocomplete="off">`}${note ? `<p class="fine">${note}</p>` : ""}</div>`;
+page("reports/new/index.html", {
+  title: "Write a report",
+  about: "Tell us about a mistake, a wrong or missing warning, or an idea. No account, no email address.",
+  tab: "reports",
+  cls: "reports",
+  head: REPORT_HEAD,
+  body: `<div class="wrap form" id="reports" data-page="form">${crumbs([["Reports", "/code/reports/"], ["Write a report", null]])}<h1>Write a report</h1><p class="intro">Two sentences are enough. No account, no email address.</p>${NO_SCRIPT}
+<div id="top" role="status"></div>
+<form hidden><fieldset class="kinds"><legend>What is it about?</legend>${[["bug", "Something doesn't work"], ["warning", "A warning was wrong or missing"], ["idea", "I have an idea"], ["security", "I found a security problem"]].map(([v, w], i) => `<label><input type="radio" name="kind" value="${v}"${i ? "" : " checked"}> <span>${w}</span></label>`).join("")}</fieldset>
+<div class="notice bad" data-for="warning"><p><b>In danger? Don't wait for us.</b> Call 911 and follow official warnings. We read these reports as soon as we can, but at night nobody may be there.</p></div>
+${field("place", "Which town or place?", { max: 120, only: "warning", note: "We only know what you type here, and nobody but us can read it." })}
+${field("happened", "When was it?", { max: 120, only: "warning" })}
+${field("body", "What happened?", { rows: 5, max: 4000, id: "body-label" })}
+${field("expected", "What did you expect?", { rows: 2, max: 1000, only: "bug" })}
+<div class="field"><label for="r-pick">Pictures, if you like (up to 3)</label><input id="r-pick" name="pick" type="file" accept="image/jpeg,image/png,image/webp" multiple><ul id="shots"></ul><p class="fine">We take the place and time out of the file. Look for names and addresses in the picture yourself.</p></div>
+<label class="tick"><input type="checkbox" name="tell"> <span>Send this along: <b id="device">your kind of device</b><small>Only if you tick this. It helps us find the mistake. We never add where you are.</small></span></label>
+<div id="person"></div><div class="said" id="said" role="status"></div>
+<div class="buttons"><button class="btn btn-primary" type="submit" disabled>Send report</button><span class="fine" id="who-reads">Everybody can read it once we've looked at it.</span></div></form></div>`,
+});
+
 // ── The front page ───────────────────────────────────────────────────────
 page("index.html", {
   title: "See how Storm Central works",
@@ -444,7 +483,7 @@ write(
     files: [...has].map((p) => (TITLES[p] ? [p, TITLES[p]] : [p])),
     folders: PARTS.map(([p, name, w]) => [p, name, w]),
     changes: log.map((c) => [c.id, c.title, dayOf(c.at)]),
-    texts: [...TEXTS.map(([to, , name, w]) => [`/code/how/${to}/`, name, w]), ["/code/stormy/", "Stormy", "Our own language, with a place to try it."], ["/code/stormy/language/", "The Stormy language", "How to write in it."], ["/code/versions/", "Get Storm Central", "Every version and its files."]],
+    texts: [...TEXTS.map(([to, , name, w]) => [`/code/how/${to}/`, name, w]), ["/code/stormy/", "Stormy", "Our own language, with a place to try it."], ["/code/stormy/language/", "The Stormy language", "How to write in it."], ["/code/versions/", "Get Storm Central", "Every version and its files."], ["/code/reports/", "Reports", "Mistakes and ideas people told us about."]],
   }),
 );
 
