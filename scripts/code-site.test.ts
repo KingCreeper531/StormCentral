@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -20,6 +21,20 @@ import { newest } from "../website/functions/api/latest.js";
 const ROOT = path.join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(path.join(ROOT, f), "utf8");
 const plain = (html: string) => html.replace(/<\/?i(?: class="[a-z]")?>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+describe("the reports form's check against spam", () => {
+  // The page's half (reports.js) is one file for the browser, so its function is taken out by its text.
+  const source = /  async function solve\(print\) \{\n[\s\S]*?\n  \}\n/.exec(read("scripts/code-site/reports.js"))![0];
+  const solve = new Function(`return ${source}`)() as (print: string) => Promise<string>;
+  it("solves what our server asks for", async () => {
+    for (let i = 0; i < 3; i++) {
+      const print = randomBytes(16).toString("hex");
+      const [said, ...found] = (await solve(print)).split(".");
+      expect([said, found.length]).toEqual([print, 8]);
+      found.forEach((n, p) => expect(createHash("sha256").update(`${print}:${p}:${n}`).digest().readUInt16BE(0)).toBe(0));
+    }
+  }, 60_000);
+});
 
 describe("code with colors", () => {
   it.each(["src/lib/storm-eta.ts", "src/components/radar/reading-line.tsx", "website/index.html", "vps/setup.sh", ".github/workflows/release.yml", "src/lib/stormy/kernels/dealias.stormy", "scripts/build-places.py", "README.md", "android/app/src/main/java/io/github/kingcreeper531/stormcentral/AppUpdater.java"])("%s comes out as it went in, with no tag of its own", (f) => {

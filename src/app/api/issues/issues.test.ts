@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -166,18 +167,48 @@ describe("sending a report", () => {
     expect(reportsState()).toBe("nobody");
     expect((await send({})).status).toBe(503);
     expect(await (await list.GET()).json()).toMatchObject({ open: false, siteKey: null });
-    vi.stubEnv("TURNSTILE_SITE_KEY", "");
-    expect(reportsState()).toBe("no-keys");
   });
 
-  it("is off without both keys, and what is public stays readable", async () => {
+  it("is off, and what is public stays readable", async () => {
     const { id } = await make();
     await moderate({ action: "show", id, title: "Shown" });
-    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    vi.stubEnv("MODERATORS", "");
     expect((await send({})).status).toBe(503);
     expect(await (await list.GET()).json()).toMatchObject({ open: false, siteKey: null });
     expect((await publicList()).some((i) => i.id === id)).toBe(true);
     expect((await one.GET(new Request("https://x"), ctx(id))).status).toBe(200);
+  });
+
+  it("has a check of its own without Turnstile's keys: puzzles for this one report", async () => {
+    const { printOf } = await import("@/lib/server/own-check");
+    const solve = (key: string) => {
+      const print = printOf(key);
+      const found = Array.from({ length: 8 }, (_, p) => {
+        for (let n = 0; ; n++) if (createHash("sha256").update(`${print}:${p}:${n}`).digest().readUInt16BE(0) === 0) return n;
+      });
+      return [print, ...found].join(".");
+    };
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    expect(await (await list.GET()).json()).toMatchObject({ open: true, siteKey: null });
+    const [key, other] = [newKey(), newKey()];
+    const token = solve(key);
+    for (const bad of ["", "t", token.slice(0, -2), `${token}.1`, token.replace(/\.\d+$/, ".1"), printOf(other) + token.slice(32), token.toUpperCase().replace(/\./, "..")]) expect((await send({ key }, { token: bad })).status).toBe(400);
+    // Somebody else's work, or the same for a second report, isn't worth anything.
+    expect((await send({ key: other }, { token })).status).toBe(400);
+    const first = await send({ key }, { token });
+    expect(first.status).toBe(201);
+    // The answer got lost: the same report again is the same one, without new work.
+    const again = await send({ key }, { token });
+    expect([again.status, (await again.json()).id]).toEqual([200, (await first.json()).id]);
+    expect(person).not.toHaveBeenCalled();
+  });
+
+  it("takes three links, and any number about a warning", async () => {
+    const links = (n: number) => `Look here: ${Array.from({ length: n }, (_, i) => `https://example.com/${i}`).join(" ")}`;
+    expect((await send({ body: links(3) })).status).toBe(201);
+    expect((await send({ body: links(4) })).status).toBe(400);
+    expect((await send({ body: links(2), expected: "www.example.com and HTTP://example.org" })).status).toBe(400);
+    expect((await send({ kind: "warning", body: links(4) })).status).toBe(201);
   });
 
   it("asks who sends before it reads anything, and lets the website send the answer to that", async () => {

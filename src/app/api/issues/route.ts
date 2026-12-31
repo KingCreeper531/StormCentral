@@ -7,6 +7,7 @@ import { redraw } from "@/lib/server/issue-picture";
 import { tellModerators } from "@/lib/server/issues-mail";
 import { createIssue, publicList, pruneIssues, roomFor, roomForPictures, sentBefore, sentHash, type Arrived, type Picture } from "@/lib/server/issues-repo";
 import { clientHome, rateLimit } from "@/lib/server/rate-limit";
+import { printOf, tooManyLinks, workedFor } from "@/lib/server/own-check";
 import { isPerson, reportsState, turnstile } from "@/lib/server/turnstile";
 import { answer, forWebsite, fromWebsite, PERSON, readable, websiteOptions } from "@/lib/server/website-door";
 
@@ -25,12 +26,12 @@ const reading = new Set<string>();
  */
 export async function GET() {
   const open = reportsState() === "open";
-  const list: IssuesDto = { open, siteKey: open ? turnstile()!.siteKey : null, issues: await publicList() };
+  const list: IssuesDto = { open, siteKey: (open && turnstile()?.siteKey) || null, issues: await publicList() };
   return Response.json(list, { headers: { ...forWebsite, "Cache-Control": "public, max-age=30, s-maxage=60" } });
 }
 
 /**
- * POST /api/issues (multipart/form-data, with Turnstile's answer in a header): a report, from anybody. It waits, hidden, until a
+ * POST /api/issues (multipart/form-data, with the solved puzzles or Turnstile's answer in a header): a report, from anybody. It waits, hidden, until a
  * moderator has read it. The page made the secret key itself, so sending the same report again after a lost answer gives the same
  * id and no second report.
  */
@@ -45,14 +46,16 @@ export async function POST(req: Request) {
   // Asked before Turnstile too, whose answer is good for one time only.
   const early = full();
   if (early) return early;
-  const person = await isPerson(req.headers.get(PERSON) ?? "");
+  const proof = req.headers.get(PERSON) ?? "";
+  const print = turnstile() ? null : workedFor(proof);
+  const person = turnstile() ? await isPerson(proof) : print ? "yes" : "no";
   if (person === "away") return answer({ error: "The check that you're a person doesn't answer. Try again in a moment.", again: true }, 503);
   if (person === "no") return answer({ error: "The check that you're a person has run out. Press Send again.", again: true }, 400);
   const late = full();
   if (late) return late;
   reading.add(home);
   try {
-    return await take(req, home);
+    return await take(req, home, print);
   } catch (err) {
     console.error("[issues] a report wasn't kept:", err instanceof Error ? err.name : "error");
     return answer({ error: "Your report couldn't be saved just now. Press Send again.", again: true }, 503, { "Retry-After": "10" });
@@ -61,13 +64,16 @@ export async function POST(req: Request) {
   }
 }
 
-async function take(req: Request, home: string): Promise<Response> {
+/** `print`: which report the puzzles were solved for; null when Turnstile was asked. */
+async function take(req: Request, home: string, print: string | null): Promise<Response> {
   const form = await readForm(req, MAX_BYTES, "The pictures are too large", ARRIVES_WITHIN);
   if (form instanceof Response) return readable(form);
   if (!form) return answer({ error: "The report couldn't be read" }, 400);
   const parsed = newIssueSchema.safeParse(Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")));
   if (!parsed.success) return answer({ error: firstIssue(parsed.error) }, 400);
   const v = parsed.data;
+  if (print && printOf(v.key) !== print) return answer({ error: "The check against spam doesn't fit this report. Press Send again.", again: true }, 400);
+  if (v.kind !== "warning" && v.kind !== "security" && tooManyLinks(v.body, v.expected)) return answer({ error: "That's more links than we take, because of spam. Leave three at most." }, 400);
 
   const given = form.getAll("picture").filter((f): f is File => f instanceof File && f.size > 0);
   if (given.length > MAX_PICTURES) return answer({ error: `At most ${MAX_PICTURES} pictures` }, 400);

@@ -82,7 +82,7 @@ export interface IssueRow {
   answers: number;
 }
 export interface IssuesDto {
-  /** Whether a report can be sent now, and the public key for the check that it's a person. */
+  /** Whether a report can be sent now, and Turnstile's public key where that is used. Without one our own check is (own-check.ts). */
   open: boolean;
   siteKey: string | null;
   issues: IssueRow[];
