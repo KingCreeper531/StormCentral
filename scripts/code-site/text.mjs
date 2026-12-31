@@ -117,6 +117,7 @@ export const slug = (s) => s.toLowerCase().replace(/<[^>]*>|&\w+;|&#\d+;/g, "").
 export function markdown(source, { link = () => null, level = 0 } = {}) {
   const heads = [];
   const used = new Map();
+  let tables = 0;
   const inline = (raw) => {
     const kept = [];
     const keep = (html) => `\u0000${kept.push(html) - 1}\u0000`;
@@ -171,16 +172,17 @@ export function markdown(source, { link = () => null, level = 0 } = {}) {
         out += `<blockquote>${blocks(body)}</blockquote>`;
       } else if (l.includes("|") && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1] ?? "")) {
         const top = cells(l);
-        out += `<div class="table" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${top.map((c) => `<th scope="col">${inline(c)}</th>`).join("")}</tr></thead><tbody>`;
+        out += `<div class="table" tabindex="0" role="region" aria-label="Table ${++tables}"><table><thead><tr>${top.map((c) => `<th scope="col">${inline(c)}</th>`).join("")}</tr></thead><tbody>`;
         for (i += 2; i < lines.length && lines[i].includes("|") && lines[i].trim(); i++) out += `<tr>${cells(lines[i]).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`;
         out += "</tbody></table></div>";
       } else if (ITEM.test(l)) {
         const [, pad, mark] = l.match(ITEM);
-        const tag = /\d/.test(mark) ? "ol" : "ul";
+        const numbered = /\d/.test(mark);
+        const tag = numbered ? "ol" : "ul";
         out += `<${tag}>`;
         while (i < lines.length) {
           const m = lines[i].match(ITEM);
-          if (!m || m[1].length !== pad.length) break;
+          if (!m || m[1].length !== pad.length || /\d/.test(m[2]) !== numbered) break;
           const body = [m[3]];
           const inner = m[1].length + m[2].length + 1;
           for (i++; i < lines.length; i++) {

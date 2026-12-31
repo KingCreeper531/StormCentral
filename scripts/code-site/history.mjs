@@ -17,7 +17,7 @@ export const monthOf = (at) => month.format(at).slice(0, 7);
  * more a note among those who build than news stays in git: only its title is shown then.
  */
 const TRAILER = /^\s*(?:co-authored-by|signed-off-by|[\w-]+-session|generated (?:with|by)|reviewed-by)\b.*$/gim;
-const INSIDE = /\b(?:claude|anthropic|haiku|sonnet|opus|fable|gpt|qwen|openai|chatgpt|the owner|secrets?|tokens?|api key|_KEY|_TOKEN)\b|https?:\/\/|@[\w-]+\.\w/i;
+const INSIDE = /\b(?:claude|anthropic|haiku|sonnet|opus|fable|gpt|qwen|openai|chatgpt|the owner|secrets?|tokens?|api key)\b|_(?:KEY|TOKEN|SECRET|PASSPHRASE)\b|https?:\/\/|@[\w-]+\.\w/i;
 export function wordsOf(subject, body) {
   const number = subject.match(/\(#(\d+)\)\s*$/)?.[1] ?? null;
   const title = subject.replace(/\s*\(#\d+\)\s*$/, "").trim();

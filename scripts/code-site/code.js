@@ -12,9 +12,11 @@
   // ── The next page, ahead of time ────────────────────────────────────────
   const fetched = new Set([location.pathname]);
   const saving = navigator.connection?.saveData;
+  /** The page has rules for it then (build.mjs), and draws the next page instead of only fetching it. */
+  const draws = HTMLScriptElement.supports?.("speculationrules");
   const ahead = (e) => {
     const a = e.target.closest?.("a[href]");
-    if (!a || saving || a.origin !== location.origin || !a.pathname.startsWith("/code/") || /\.\w+$/.test(a.pathname) || fetched.has(a.pathname)) return;
+    if (!a || saving || draws || a.origin !== location.origin || !a.pathname.startsWith("/code/") || /\.\w+$/.test(a.pathname) || fetched.has(a.pathname)) return;
     fetched.add(a.pathname);
     const l = el("link");
     l.rel = "prefetch";
@@ -31,7 +33,7 @@
   // "/" goes to the search, as on many pages with code.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
-    const box = [...document.querySelectorAll(".find input")].find((i) => i.offsetParent);
+    const box = [...document.querySelectorAll(".seek input")].find((i) => i.offsetParent);
     if (!box) return;
     e.preventDefault();
     box.focus();
@@ -110,7 +112,7 @@
           const file = rel.assets.find((f) => f.name.endsWith(a.dataset.file) && f.browser_download_url.startsWith("https://github.com/KingCreeper531/StormCentral/releases/download/"));
           if (!file) continue;
           a.href = file.browser_download_url;
-          if (file.size) $("small", a).textContent = `${Math.round(file.size / 1e6)} MB`;
+          if (file.size) $("small", a).textContent = `${Math.round(file.size / 1048576)} MB`;
         }
       })
       .catch(() => {});

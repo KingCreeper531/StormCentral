@@ -73,7 +73,10 @@ const enc = (p) => p.split("/").map(encodeURIComponent).join("/");
 const place = (p) => p.replace(/(^|\/)index\.html$/, "$1index-html");
 const fileUrl = (p) => `/code/files/${enc(place(p))}/`;
 const changeUrl = (c) => `/code/change/${c.id}/`;
-const about = new Map([...textOf].map(([p, t]) => [p, p.endsWith(".md") ? "" : opening(t, languageOf(p))]));
+const about = new Map([...textOf].map(([p, t]) => {
+  const tested = p.split("/").pop().match(/^(.+)\.test\.\w+$/)?.[1];
+  return [p, p.endsWith(".md") ? "" : opening(t, languageOf(p)) || (tested ? `Tests of ${tested}.` : "")];
+}));
 const sentence = (s) => {
   const first = s.match(/^.{20,}?[.:!?](?=\s|$)/)?.[0].replace(/:$/, ".") ?? s;
   return first.length > 150 ? `${first.slice(0, first.lastIndexOf(" ", 140))} …` : first;
@@ -84,8 +87,11 @@ const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n ==
 const icon = (d) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const SEARCH = icon("m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z");
 const TABS = [["Look inside", "/code/files/", "files"], ["What's new", "/code/new/", "new"], ["Versions", "/code/versions/", "versions"], ["How it works", "/code/how/", "how"], ["Stormy", "/code/stormy/", "stormy"]];
-const search = (id, words, more = "") => `<form class="find ${more}" action="/code/search/" role="search"><label class="sr" for="${id}">${words}</label>${SEARCH}<input id="${id}" name="q" type="search" placeholder="${words}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>`;
+const search = (id, words, more = "") => `<form class="seek ${more}" action="/code/search/" role="search"><label class="sr" for="${id}">${words}</label>${SEARCH}<input id="${id}" name="q" type="search" placeholder="${words}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>`;
 const crumbs = (list) => `<nav class="crumbs" aria-label="Where you are"><ol>${list.map(([name, to]) => `<li>${to ? `<a href="${to}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}</li>`).join("")}</ol></nav>`;
+
+/** Browsers that can (Chrome, Edge) draw the next page while a link is pointed at or touched, so it's there at once. For others code.js fetches it. */
+const AHEAD = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/code/*" }, { not: { href_matches: "/code/*.xml" } }] }, eagerness: "moderate" }] });
 
 function page(at, { title, about: words, tab, body, cls = "", head = "", find = true }) {
   const link = ([name, to, id]) => `<a href="${to}"${id === tab ? ' class="on" aria-current="page"' : ""}>${name}</a>`;
@@ -108,6 +114,7 @@ function page(at, { title, about: words, tab, body, cls = "", head = "", find = 
 <link rel="stylesheet" href="${STYLES}">
 <link rel="alternate" type="application/rss+xml" title="What's new in Storm Central" href="/code/new/feed.xml">
 <script src="${asset("menu.js")}" defer></script>
+<script type="speculationrules">${AHEAD}</script>
 <script src="${SCRIPT}" defer></script>${head}
 </head>
 <body class="code-site ${cls}">
@@ -137,7 +144,7 @@ const latest = process.argv.includes("--offline") ? null : await newest((url, o)
 /** Without an answer the buttons lead to where GitHub always has the newest, and the page's script fills them in later. */
 const version = latest?.tag_name.slice(1) ?? versions[0];
 const file = (end) => latest?.assets.find((a) => a.name.endsWith(end));
-const mb = (n) => (n ? `${Math.round(n / 1e6)} MB` : "");
+const mb = (n) => (n ? `${Math.round(n / 1048576)} MB` : "");
 const get = (end, label, cls = "btn-secondary btn-sm") => {
   const f = file(end);
   return `<a class="btn ${cls}" href="${esc(f?.browser_download_url ?? `${GITHUB}/releases/latest`)}" data-file="${end}">${label} <small data-size="${end}">${mb(f?.size)}</small></a>`;
@@ -162,7 +169,8 @@ const size = (n) => (n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1000)
 
 /** Where a link in one of our Markdown files leads on these pages. */
 const linkFrom = (from) => (to) => {
-  if (/^https?:\/\//.test(to)) {
+  if (/^http:/.test(to)) return null;
+  if (/^https:\/\//.test(to)) {
     const inside = to.match(/^https:\/\/github\.com\/KingCreeper531\/StormCentral\/(?:blob|tree)\/main\/([^#?]+)/)?.[1];
     return inside && (has.has(inside) || folders.has(inside)) ? fileUrl(inside) : to;
   }
@@ -189,7 +197,7 @@ for (const [dir, { dirs, files: inside }] of folders) {
     title: dir || "Look inside",
     about: words || `The files of Storm Central in ${dir || "its first folder"}.`,
     tab: "files",
-    body: `<div class="wrap">${dir ? crumbs(trail(dir)) : ""}<h1 class="${dir && !known ? "path" : ""}">${esc(known?.name ?? (dir ? dir.split("/").pop() : "Look inside"))}</h1>${words ? `<p class="lead">${esc(words)}</p>` : dir ? "" : `<p class="lead">Every file Storm Central is made of. Folders have a slash after their name.</p>`}<ul class="list">${list.join("")}</ul>${intro ? `<section class="prose readme" aria-label="About this folder">${intro}</section>` : ""}</div>`,
+    body: `<div class="wrap">${dir ? crumbs(trail(dir)) : ""}<h1 class="${dir && !known ? "path" : ""}">${esc(known?.name ?? (dir ? dir.split("/").pop() : "Look inside"))}</h1>${words ? `<p class="intro">${esc(words)}</p>` : dir ? "" : `<p class="intro">Every file Storm Central is made of. Folders have a slash after their name.</p>`}<ul class="list">${list.join("")}</ul>${intro ? `<section class="prose readme" aria-label="About this folder">${intro}</section>` : ""}</div>`,
   });
 }
 
@@ -197,7 +205,7 @@ const LONG = 2000;
 /** The lines of a file, a hundred to a block, so the browser only draws the blocks that are in sight. */
 const listing = (lines, from = 1) => {
   let out = "";
-  for (let i = 0; i < lines.length; i += 100) out += `<span class="block" style="--n:${Math.min(100, lines.length - i)};counter-reset:line ${from + i - 1}">${lines.slice(i, i + 100).map((l, j) => `<span class="l" id="L${from + i + j}">${l || " "}\n</span>`).join("")}</span>`;
+  for (let i = 0; i < lines.length; i += 100) out += `<span class="block" style="--n:${Math.min(100, lines.length - i)}"><span class="from" style="counter-reset:line ${from + i - 1}">${lines.slice(i, i + 100).map((l, j) => `<span class="l" id="L${from + i + j}">${l || " "}\n</span>`).join("")}</span></span>`;
   return `<pre class="listing" tabindex="0"><code>${out}</code></pre>`;
 };
 const colored = (source, lang) => {
@@ -221,7 +229,7 @@ for (const [p, source] of textOf) {
       .map((x, i) => {
         const part = lines.slice(at[i], at[i + 1] ?? lines.length);
         while (part.length && !part.at(-1)) part.pop();
-        return `<section class="step"><div><h2>${x.name}</h2><p>${esc(x.text)}</p></div>${listing(part, at[i] + 1)}</section>`;
+        return `<section class="explain"><div><h2>${x.name}</h2><p>${esc(x.text)}</p></div>${listing(part, at[i] + 1)}</section>`;
       })
       .join("");
     code += `<p class="fine">${esc(told.note)}</p>`;
@@ -233,7 +241,7 @@ for (const [p, source] of textOf) {
     about: words || `${p} in the code of Storm Central.`,
     tab: "files",
     cls: "file",
-    body: `<div class="wrap wide">${crumbs(trail(p))}<h1 class="${title ? "" : "path"}">${esc(title ?? p.split("/").pop())}</h1>${words && !told ? `<p class="lead">${esc(words)}</p>` : ""}
+    body: `<div class="wrap wide">${crumbs(trail(p))}<h1 class="${title ? "" : "path"}">${esc(title ?? p.split("/").pop())}</h1>${words && !told ? `<p class="intro">${esc(words)}</p>` : ""}
 <div class="meta">${told?.try ? `<a class="btn btn-primary btn-sm" href="/code/stormy/#try">Try it with your own numbers</a>` : ""}<span>${count(lines.length, "line")}</span>${changed.length ? `<span>Last changed ${dayOf(changed[0].at)}</span>` : ""}<button class="btn btn-secondary btn-sm" type="button" data-copy hidden>Copy the code</button></div>
 ${changed.length ? `<details class="past"><summary>${count(changed.length, "change")} to this file</summary><ol class="changes">${changed.slice(0, 40).map(changeRow).join("")}</ol>${changed.length > 40 ? `<p class="fine">The ${changed.length - 40} before those aren't listed.</p>` : ""}</details>` : ""}
 ${md ? `${md}<details class="past"><summary>The text as it is written</summary>${listing(chapters ? lines.slice(0, 200) : lines)}</details>` : code}</div>`,
@@ -290,7 +298,7 @@ for (let t = log.at(-1).at; ; t += 864e5) {
 }
 const bars = [...new Set(span)].slice(-120);
 const most = Math.max(...bars.map((d) => perDay.get(d) ?? 0));
-const chart = `<figure class="bars"><div aria-hidden="true">${bars.map((d) => `<i style="height:${perDay.get(d) ? Math.max(4, Math.round((100 * perDay.get(d)) / most)) : 0}%"></i>`).join("")}</div><figcaption>Changes a day, ${bars[0]} to ${bars.at(-1)}. The most in one day: ${most}.</figcaption></figure>`;
+const chart = `<figure class="daybars"><div aria-hidden="true">${bars.map((d) => `<i style="height:${perDay.get(d) ? Math.max(4, Math.round((100 * perDay.get(d)) / most)) : 0}%"></i>`).join("")}</div><figcaption>Changes a day, ${bars[0]} to ${bars.at(-1)}. The most in one day: ${most}.</figcaption></figure>`;
 const releases = new Map(versions.map((v) => [born(v)?.id, v]));
 function news(at, list, title, first) {
   let day = "";
@@ -307,7 +315,7 @@ function news(at, list, title, first) {
     about: "Everything that changes in Storm Central, on the day it changes, in plain words.",
     tab: "new",
     cls: "news-look",
-    body: `<div class="news-top"><div><h1>${title}</h1><p class="lead">Everything we change, on the day we change it. Every change shows the code behind it. Times are Eastern.</p></div><a class="btn btn-secondary" href="/code/new/feed.xml">Follow in your news reader</a></div>${first ? chart : ""}<div class="panes"><div class="left">${rows.join("")}</ol><nav class="months" aria-label="Months"><h2 class="small">Earlier</h2>${months.map((m) => `<a href="/code/new/${m}/"${title.endsWith(monthName(m)) ? ' aria-current="page"' : ""}>${monthName(m)}</a>`).join("")}</nav></div><section class="right" id="pane" aria-label="The chosen change" tabindex="-1"><h2 class="big">${esc(c.title)}</h2>${details.get(c.id)}<p><a class="btn btn-primary" href="${changeUrl(c)}">See the code of this change</a></p></section></div>`,
+    body: `<div class="news-top"><div><h1>${title}</h1><p class="intro">Everything we change, on the day we change it. Every change shows the code behind it. Times are Eastern.</p></div><a class="btn btn-secondary" href="/code/new/feed.xml">Follow in your news reader</a></div>${first ? chart : ""}<div class="panes"><div class="left">${rows.join("")}</ol><nav class="months" aria-label="Months"><h2 class="small">Earlier</h2>${months.map((m) => `<a href="/code/new/${m}/"${title.endsWith(monthName(m)) ? ' aria-current="page"' : ""}>${monthName(m)}</a>`).join("")}</nav></div><section class="right" id="pane" aria-label="The chosen change" tabindex="-1"><h2 class="big">${esc(c.title)}</h2>${details.get(c.id)}<p><a class="btn btn-primary" href="${changeUrl(c)}">See the code of this change</a></p></section></div>`,
   });
 }
 news("new/index.html", log.slice(0, 80), "What's new in Storm Central", true);
@@ -342,7 +350,7 @@ page("versions/index.html", {
   about: `Storm Central ${version} for Windows, Mac, Linux, Android and every browser, and what was new in each version.`,
   tab: "versions",
   cls: "versions",
-  body: `<div class="wrap"><h1>Get Storm Central</h1><p class="lead">Version <span data-version>${version}</span>. Free, no ads, no account needed.</p>
+  body: `<div class="wrap"><h1>Get Storm Central</h1><p class="intro">Version <span data-version>${version}</span>. Free, no ads, no account needed.</p>
 <ul class="devices" id="devices">${DEVICES.map(([id, name, on, how, buttons]) => `<li data-os="${id}"><div><h2>${name}</h2><p>${on}</p></div><p>${esc(how)}</p><div class="buttons">${buttons}</div></li>`).join("")}</ul>
 <p class="fine">The files are built and kept at GitHub, so your browser may show that name while it downloads. If a button doesn't work, all of them are <a href="${GITHUB}/releases/latest">there</a>.</p>
 <h2 class="big">What was new</h2>${versions.map((v, i) => `<section class="release" id="v${v}"><h3>Version ${v}</h3><p class="fine">${date(v)}</p>${i < 1 ? notes(v) : `<details class="past"><summary>What was new in ${v}</summary>${notes(v)}</details>`}</section>`).join("")}</div>`,
@@ -353,7 +361,7 @@ page("how/index.html", {
   title: "How it works",
   about: "Where Storm Central's weather comes from and what happens to it on the way to you.",
   tab: "how",
-  body: `<div class="wrap"><h1>How it works</h1><p class="lead">From the official sources to your screen, in five steps.</p><ol class="how">${HOW.map(([t, w]) => `<li><h2>${t}</h2><p>${esc(w)}</p></li>`).join("")}</ol><h2 class="big">Read more</h2><ul class="list">${TEXTS.map(([to, , name, w]) => `<li><a href="/code/how/${to}/"><b>${name}</b><span>${esc(w)}</span></a></li>`).join("")}<li><a href="/code/stormy/language/"><b>The Stormy language</b><span>How to write in it.</span></a></li></ul></div>`,
+  body: `<div class="wrap"><h1>How it works</h1><p class="intro">From the official sources to your screen, in five steps.</p><ol class="how">${HOW.map(([t, w]) => `<li><h2>${t}</h2><p>${esc(w)}</p></li>`).join("")}</ol><h2 class="big">Read more</h2><ul class="list">${TEXTS.map(([to, , name, w]) => `<li><a href="/code/how/${to}/"><b>${name}</b><span>${esc(w)}</span></a></li>`).join("")}<li><a href="/code/stormy/language/"><b>The Stormy language</b><span>How to write in it.</span></a></li></ul></div>`,
 });
 const toc = (heads, to = "") => `<nav class="toc" aria-label="On this page"><ul>${heads.map((h) => `<li><a href="${to}#${esc(h.id)}">${h.html.replace(/<\/?a\b[^>]*>/g, "")}</a></li>`).join("")}</ul></nav>`;
 for (const [to, from, name, words] of TEXTS) {
@@ -364,7 +372,7 @@ for (const [to, from, name, words] of TEXTS) {
   if (parts.length > 8 && source.length > 100_000) {
     // One page for each chapter: the whole would be slow on a phone.
     const chapters = parts.slice(1).map((t) => ({ name: t.slice(3, t.indexOf("\n")).trim(), text: t }));
-    page(`how/${to}/index.html`, { title: name, about: words, tab: "how", body: `<div class="wrap">${crumbs([...where, [name, null]])}<h1>${name}</h1><p class="lead">${esc(words)}</p><ul class="list">${chapters.map((c) => `<li><a href="/code/how/${to}/${slug(c.name)}/"><b>${esc(c.name)}</b></a></li>`).join("")}</ul></div>` });
+    page(`how/${to}/index.html`, { title: name, about: words, tab: "how", body: `<div class="wrap">${crumbs([...where, [name, null]])}<h1>${name}</h1><p class="intro">${esc(words)}</p><ul class="list">${chapters.map((c) => `<li><a href="/code/how/${to}/${slug(c.name)}/"><b>${esc(c.name)}</b></a></li>`).join("")}</ul></div>` });
     for (const c of chapters) {
       const { html, heads } = markdown(c.text.slice(c.text.indexOf("\n")), { link: linkFrom(from) });
       page(`how/${to}/${slug(c.name)}/index.html`, { title: c.name, about: `${name}: ${c.name}.`, tab: "how", body: `<div class="wrap">${crumbs([...where, [name, `/code/how/${to}/`], [c.name, null]])}<h1>${esc(c.name)}</h1>${heads.length > 3 ? toc(heads.filter((h) => h.level <= 3)) : ""}<article class="prose">${html}</article></div>` });
@@ -384,7 +392,7 @@ page("stormy/index.html", {
   tab: "stormy",
   cls: "stormy-look",
   head: `\n<script src="${TRY}" data-worker="${asset("code-try.js")}" defer></script>`,
-  body: `<div class="wrap wide"><h1>Stormy</h1><p class="lead">Our own small language for the heavy radar math. It knows units, so knots can't be mixed up with meters per second, and it makes you say what happens where a radar has no data.</p><p class="meta"><a class="btn btn-secondary btn-sm" href="/code/stormy/language/">How to write in it</a></p></div>
+  body: `<div class="wrap wide"><h1>Stormy</h1><p class="intro">Our own small language for the heavy radar math. It knows units, so knots can't be mixed up with meters per second, and it makes you say what happens where a radar has no data.</p><p class="meta"><a class="btn btn-secondary btn-sm" href="/code/stormy/language/">How to write in it</a></p></div>
 <section class="try" id="try" aria-labelledby="try-title"><div class="try-code"><h2 id="try-title">Try it</h2><p id="try-help">This is the program that says how much an echo looks like pieces of houses in the air. Move a slider, or change the program: it runs in your browser.</p><label class="sr" for="program">The program</label><textarea id="program" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-describedby="try-help">${esc(example)}</textarea><div class="buttons"><button class="btn btn-secondary btn-sm" type="button" id="again">Start over</button></div></div>
 <div class="try-side"><div id="inputs"></div><div id="answer" class="answer" role="status" aria-live="polite"><p>Trying it needs JavaScript.</p></div><p class="fine">An estimate. Follow official warnings.</p></div></section>
 <div class="wrap wide"><h2 class="big">The programs in the app</h2><ul class="list">${kernels.map((p) => {
@@ -404,8 +412,8 @@ page("index.html", {
   about: "The code of Storm Central, the free weather app: look inside, see what's new, and get every version.",
   cls: "front",
   find: false,
-  body: `<div class="wrap"><div class="hello"><h1>See how Storm Central works.</h1><div><p>Every line of the app is open: to read, to check, and to use in your own. Start with something you see in the app.</p>${search("find", "Search: tornado, snow, notifications")}</div></div>
-<figure class="app"><div class="shot"><img src="${asset("assets/shots/storm-culbertson-dark-1600.webp")}" srcset="${asset("assets/shots/storm-culbertson-dark-900.webp")} 900w, ${asset("assets/shots/storm-culbertson-dark-1600.webp")} 1600w" sizes="(min-width: 1200px) 1150px, 100vw" width="1600" height="900" fetchpriority="high" alt="Storm Central's radar with a tornado warning for Culbertson, Nebraska: a rotating storm southwest of the town, due at 5:48 PM.">${POINTS.map(([x, y, , , f], i) => `<a class="dot" href="${fileUrl(f)}" style="left:${x}%;top:${y}%" tabindex="-1" aria-hidden="true">${i + 1}</a>`).join("")}</div><figcaption>Replay of May 17, 2019, in Culbertson, Nebraska. Nobody was hurt.</figcaption></figure>
+  body: `<div class="wrap"><div class="hello"><h1>See how Storm Central works.</h1><div><p>Every line of the app is open: to read, to check, and to use in your own. Start with something you see in the app.</p>${search("find", "Search: tornado, snow")}</div></div>
+<figure class="app"><div class="frame"><img src="${asset("assets/shots/storm-culbertson-dark-1600.webp")}" srcset="${asset("assets/shots/storm-culbertson-dark-900.webp")} 900w, ${asset("assets/shots/storm-culbertson-dark-1600.webp")} 1600w" sizes="(min-width: 1200px) 1150px, 100vw" width="1600" height="900" fetchpriority="high" alt="Storm Central's radar with a tornado warning for Culbertson, Nebraska: a rotating storm southwest of the town, due at 5:48 PM.">${POINTS.map(([x, y, , , f], i) => `<a class="dot" href="${fileUrl(f)}" style="left:${x}%;top:${y}%" tabindex="-1" aria-hidden="true">${i + 1}</a>`).join("")}</div><figcaption>Replay of May 17, 2019, in Culbertson, Nebraska. Nobody was hurt.</figcaption></figure>
 <ol class="points">${POINTS.map(([, , name, words, f]) => `<li><a href="${fileUrl(f)}"><h2>${name}</h2><p>${esc(words)}</p><code>${esc(f.split("/").pop())}</code></a></li>`).join("")}</ol>
 <div class="two"><section><h2 class="big">What's new</h2><ol class="changes">${log.slice(0, 5).map(changeRow).join("")}</ol><p><a class="all" href="/code/new/">All ${count(log.length, "change")} since ${dayOf(log.at(-1).at)}</a></p></section>
 <section><h2 class="big">Newest version</h2><p class="number" data-version>${version}</p><p>For Windows, Mac, Linux, Android and every browser.</p><p><a class="btn btn-primary" href="/code/versions/">Get the app</a></p></section></div>
