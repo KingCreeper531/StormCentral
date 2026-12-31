@@ -1,5 +1,7 @@
 # Version 3: its days, its one test, and what the builder hands over
 
+> **It ended on December 31, 2026, 20:24 UTC, by its own rule.** Neither the radar-only package nor the new network adds anything on top of version 2 (tries 6 and 7a, both counted twice). No freeze, no gate, no exam, no block. What follows is how it was planned; what came out stands in `tools/tornado-ai/version-3/RESULT.md` on tornado-ai-2 and in `LEDGER.md`. Block 2, the gate's 714 days and the 128 exam days are unopened and stay shut until a new rule names them.
+
 Written 2026-12-29 03:03 UTC by the keeper, asked by the parent session, before anything was loaded for it. Versions 1 and 2 stay frozen and go their way unchanged. **There is one version 3 and one block for it.** It may take weeks or come to nothing; a no is written down like a yes.
 
 ## 1. What is new in it, and what isn't
