@@ -9,7 +9,7 @@ Asked by the parent session on 2026-12-31, 04:55 UTC, after the owner's question
 - **Outside every warning:** version 2's strong marks, as they are.
 - **Inside a warning:** a mark may come from a lower level, because there it is right more often. *Known from the used days* (`EYE.md`, tornado-together): under a warning marks at 0.0658 were still right 30 of 100 times, 6 a day; without one only 7. So the 25 of 100 that we ask of a tornado mark can hold inside warnings at a much lower level.
 
-**The question:** a warning covers about 1,000 square kilometres for 45 minutes. **Can the team say where in it,** more often than what is there today, and before touchdown?
+**The question:** a tornado warning covers about 730 square kilometres for 35 minutes (the middle of 2,951 on open days of 2023 and 2024). **Can the team say where in it,** more often than what is there today, and before touchdown?
 
 *What not to expect:* that it finds many tornadoes nobody warned for. On the used days a strong mark was the only sign in time for 3 to 4 of 100 tornadoes, on block 1's ordinary days for 1.2 (8 of 693). The 129 tornadoes that "only path 2" had came at 16 marks a day.
 
