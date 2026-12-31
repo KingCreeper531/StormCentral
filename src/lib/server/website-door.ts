@@ -7,6 +7,9 @@ import "server-only";
  */
 export const WEBSITE = (process.env.WEBSITE_URL?.trim() || "https://www.stormcentralwx.com").replace(/\/+$/, "");
 
+/** The header with Turnstile's answer: known before anything of a report is read. */
+export const PERSON = "X-Person";
+
 /** Always the same words, whoever asks, so that a cache can keep the answer for everybody. */
 export const forWebsite = { "Access-Control-Allow-Origin": WEBSITE } as const;
 
@@ -16,7 +19,7 @@ export function fromWebsite(req: Request): boolean {
 }
 
 export const websiteOptions = () =>
-  new Response(null, { status: 204, headers: { ...forWebsite, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" } });
+  new Response(null, { status: 204, headers: { ...forWebsite, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": `Content-Type, ${PERSON}`, "Access-Control-Max-Age": "600" } });
 
 /** An answer that only this visitor gets. */
 export const answer = (data: unknown, status = 200, more: Record<string, string> = {}) => Response.json(data, { status, headers: { ...forWebsite, "Cache-Control": "private, no-store", ...more } });

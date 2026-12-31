@@ -27,6 +27,7 @@ export async function POST(req: Request) {
     if (!few.ok) return answer({ error: "That's as many answers as we take in a day from here." }, 429, { "Retry-After": String(few.retryAfterSec) });
     const done = await answerMine(a.id, a.key, a.body);
     if (done === "gone") return gone();
+    if (done === "refused") return answer({ error: "This report was refused, so nobody reads more about it. You can delete it." }, 409);
     if (done === "full") return answer({ error: "This report has as many answers as it can hold. Write a new one." }, 400);
   }
   const mine = await readMine(a.id, a.key);

@@ -24,6 +24,8 @@ export function reportsState(): "open" | "no-keys" | "nobody" {
 export async function isPerson(token: string, ask: typeof fetch = fetch): Promise<"yes" | "no" | "away"> {
   const keys = turnstile();
   if (!keys) return "away";
+  // Theirs has at most 2048 signs: nothing else is worth a question.
+  if (!/^[\x21-\x7e]{1,2048}$/.test(token)) return "no";
   try {
     const res = await ask("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",

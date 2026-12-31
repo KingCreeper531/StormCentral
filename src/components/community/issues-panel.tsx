@@ -7,7 +7,7 @@ import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
 import { isModReason, MOD_REASON_LABELS } from "@/lib/automod/reasons";
 import { useT } from "@/lib/i18n/use-t";
-import type { IssueAction, IssueKind, IssueState, QueuedIssueDto } from "@/lib/issues";
+import { ISSUE_KINDS, QUEUE_OF_A_KIND, type IssueAction, type IssueKind, type IssueQueueDto, type IssueState, type QueuedIssueDto } from "@/lib/issues";
 import { timeAgo } from "@/lib/time";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
@@ -26,10 +26,13 @@ function useAct() {
   });
 }
 
-/** What a stranger typed: as text, with its lines. Nothing in it becomes a link. */
-const Typed = ({ children }: { children: string }) => <p className="text-sm break-words whitespace-pre-wrap text-ink">{children}</p>;
+/** Nobody has decided about it or answered yet: only these can be refused together. */
+const unread = (i: QueuedIssueDto) => !i.shown && !i.refused && i.state === "open" && !i.replies.some((r) => r.ours);
 
-function Issue({ issue: i, now }: { issue: QueuedIssueDto; now: number }) {
+/** What a stranger typed: as text, with its lines. Nothing in it becomes a link. */
+const Typed = ({ children }: { children: string }) => <p className="text-sm wrap-anywhere whitespace-pre-wrap text-ink">{children}</p>;
+
+function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few: boolean }) {
   const t = useT();
   const uid = useId();
   const act = useAct();
@@ -40,8 +43,8 @@ function Issue({ issue: i, now }: { issue: QueuedIssueDto; now: number }) {
   const facts = [i.place && `${t("Where it was")}: ${i.place}`, i.happened && `${t("When it was")}: ${i.happened}`, i.device, i.same > 0 && t.plural(i.same, "{n} other says it happens to them too", "{n} others say it happens to them too")].filter(Boolean);
   const standing = i.refused ? t("Refused. It's deleted for good after 30 days.") : i.private ? t("Only moderators can read this, and it can't be made public.") : i.shown ? t("Everybody can read this.") : t("Waiting: nobody else can read this yet.");
   return (
-    <details className="group py-3" open={!i.shown && !i.refused && i.state === "open"}>
-      <summary className="cursor-pointer py-1 text-sm">
+    <details className="group py-3" open={few && !i.shown && !i.refused && i.state === "open"}>
+      <summary className="cursor-pointer py-1 text-sm wrap-anywhere">
         <span className="font-semibold text-ink">{i.title}</span>{" "}
         <span className="note">
           {t(KIND[i.kind])}, {t(STATE[i.state]).toLowerCase()}, {timeAgo(i.changedAt, now, t)}
@@ -58,7 +61,7 @@ function Issue({ issue: i, now }: { issue: QueuedIssueDto; now: number }) {
           </div>
         )}
         {facts.length > 0 && (
-          <ul className="space-y-0.5 text-sm break-words text-ink-2">
+          <ul className="space-y-0.5 text-sm wrap-anywhere text-ink-2">
             {facts.map((f) => (
               <li key={String(f)}>{f}</li>
             ))}
@@ -203,20 +206,76 @@ function Issue({ issue: i, now }: { issue: QueuedIssueDto; now: number }) {
   );
 }
 
-/** What people wrote on the website's Reports page (lib/issues): wrong or missing warnings first, then what nobody has read. */
+/**
+ * What people wrote on the website's Reports page (lib/issues): wrong or missing warnings first, then what nobody has read. Of
+ * each kind only so many at a time: the numbers say how many there are.
+ */
 export function IssuesPanel() {
   const t = useT();
   const now = useNow(60_000);
-  const q = useQuery({ queryKey: ["moderation-issues"], queryFn: ({ signal }) => getJson<{ issues: QueuedIssueDto[] }>("/api/moderation/issues", { signal }), refetchInterval: 60_000 });
-  const list = q.data?.issues;
+  const act = useAct();
+  const [kind, setKind] = useState<IssueKind | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const q = useQuery({ queryKey: ["moderation-issues"], queryFn: ({ signal }) => getJson<IssueQueueDto>("/api/moderation/issues", { signal }), refetchInterval: 60_000 });
+  const list = q.data?.issues.filter((i) => !kind || i.kind === kind) ?? [];
+  const open = list.filter(unread);
+  const chosen = open.filter((i) => picked.has(i.id)).slice(0, QUEUE_OF_A_KIND).map((i) => i.id);
+  const counts = q.data?.counts;
   return (
     <Section title={t("Reports about Storm Central")} subtitle={t("Mistakes, ideas, warnings and security problems people wrote about on our website.")}>
-      {q.isPending ? <Skeleton className="h-24" /> : q.error ? <ErrorNote error={q.error} what="the reports" /> : list?.length ? (
-        <div className="divide-y divide-line">
-          {list.map((i) => (
-            <Issue key={i.id} issue={i} now={now} />
-          ))}
-        </div>
+      {q.isPending ? <Skeleton className="h-24" /> : q.error ? <ErrorNote error={q.error} what="the reports" /> : q.data.issues.length && counts ? (
+        <>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Which reports")}>
+            {[null, ...ISSUE_KINDS].map((k) => {
+              const n = (k ? [k] : [...ISSUE_KINDS]).reduce<{ waiting: number; all: number }>((sum, x) => ({ waiting: sum.waiting + counts[x].waiting, all: sum.all + counts[x].all }), { waiting: 0, all: 0 });
+              return (
+                <Button key={k ?? "all"} size="sm" variant={k === kind ? "primary" : undefined} aria-pressed={k === kind} onClick={() => (setKind(k), setPicked(new Set()))}>
+                  {k ? t(KIND[k]) : t("All")}: {t("{waiting} waiting, {all} in all", n)}
+                </Button>
+              );
+            })}
+          </div>
+          {open.length > 1 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={act.isPending} onClick={() => setPicked(chosen.length ? new Set() : new Set(open.slice(0, QUEUE_OF_A_KIND).map((i) => i.id)))}>
+                {chosen.length ? t("Pick none") : t("Pick all that wait here")}
+              </Button>
+              <Button size="sm" variant="danger" disabled={act.isPending || !chosen.length} onClick={() => confirm(t.plural(chosen.length, "Refuse {n} report?", "Refuse {n} reports?")) && act.mutate({ action: "refuse-all", ids: chosen }, { onSuccess: () => setPicked(new Set()) })}>
+                {t("Refuse the picked ones")}
+              </Button>
+              {act.error && (
+                <p role="alert" className="text-[0.84375rem] text-nogo">
+                  {errorText(t, (act.error as Error).message)}
+                </p>
+              )}
+            </div>
+          )}
+          <div className="divide-y divide-line">
+            {list.map((i) => (
+              <div key={i.id} className="flex items-start gap-2">
+                {open.length > 1 && unread(i) && (
+                  <label className="flex pt-4 pointer-coarse:p-2.5 pointer-coarse:pt-4">
+                    <span className="sr-only">{t("Pick this report: {title}", { title: i.title })}</span>
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={picked.has(i.id)}
+                      onChange={(e) => {
+                        const next = new Set(picked);
+                        if (e.target.checked) next.add(i.id);
+                        else next.delete(i.id);
+                        setPicked(next);
+                      }}
+                    />
+                  </label>
+                )}
+                <div className="min-w-0 flex-1">
+                  <Issue issue={i} now={now} few={open.length <= 5} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       ) : (
         <p className="note">{t("Nobody has written anything yet.")}</p>
       )}

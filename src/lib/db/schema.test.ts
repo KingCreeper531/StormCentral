@@ -44,7 +44,7 @@ describe("schema drift", () => {
     await db.insert(verifications).values({ postId: "p1", userId: "u1", createdAt: now });
     await db.insert(comments).values({ id: "c1", postId: "p1", userId: "u1", body: "Confirmed", createdAt: now });
     await db.insert(users).values({ id: "u3", username: "Bob", email: "c@x.io", passwordHash: "h", displayName: "Bob", avatarHue: 3, createdAt: now, suspendedUntil: now + 1000 });
-    const issue = { kind: "bug", title: "T", body: "B", createdAt: now, changedAt: now };
+    const issue = { kind: "bug", title: "T", body: "B", sentHash: "s", createdAt: now, changedAt: now, publicAt: now };
     await db.insert(issues).values({ ...issue, id: "i1", keyHash: "k" });
     await expect(db.insert(issues).values({ ...issue, id: "i2", keyHash: "k" })).rejects.toThrow(); // one report for each secret link
     await db.insert(issueAnswers).values({ id: "a1", issueId: "i1", ours: 1, body: "A", createdAt: now });

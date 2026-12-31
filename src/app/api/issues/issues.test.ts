@@ -3,17 +3,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth/session";
-import type { IssueDto, IssuesDto, MyIssueDto, QueuedIssueDto } from "@/lib/issues";
+import type { IssueDto, IssueQueueDto, IssuesDto, MyIssueDto } from "@/lib/issues";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-issues-"));
 process.env.DATABASE_URL = `file:${path.join(dir, "t.db")}`;
 
 const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 const later = vi.hoisted(() => ({ work: [] as Promise<unknown>[] }));
-const mails = vi.hoisted(() => ({ sent: [] as { to: string; subject: string; text: string; html: string }[] }));
+const mails = vi.hoisted(() => ({ sent: [] as { to: string; subject: string; text: string; html: string }[], broken: false }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (w: () => Promise<unknown>) => void later.work.push(w()) }));
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), getSessionUser: async () => session.user }));
-vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), mailConfigured: () => true, sendMail: async (m: (typeof mails.sent)[number]) => void mails.sent.push(m) }));
+vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), mailConfigured: () => true, sendMail: async (m: (typeof mails.sent)[number]) => {
+  if (mails.broken) throw new Error("no mailbox");
+  mails.sent.push(m);
+} }));
 
 type Ctx = { params: Promise<{ id: string }> };
 let list: typeof import("./route");
@@ -43,13 +46,15 @@ beforeAll(async () => {
   const { users } = await import("@/lib/db/schema");
   await (await getDb()).insert(users).values([
     { id: "m", username: "Mo", email: "mo@example.com", passwordHash: "h", displayName: "Mo", avatarHue: 1, createdAt: 1, emailConfirmedAt: 1 },
+    { id: "s", username: "stopped", email: "stopped@example.com", passwordHash: "h", displayName: "S", avatarHue: 1, createdAt: 1, emailConfirmedAt: 1, suspendedUntil: 9e15 },
+    { id: "p", username: "paused", email: "paused@example.com", passwordHash: "h", displayName: "P", avatarHue: 1, createdAt: 1, emailConfirmedAt: 1, pausedAt: 1 },
     { id: "n", username: "unsure", email: "unsure@example.com", passwordHash: "h", displayName: "N", avatarHue: 1, createdAt: 1 },
   ]);
 });
 beforeEach(() => {
   vi.stubEnv("TURNSTILE_SITE_KEY", "0xpublic");
   vi.stubEnv("TURNSTILE_SECRET_KEY", "0xsecret");
-  vi.stubEnv("MODERATORS", "mo,unsure");
+  vi.stubEnv("MODERATORS", "mo,unsure,stopped,paused");
   vi.stubEnv("PUBLIC_SITE_URL", "https://app.example.com");
   person.mockReset().mockImplementation(async () => Response.json({ success: true, hostname: "www.stormcentralwx.com", action: "report" }));
   vi.stubGlobal("fetch", person);
@@ -63,11 +68,11 @@ afterEach(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const ctx = (id: string): Ctx => ({ params: Promise.resolve({ id }) });
-function send(fields: Record<string, string>, { pictures = [] as Uint8Array[], origin = SITE, from = `10.0.${++ip >> 8}.${ip & 255}` } = {}) {
+function send(fields: Record<string, string>, { pictures = [] as Uint8Array[], origin = SITE, from = `10.0.${++ip >> 8}.${ip & 255}`, token = "t" } = {}) {
   const f = new FormData();
-  for (const [k, v] of Object.entries({ kind: "bug", body: "The radar goes black when I turn my phone.", key: newKey(), turnstile: "t", ...fields })) f.set(k, v);
+  for (const [k, v] of Object.entries({ kind: "bug", body: "The radar goes black when I turn my phone.", key: newKey(), ...fields })) f.set(k, v);
   for (const p of pictures) f.append("picture", new File([p as BlobPart], "a.jpg"));
-  return list.POST(new Request("https://app.example.com/api/issues", { method: "POST", body: f, headers: { origin, "x-forwarded-for": from } }));
+  return list.POST(new Request("https://app.example.com/api/issues", { method: "POST", body: f, headers: { origin, "x-forwarded-for": from, "x-person": token } }));
 }
 const asMine = async (body: unknown, origin = SITE) => mine.POST(new Request("https://app.example.com/api/issues/mine", { method: "POST", body: JSON.stringify(body), headers: { origin, "x-forwarded-for": `10.9.0.${++ip & 255}` } }));
 const act = (body: unknown, origin = "https://app.example.com") => mod.POST(new Request("https://app.example.com/api/moderation/issues", { method: "POST", body: JSON.stringify(body), headers: { origin, host: "app.example.com" } }));
@@ -77,11 +82,25 @@ const moderate = async (body: unknown) => {
   session.user = null;
   return r.status;
 };
-const queue = async () => {
+const wholeQueue = async () => {
   session.user = MODERATOR;
-  const r = ((await (await mod.GET()).json()) as { issues: QueuedIssueDto[] }).issues;
+  const r = (await (await mod.GET()).json()) as IssueQueueDto;
   session.user = null;
   return r;
+};
+const queue = async () => (await wholeQueue()).issues;
+/** Many reports, straight into the database. */
+const flood = async (n: number, kind: string, more: object = {}) => {
+  const { getDb } = await import("@/lib/db/client");
+  const { issues } = await import("@/lib/db/schema");
+  const ids = Array.from({ length: n }, (_, i) => `f${kind[0]}${String(++keys + i).padStart(10, "a")}`.slice(0, 12));
+  keys += n;
+  const at = Date.now();
+  for (let i = 0; i < n; i += 500) await (await getDb()).insert(issues).values(ids.slice(i, i + 500).map((id) => ({ id, kind, title: "Flood", body: "Flood", keyHash: id, sentHash: id, createdAt: at, changedAt: at, publicAt: at, ...more })));
+  return async () => {
+    const { like } = await import("drizzle-orm");
+    await (await getDb()).delete(issues).where(like(issues.title, "Flood"));
+  };
 };
 const publicList = async () => ((await (await list.GET()).json()) as IssuesDto).issues;
 const make = async (fields: Record<string, string> = {}, o = {}) => {
@@ -149,10 +168,53 @@ describe("sending a report", () => {
     expect(reportsState()).toBe("no-keys");
   });
 
-  it("is off without both keys, and the list is empty", async () => {
+  it("is off without both keys, and what is public stays readable", async () => {
+    const { id } = await make();
+    await moderate({ action: "show", id, title: "Shown" });
     vi.stubEnv("TURNSTILE_SECRET_KEY", "");
     expect((await send({})).status).toBe(503);
-    expect(await (await list.GET()).json()).toEqual({ open: false, siteKey: null, issues: [] });
+    expect(await (await list.GET()).json()).toMatchObject({ open: false, siteKey: null });
+    expect((await publicList()).some((i) => i.id === id)).toBe(true);
+  });
+
+  it("asks who sends before it reads anything, and lets the website send the answer to that", async () => {
+    const read = vi.fn();
+    const unread = (token?: string) => {
+      const req = new Request("https://app.example.com/api/issues", { method: "POST", body: "x", headers: { origin: SITE, "x-forwarded-for": `10.7.0.${++ip & 255}`, ...(token && { "x-person": token }) } });
+      Object.defineProperty(req, "body", { get: read });
+      return list.POST(req);
+    };
+    expect((await unread()).status).toBe(400);
+    expect((await unread("t".repeat(3000))).status).toBe(400);
+    expect(person).not.toHaveBeenCalled();
+    person.mockImplementation(async () => Response.json({ success: false, "error-codes": ["invalid-input-response"] }));
+    expect((await unread("made-up")).status).toBe(400);
+    expect(read).not.toHaveBeenCalled();
+    expect(list.OPTIONS().headers.get("access-control-allow-headers")!.toLowerCase()).toContain("x-person");
+  });
+
+  it("reads four at a time, one of a connection, and tells the rest to come back", async () => {
+    /** One that begins to arrive and stops. */
+    const stuck = (from: string) => {
+      let end!: () => void;
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void (end = () => c.close()) });
+      const res = list.POST(new Request("https://app.example.com/api/issues", { method: "POST", body, duplex: "half", headers: { origin: SITE, "x-forwarded-for": from, "x-person": "t", "content-type": "multipart/form-data; boundary=x" } } as RequestInit));
+      return { res, end: () => end() };
+    };
+    const slow = [stuck("10.8.0.1")];
+    await vi.waitFor(() => expect(person).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await send({}, { from: "10.8.0.1" })).status).toBe(503);
+    expect((await send({}, { from: "10.8.0.9" })).status).toBe(201);
+    for (let n = 2; n <= 4; n++) slow.push(stuck(`10.8.0.${n}`));
+    await new Promise((r) => setTimeout(r, 50));
+    const asked = person.mock.calls.length;
+    const busy = await send({}, { from: "10.8.0.5" });
+    expect([busy.status, busy.headers.get("retry-after"), busy.headers.get("access-control-allow-origin")]).toEqual([503, "10", SITE]);
+    expect(person).toHaveBeenCalledTimes(asked); // Turnstile's answer is good once: it isn't used up
+    for (const s of slow) s.end();
+    for (const s of slow) expect((await s.res).status).toBe(400);
+    expect((await send({}, { from: "10.8.0.5" })).status).toBe(201);
   });
 
   it("makes one report of the same one sent twice, also at the same moment", async () => {
@@ -161,6 +223,23 @@ describe("sending a report", () => {
     const ids = new Set(await Promise.all(all.map(async (r) => ((await r.json()) as { id: string }).id)));
     expect(ids.size).toBe(1);
     expect((await queue()).filter((i) => ids.has(i.id))).toHaveLength(1);
+  });
+
+  it("doesn't take another report for the one sent before with its key", async () => {
+    const key = newKey();
+    const { id } = await make({ key, kind: "warning", body: "We are trapped in the attic and no warning came" });
+    const same = await send({ key, kind: "warning", body: "We are trapped in the attic and no warning came" });
+    expect(same.status).toBe(200);
+    const said = (await same.json()) as { id: string; danger?: boolean };
+    const first = await send({ kind: "warning", body: "We are trapped in the attic and no warning came" });
+    // Whoever didn't get the first answer hears the same.
+    expect(said).toEqual({ id, danger: ((await first.json()) as { danger?: boolean }).danger });
+    expect(said.danger).toBe(true);
+    for (const [fields, o] of [[{ expected: "A siren" }, {}], [{ place: "Moore" }, {}], [{ device: "Android 16" }, {}], [{}, { pictures: [JPEG] }]] as const) {
+      const r = await send({ key, kind: "warning", body: "We are trapped in the attic and no warning came", ...fields }, o as { pictures?: Uint8Array[] });
+      expect([r.status, ((await r.json()) as { other?: string }).other]).toEqual([409, id]);
+    }
+    expect((await queue()).find((i) => i.id === id)).toMatchObject({ body: "We are trapped in the attic and no warning came", place: null, pictures: [] });
   });
 
   it("stops one connection after a few in a day, whatever half of its IPv6 address it takes", async () => {
@@ -218,13 +297,20 @@ describe("the secret link", () => {
     expect((await asMine({ action: "read", id, key })).status).toBe(404);
     expect((await one.GET(new Request("https://x"), ctx(id))).status).toBe(404);
   });
-  it("opens nothing with another key, from another site, or after a refusal", async () => {
+  it("opens nothing with another key, or from another site", async () => {
     const [a, b] = [await make(), await make()];
     for (const action of ["read", "delete"]) expect((await asMine({ action, id: a.id, key: b.key })).status).toBe(404);
     expect((await asMine({ action: "answer", id: a.id, key: b.key, body: "hello" })).status).toBe(404);
     expect((await asMine({ action: "read", ...a }, "https://evil.example")).status).toBe(403);
+  });
+  it("says that a report was refused, and still deletes it", async () => {
+    const a = await make({}, { pictures: [JPEG] });
     await moderate({ action: "refuse", id: a.id });
-    expect((await asMine({ action: "read", ...a })).status).toBe(404);
+    expect(await (await asMine({ action: "read", ...a })).json()).toMatchObject({ refused: true, shown: false });
+    expect((await asMine({ action: "answer", ...a, body: "But why?" })).status).toBe(409);
+    expect((await asMine({ action: "delete", ...a })).status).toBe(200);
+    expect((await queue()).some((i) => i.id === a.id)).toBe(false);
+    expect((await asMine({ action: "delete", ...a })).status).toBe(404);
   });
 });
 
@@ -259,6 +345,29 @@ describe("pictures", () => {
     expect(huge.byteLength).toBeLessThan(2_400_000);
     expect((await send({}, { pictures: [new Uint8Array(huge)] })).status).toBe(400);
   });
+  it("are drawn smaller when there's too much in them", async () => {
+    const { default: sharp } = await import("sharp");
+    const { randomBytes } = await import("node:crypto");
+    const { redraw } = await import("@/lib/server/issue-picture");
+    const noise = await sharp(randomBytes(1600 * 1600 * 3), { raw: { width: 1600, height: 1600, channels: 3 } }).jpeg({ quality: 60 }).toBuffer();
+    const p = (await redraw(new Uint8Array(noise)))!;
+    expect(p.bytes.byteLength).toBeLessThanOrEqual(1024 * 1024);
+    expect(p.width).toBeLessThan(1600);
+  });
+  it("are kept with their report or not at all, and it can be sent again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getDb } = await import("@/lib/db/client");
+    const { sql } = await import("drizzle-orm");
+    const db = await getDb();
+    await db.run(sql`CREATE TRIGGER no_room BEFORE INSERT ON issue_pictures BEGIN SELECT RAISE(ABORT, 'no room'); END`);
+    const key = newKey();
+    const r = await send({ key }, { pictures: [JPEG] });
+    expect([r.status, r.headers.get("access-control-allow-origin")]).toEqual([503, SITE]);
+    await db.run(sql`DROP TRIGGER no_room`);
+    const { id } = await make({ key }, { pictures: [JPEG] });
+    expect((await queue()).find((i) => i.id === id)!.pictures).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
   it("aren't taken any more when all together are too many", async () => {
     const { getDb } = await import("@/lib/db/client");
     const { issuePictures } = await import("@/lib/db/schema");
@@ -267,34 +376,110 @@ describe("pictures", () => {
     await (await getDb()).insert(issuePictures).values({ id: "big", issueId: id, mime: "image/webp", size: repo.MOST_PICTURE_BYTES, bytes: Buffer.from([1]), createdAt: 1 });
     expect((await send({}, { pictures: [JPEG] })).status).toBe(503);
     expect((await send({})).status).toBe(201);
+    // A warning is heard all the same, without them.
+    const w = await send({ kind: "warning", body: "No siren and no alarm here" }, { pictures: [JPEG] });
+    expect([w.status, await w.json()]).toEqual([201, expect.objectContaining({ without: true })]);
     await (await getDb()).delete(issuePictures).where(eq(issuePictures.id, "big"));
   });
 });
 
 describe("telling the moderators by mail", () => {
   const mailed = async () => (await Promise.all(later.work.splice(0)), mails.sent);
-  it("of a warning, at confirmed addresses, with no link of the stranger's in it", async () => {
+  /** As if nobody had been told anything yet today, and nothing were waiting. */
+  beforeEach(async () => {
     await mailed();
     mails.sent.length = 0;
-    await make({ kind: "warning", place: "Moore <b>OK</b>", body: "No alarm. See https://evil.example/login or mail me@evil.example" });
+    const { getDb } = await import("@/lib/db/client");
+    const { issues, sentMails } = await import("@/lib/db/schema");
+    await (await getDb()).delete(sentMails);
+    await (await getDb()).update(issues).set({ state: "closed" });
+  });
+  afterEach(() => {
+    mails.broken = false;
+    vi.useRealTimers();
+  });
+  const anHourLater = () => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61 * 60_000 });
+
+  it("says that a warning report is there, with nothing of the stranger's, to who can act on it", async () => {
+    await make({ kind: "warning", place: "Moore <b>OK</b>", happened: "5:40 PM", body: "No alarm. See https://evil.example/login or mail me@evil.example" });
     const [m, ...more] = await mailed();
-    expect(more).toEqual([]);
+    expect(more).toEqual([]); // not to the one without a confirmed address, the suspended or the paused one
     expect(m!.to).toBe("mo@example.com");
-    expect(m!.text).toContain("Moore");
-    expect(`${m!.text}${m!.html}`).not.toMatch(/evil\.example|https:\/\/evil/);
-    expect(m!.html).not.toContain("<b>");
+    expect(`${m!.subject}${m!.text}${m!.html}`).not.toMatch(/evil|Moore|5:40|No alarm/);
     expect(m!.text.match(/https?:\/\/\S+/g)).toEqual(["https://app.example.com/moderation"]);
   });
-  it("of a hole only that there is one, and of the rest nothing", async () => {
-    await make({ kind: "security", body: "The reset page has a hole in it" });
+  it("tells of a hole too, and of the rest nothing", async () => {
     await make({ kind: "idea", body: "Read the forecast to me" });
+    expect(await mailed()).toHaveLength(0);
+    await make({ kind: "security", body: "The reset page has a hole in it" });
     const sent = await mailed();
     expect(sent).toHaveLength(1);
     expect(JSON.stringify(sent)).not.toContain("reset page");
   });
-  it("only a few a day", async () => {
+  it("says once an hour how many are waiting, and leaves the accounts' own mails their share", async () => {
+    const { mayMail } = await import("@/lib/server/mail-share");
+    const { tellModerators } = await import("@/lib/server/issues-mail");
     for (let n = 0; n < 8; n++) await make({ kind: "warning", body: `A warning was missing here, number ${n}` });
-    expect((await mailed()).length).toBeLessThanOrEqual(5);
+    expect(await mailed()).toHaveLength(1);
+    anHourLater();
+    expect(await tellModerators()).toBe(1);
+    expect(mails.sent[1]!.text).toContain("8 reports about a wrong or missing warning are waiting.");
+    // Nothing new: no mail, however long they wait.
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    expect(await tellModerators()).toBe(0);
+    expect(await mayMail("password", { id: "m", emailConfirmedAt: 1, older: 0 })).toBe(true);
+  });
+  it("catches up when the mailbox didn't answer, without anybody writing again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { issueChores } = await import("@/lib/server/issues-mail");
+    mails.broken = true;
+    await make({ kind: "warning", body: "The warning came too late" });
+    expect(await mailed()).toHaveLength(0);
+    mails.broken = false;
+    anHourLater();
+    await issueChores();
+    expect(mails.sent).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("a flood", () => {
+  beforeEach(async () => {
+    const { getDb } = await import("@/lib/db/client");
+    const { issues } = await import("@/lib/db/schema");
+    await (await getDb()).update(issues).set({ state: "closed" });
+  });
+  it("of warnings nobody has answered shuts out no other, only pictures", async () => {
+    const clear = await flood(repo.MOST_WAITING.warningPictures + 20, "warning");
+    const r = await send({ kind: "warning", body: "This one is a real one, please read" }, { pictures: [JPEG] });
+    expect([r.status, await r.json()]).toEqual([201, expect.objectContaining({ without: true })]);
+    expect((await send({}, { pictures: [JPEG] })).status).toBe(201);
+    await clear();
+  });
+  it("doesn't count what we've answered", async () => {
+    const clear = await flood(repo.MOST_WAITING.other, "idea");
+    expect((await send({})).status).toBe(503);
+    const some = (await queue()).find((i) => i.kind === "idea" && i.title === "Flood")!;
+    await moderate({ action: "answer", id: some.id, body: "Thank you" });
+    expect((await send({})).status).toBe(201);
+    await clear();
+  });
+  it("of one kind hides no other from the moderators, who see how many there are and can refuse many at once", async () => {
+    const clear = await flood(400, "warning");
+    const { id } = await make({ body: "A mistake among all those warnings" });
+    const q = await wholeQueue();
+    expect(q.issues.filter((i) => i.kind === "warning")).toHaveLength(50);
+    expect(q.issues.some((i) => i.id === id)).toBe(true);
+    expect(q.counts.warning.waiting).toBeGreaterThanOrEqual(400);
+    const ids = q.issues.filter((i) => i.title === "Flood").map((i) => i.id);
+    // Answered by somebody else in the meantime: that one stays.
+    await moderate({ action: "answer", id: ids[0], body: "We look at it" });
+    expect(await moderate({ action: "refuse-all", ids })).toBe(200);
+    const after = await wholeQueue();
+    expect(after.counts.warning.waiting).toBe(q.counts.warning.waiting - ids.length);
+    expect(after.issues.find((i) => i.id === ids[0])).toMatchObject({ refused: false });
+    expect(await moderate({ action: "refuse-all", ids: Array(51).fill(id) })).toBe(400);
+    await clear();
   });
 });
 
@@ -318,6 +503,24 @@ describe("moderators only", () => {
 });
 
 describe("the public list", () => {
+  it("goes by what everybody could see change, and says nothing of the rest", async () => {
+    const [a, b] = [await make(), await make()];
+    await moderate({ action: "show", id: a.id, title: "First" });
+    await new Promise((r) => setTimeout(r, 5));
+    await moderate({ action: "show", id: b.id, title: "Second" });
+    await new Promise((r) => setTimeout(r, 5));
+    await asMine({ action: "answer", ...a, body: "Hidden for now" });
+    const order = (await publicList()).map((i) => i.id).filter((i) => i === a.id || i === b.id);
+    expect(order).toEqual([b.id, a.id]);
+    expect(JSON.stringify([await publicList(), await (await one.GET(new Request("https://x"), ctx(a.id))).json(), await (await asMine({ action: "read", ...a })).json()])).not.toMatch(/changedAt|publicAt|toldAt/);
+  });
+  it("never has a refused one, also when somebody presses Show on it later", async () => {
+    const { id } = await make();
+    await moderate({ action: "refuse", id });
+    expect(await moderate({ action: "show", id, title: "Shown" })).toBe(404);
+    expect(await moderate({ action: "restore", id })).toBe(200);
+    expect((await publicList()).some((i) => i.id === id)).toBe(false);
+  });
   it("is read from the database once for many visitors, and made-up addresses never ask it", async () => {
     await publicList();
     const { getDb } = await import("@/lib/db/client");
@@ -365,5 +568,15 @@ describe("what isn't kept", () => {
     const last = (await queue()).map((i) => i.id);
     expect(last).not.toContain(hole.id);
     expect(last).toContain(shown.id);
+  });
+});
+
+describe("the name in the list", () => {
+  it("is cut between whole characters", async () => {
+    const { titleOf } = await import("@/lib/issues");
+    const family = "👨‍👩‍👧‍👦";
+    const t = titleOf(family.repeat(20));
+    expect(t.replace(" …", "").replaceAll(family, "")).toBe("");
+    expect(titleOf("x".repeat(84) + "😀".repeat(9)).isWellFormed()).toBe(true);
   });
 });

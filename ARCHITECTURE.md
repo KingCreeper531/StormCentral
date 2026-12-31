@@ -658,11 +658,12 @@ Not the spotters' weather reports: mistakes, ideas, wrong or missing warnings an
 
 - **The website asks the app directly** (`website-door.ts`): only `https://www.stormcentralwx.com` may read the answers, never with cookies. So the limits see the visitor's own address, and the pages need no build when something is answered.
 - **Everything a stranger writes is hidden** until a moderator lets it through, each answer and each picture on its own. Warnings and security problems can't be made public by anybody: the queries that answer the public leave those kinds out themselves.
-- **The secret link**: the writer's browser makes 32 random bytes and keeps them behind the `#` of the address, which isn't sent along. The database has only their SHA-256. The same key sent twice (the first answer was lost) makes one report.
-- **Against floods**: Turnstile, checked by our server for our host and this form; limits for each connection and for all together; a most of waiting reports, with room of its own for warnings; five mails a day of each kind to a moderator.
-- **Pictures** are drawn anew by our server (`issue-picture.ts`, sharp), so only pixels are kept, as WebP of at most 1 MB, in the database: 200 MB for all together, and then none are taken until some are gone.
+- **The secret link**: the writer's browser makes 32 random bytes and keeps them behind the `#` of the address, which isn't sent along. The database has only their SHA-256. The same report sent twice with the same key (the first answer was lost) is one; with another content it's a new one, with a new key.
+- **Against floods**: Turnstile, checked by our server for our host and this form before a report is read; four reports read at the same time, one of a connection, and a lane of their own in Caddy; limits for each connection and for all together; a most of reports nobody has answered, with much more room for warnings.
+- **Mails** (`issues-mail.ts`) tell the moderators that warnings or security problems are waiting, never what somebody wrote: one an hour at most, from a share of the day's mails that belongs to nothing else (`mail-share.ts`). What is still owed is told by a later look (`issueChores`, asked for at `/api/health`).
+- **Pictures** are drawn anew by our server (`issue-picture.ts`, sharp), so only pixels are kept, as WebP of at most 1 MB, in the database: 200 MB for all together, and then none are taken until some are gone. The encrypted backups leave them out.
 - **Reads**: the public list and its reports are kept in memory for 30 seconds and by Cloudflare for a minute.
-- **It's off** without Turnstile's keys, and while `MODERATORS` names nobody; `reports` at `/api/health` says which.
+- **It's closed** without Turnstile's keys, and while `MODERATORS` names nobody; `reports` at `/api/health` says which. The pages then name the other ways to us, and what is public stays readable.
 - **What isn't kept** (`pruneIssues`): refused ones 30 days, pictures 90 days after a report was closed, what isn't public half a year after the last change, warnings and security problems a year.
 - **Not sent yet**: the form keeps text and pictures on the device until the server has said that the report is there.
 

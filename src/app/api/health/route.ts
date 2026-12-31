@@ -6,6 +6,7 @@ import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
 import { mailState } from "@/lib/server/mailer";
 import { nextHourHealth } from "@/lib/server/next-hour";
+import { issueChores } from "@/lib/server/issues-mail";
 import { reportsState } from "@/lib/server/turnstile";
 import { serverState } from "@/lib/server/own-trouble";
 import { workersHealth } from "@/lib/server/workers";
@@ -50,6 +51,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * `weatherList`: the same for the country's storm warnings, which it now gives only without their names (`askCountry`).
  */
 export function GET() {
+  // What the website's reports need done now and then, also on a day when nobody writes one. (The backup copy leaves it to our server.)
+  if (!process.env.VERCEL) void issueChores().catch(() => {});
   return Response.json(
     {
       ok: true,

@@ -483,12 +483,18 @@ export const issues = sqliteTable(
     shown: integer("shown").notNull().default(0),
     /** The SHA-256 of the writer's secret link. The link itself isn't kept. */
     keyHash: text("key_hash").notNull(),
+    /** The SHA-256 of all that was sent with it, to know the same report sent once more from another one. */
+    sentHash: text("sent_hash").notNull(),
     /** What the auto mod thinks of it, for the moderators. */
     auto: text("auto"),
     /** "Happens to me too": a hint for the moderators, never shown (one person can press it on several devices). */
     same: integer("same").notNull().default(0),
     createdAt: integer("created_at").notNull(),
     changedAt: integer("changed_at").notNull(),
+    /** The last change that everybody may see. */
+    publicAt: integer("public_at").notNull(),
+    /** Since when the moderators know of it by mail (warnings and security problems only). */
+    toldAt: integer("told_at"),
     /** Fixed or closed since. */
     doneAt: integer("done_at"),
     /** Refused by a moderator: gone for everybody, and deleted for good after 30 days. */
@@ -671,10 +677,13 @@ CREATE TABLE IF NOT EXISTS issues (
   fixed_in TEXT,
   shown INTEGER NOT NULL DEFAULT 0,
   key_hash TEXT NOT NULL,
+  sent_hash TEXT NOT NULL,
   auto TEXT,
   same INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   changed_at INTEGER NOT NULL,
+  public_at INTEGER NOT NULL,
+  told_at INTEGER,
   done_at INTEGER,
   refused_at INTEGER
 );

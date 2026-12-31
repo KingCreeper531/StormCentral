@@ -14,13 +14,15 @@ export type IssueState = (typeof ISSUE_STATES)[number];
 
 export const MAX_PICTURES = 3;
 export const MAX_ANSWERS = 30;
+/** So many of each kind the moderators see at a time. */
+export const QUEUE_OF_A_KIND = 50;
 
 /** Text as typed, without characters nobody sees (they can turn the reading direction around) and without a wall of empty lines. */
 const typed = (max: number) =>
   z
     .string()
     .max(max * 2)
-    .transform((s) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "").replace(/\n{3,}/g, "\n\n").trim())
+    .transform((s) => s.toWellFormed().replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/gu, "").replace(/\n{3,}/g, "\n\n").trim())
     .pipe(z.string().max(max, `Keep it under ${max} characters`));
 const maybe = (max: number) => typed(max).optional().transform((s) => s || undefined);
 
@@ -37,7 +39,6 @@ export const newIssueSchema = z
     happened: maybe(120),
     device: maybe(160),
     key,
-    turnstile: z.string().min(1).max(4096),
   })
   // Where and when is only asked, and only kept, for a warning.
   .transform((v) => (v.kind === "warning" ? v : { ...v, place: undefined, happened: undefined }));
@@ -57,6 +58,7 @@ export const issueActionSchema = z.discriminatedUnion("action", [
   /** It's about a hole or a warning after all. There is no way back. */
   z.object({ action: z.literal("private"), id, kind: z.enum(["warning", "security"]) }),
   z.object({ action: z.literal("refuse"), id }),
+  z.object({ action: z.literal("refuse-all"), ids: z.array(id).min(1).max(QUEUE_OF_A_KIND) }),
   z.object({ action: z.literal("restore"), id }),
   z.object({ action: z.literal("delete"), id }),
   z.object({ action: z.literal("part"), what: z.enum(["answer", "picture"]), part: z.string().uuid(), do: z.enum(["show", "hide", "delete"]) }),
@@ -70,7 +72,6 @@ export interface IssueRow {
   state: IssueState;
   fixedIn: string | null;
   createdAt: number;
-  changedAt: number;
   answers: number;
 }
 export interface IssuesDto {
@@ -98,15 +99,24 @@ export interface MyIssueDto extends Omit<IssueDto, "replies"> {
   /** Everybody can read it. */
   shown: boolean;
   private: boolean;
+  /** Nobody else will read it, and it's deleted for good after 30 days. The writer can do that sooner. */
+  refused: boolean;
   replies: { ours: boolean; body: string; createdAt: number; waiting: boolean }[];
 }
 /** What the moderators see. */
 export interface QueuedIssueDto extends Omit<MyIssueDto, "replies" | "pictures"> {
   auto: string | null;
   same: number;
-  refused: boolean;
+  changedAt: number;
   replies: { id: string; ours: boolean; body: string; createdAt: number; shown: boolean; auto: string | null }[];
   pictures: (IssuePictureDto & { shown: boolean })[];
+}
+
+export interface IssueQueueDto {
+  /** At most QUEUE_OF_A_KIND of each kind, what waits first. */
+  issues: QueuedIssueDto[];
+  /** How many there are in all, and how many of them nobody has looked at. */
+  counts: Record<IssueKind, { waiting: number; all: number }>;
 }
 
 /** The first sentence, short enough for a list. */
@@ -114,5 +124,13 @@ export function titleOf(body: string): string {
   const line = body.split("\n")[0]!.trim();
   const first = line.match(/^.{12,}?[.!?](?=\s|$)/)?.[0] ?? line;
   const plain = first.replace(/[.!]$/, "");
-  return plain.length <= 90 ? plain : `${plain.slice(0, plain.lastIndexOf(" ", 85) > 40 ? plain.lastIndexOf(" ", 85) : 85)} …`;
+  if (plain.length <= 90) return plain;
+  // Between whole characters as people see them: an emoji can be many of the computer's.
+  let cut = "";
+  for (const { segment } of new Intl.Segmenter("en").segment(plain.slice(0, 200))) {
+    if (cut.length + segment.length > 85) break;
+    cut += segment;
+  }
+  const space = cut.lastIndexOf(" ");
+  return `${space > 40 ? cut.slice(0, space) : cut} …`;
 }

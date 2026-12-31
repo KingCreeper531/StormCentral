@@ -20,7 +20,7 @@ export async function GET() {
   const no = await moderator();
   if (no) return no;
   after(() => pruneIssues().catch(() => {}));
-  return Response.json({ issues: await issueQueue() }, { headers: noStore });
+  return Response.json(await issueQueue(), { headers: noStore });
 }
 
 export async function POST(req: Request) {

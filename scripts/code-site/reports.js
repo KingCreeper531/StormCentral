@@ -2,7 +2,7 @@
 // website read the answers) and never send cookies. Whatever somebody wrote is put in as text, never as HTML.
 (() => {
   const here = document.getElementById("reports");
-  const { app: APP, mail: MAIL } = document.currentScript.dataset;
+  const { app: APP, mail: MAIL, issues: ISSUES } = document.currentScript.dataset;
   const el = (tag, cls, ...what) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -34,18 +34,26 @@
 
   class Refused extends Error {}
   /** The answer, or an error: Refused with the server's own words, anything else when nobody answered. */
-  async function ask(path, body, wait = 20_000) {
+  async function ask(path, body, wait = 20_000, person = "") {
     const res = await fetch(`${APP}/api/issues${path}`, {
       credentials: "omit",
       signal: AbortSignal.timeout?.(wait),
-      ...(body && { method: "POST", body: body instanceof FormData ? body : JSON.stringify(body), ...(!(body instanceof FormData) && { headers: { "Content-Type": "application/json" } }) }),
+      ...(body && { method: "POST", body: body instanceof FormData ? body : JSON.stringify(body), headers: body instanceof FormData ? { "X-Person": person } : { "Content-Type": "application/json" } }),
     });
     const said = await res.json().catch(() => null);
     if (res.ok && said) return said;
-    if (said?.error && res.status !== 502 && res.status !== 504) throw Object.assign(new Refused(said.error), { again: said.again, status: res.status });
+    if (said?.error && res.status !== 502 && res.status !== 504) throw Object.assign(new Refused(said.error), { status: res.status, other: said.other });
     throw new Error("nobody answered");
   }
   const mailTo = (subject, body) => link(`mailto:${MAIL}?${new URLSearchParams({ subject, ...(body && { body: body.slice(0, 1500) }) }).toString().replace(/\+/g, "%20")}`, MAIL);
+  /** While the form is closed: the two other ways to us. What was typed before goes into the mail. */
+  const closedNote = (typed) =>
+    el(
+      "div",
+      "notice",
+      el("p", "", el("b", "", "You can't write a report here right now. "), "There are two other ways to tell us:"),
+      el("ul", "", el("li", "", "by mail: ", mailTo("Report about Storm Central", typed), ". This is also the way for a security problem, which shouldn't be public."), el("li", "", "on GitHub, where everybody can read it and you need an account: ", link(ISSUES, "Storm Central's issues"), ".")),
+    );
   const away = (again) => el("div", "notice", el("p", "", "Our server doesn't answer right now, so the reports can't be shown. The app's warnings don't depend on this page."), el("p", "", "You can write to us: ", mailTo("Storm Central")), again && button("Try again", "btn-secondary btn-sm", again));
 
   /** The writer's own reports, remembered on this device only. */
@@ -106,12 +114,16 @@
       tabs.hidden = box.form.hidden = true;
       return;
     }
+    if (!all.open) {
+      here.querySelector("#write").hidden = true;
+      here.querySelector("#top").replaceChildren(closedNote());
+    }
     let state = "all";
     const show = () => {
       const terms = box.value.toLowerCase().split(/\s+/).filter(Boolean);
       const found = all.issues.filter((i) => (state === "all" || i.state === state) && terms.every((t) => `${i.title} ${KINDS[i.kind]} ${stateOf(i)}`.toLowerCase().includes(t)));
       out.replaceChildren(el("ul", "issues", ...found.map((i) => el("li", "", link(`/code/reports/view/?id=${encodeURIComponent(i.id)}`, el("b", "", i.title)), el("p", "", mark(i), el("span", "", KINDS[i.kind] ?? "Report"), el("span", "", answers(i.answers)), when(i.createdAt))))));
-      said.textContent = !all.issues.length ? "No reports yet. Yours would be the first." : found.length ? `${found.length} ${found.length === 1 ? "report" : "reports"}` : "Nothing found. Try another word, or write a report.";
+      said.textContent = !all.issues.length ? all.open ? "No reports yet. Yours would be the first." : "No reports yet." : found.length ? `${found.length} ${found.length === 1 ? "report" : "reports"}` : "Nothing found. Try another word, or write a report.";
     };
     tabs.replaceChildren(
       ...["all", ...Object.keys(STATES)].map((s) => {
@@ -207,6 +219,7 @@
   async function form() {
     const f = here.querySelector("form");
     const said = here.querySelector("#said");
+    const top = here.querySelector("#top");
     const send = f.querySelector("[type=submit]");
     const shots = here.querySelector("#shots");
     const pick = f.elements.pick;
@@ -218,7 +231,7 @@
       // Starts empty.
     }
     // The secret of the link to come, made here and kept with the text: sending the same report twice makes one.
-    const key = /^[A-Za-z0-9_-]{43}$/.test(draft.key ?? "") ? draft.key : newKey();
+    let key = /^[A-Za-z0-9_-]{43}$/.test(draft.key ?? "") ? draft.key : newKey();
     const device = deviceNow();
     const FIELDS = ["body", "expected", "place", "happened"];
     const kindNow = () => f.elements.kind.value;
@@ -278,21 +291,29 @@
     let widget = null;
     let proof = "";
     let open;
+    const typed = () => FIELDS.map((n) => f.elements[n].value).filter(Boolean).join("\n\n");
+    /** Said above the fields, before somebody fills them in for nothing. */
     const closed = (why) => {
       send.disabled = true;
-      said.replaceChildren(el("p", "", el("b", "", "Not sent yet. "), why), el("p", "", "Your text is kept on this device. You can also send it by mail: ", mailTo("Report about Storm Central", FIELDS.map((n) => f.elements[n].value).filter(Boolean).join("\n\n"))));
+      f.hidden = false;
+      top.replaceChildren(el("div", "notice", el("p", "", el("b", "", why), " So nothing can be sent from here."), el("p", "", "What you type is kept on this device. You can also write to us: ", mailTo("Report about Storm Central", typed())), button("Try again", "btn-secondary btn-sm", () => location.reload())));
     };
+    // The fields come once it's known that the form is open, or when that takes long.
+    const slow = setTimeout(() => (f.hidden = false), 1500);
     try {
       open = await ask("");
     } catch {
       closed("Our server doesn't answer right now.");
-      said.append(button("Try again", "btn-secondary btn-sm", () => location.reload()));
       return;
+    } finally {
+      clearTimeout(slow);
     }
     if (!open.open || !open.siteKey) {
-      closed("The form isn't open right now.");
+      f.hidden = true;
+      top.replaceChildren(closedNote(typed()));
       return;
     }
+    f.hidden = false;
     const check = document.createElement("script");
     check.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=scPerson";
     check.async = true;
@@ -306,6 +327,9 @@
         callback: (t) => {
           proof = t;
           send.disabled = false;
+          if (!once) return;
+          once = false;
+          f.requestSubmit();
         },
         "expired-callback": () => {
           proof = "";
@@ -317,6 +341,9 @@
     document.head.append(check);
 
     let busy = false;
+    /** Sends once more by itself, as soon as there's a new proof. */
+    let once = false;
+    let renewed = false;
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (busy || !proof) return;
@@ -329,10 +356,9 @@
       for (const n of FIELDS) if (f.elements[n].value.trim() && !f.elements[n].closest("[hidden]")) data.set(n, f.elements[n].value);
       if (f.elements.tell.checked && device) data.set("device", device);
       data.set("key", key);
-      data.set("turnstile", proof);
       for (const b of chosen) data.append("picture", b, "picture");
       try {
-        const done = await ask("", data, 60_000);
+        const done = await ask("", data, 60_000, proof);
         // Only now is it sent: the server has said so.
         const title = f.elements.body.value.trim().split("\n")[0].slice(0, 80);
         own.add({ id: done.id, key, title });
@@ -342,13 +368,21 @@
         } catch {
           // An old draft may show up once more.
         }
-        location.replace(`/code/reports/mine/?sent=${done.danger ? "danger" : "1"}#${done.id}.${key}`);
+        location.replace(`/code/reports/mine/?sent=${done.danger ? "danger" : "1"}${done.without ? "&without=1" : ""}#${done.id}.${key}`);
       } catch (err) {
         busy = false;
         send.textContent = "Send report";
         proof = "";
+        if (err instanceof Refused && err.status === 409 && err.other && !renewed) {
+          // Our answer to an earlier try got lost and the text was changed since: that one is there, and this one is a new report.
+          own.add({ id: err.other, key, title: "An earlier version of your report" });
+          key = newKey();
+          keep();
+          once = renewed = true;
+        }
         window.turnstile?.reset(widget);
-        const mail = mailTo("Report about Storm Central", FIELDS.map((n) => f.elements[n].value).filter(Boolean).join("\n\n"));
+        if (once) return void said.replaceChildren(el("p", "", "An earlier version of this report has arrived already. Sending this one as a new report …"));
+        const mail = mailTo("Report about Storm Central", typed());
         said.replaceChildren(el("p", "", el("b", "", "Not sent yet. "), err instanceof Refused ? err.message : "Our server didn't answer."), el("p", "", "Your text and pictures are kept on this device. Press Send again, or write to us: ", mail));
         said.scrollIntoView({ block: "nearest" });
       }
@@ -360,7 +394,9 @@
     const [id = "", key = ""] = location.hash.slice(1).split(".");
     const notHere = () => here.replaceChildren(el("div", "notice", el("p", "", "This link doesn't lead to a report. It may have been deleted, or a part of the link is missing."), link("/code/reports/", "All reports", "btn btn-secondary btn-sm")));
     if (!/^[a-z0-9]{12}$/.test(id) || !/^[A-Za-z0-9_-]{43}$/.test(key)) return notHere();
-    const sent = new URLSearchParams(location.search).get("sent");
+    const asked = new URLSearchParams(location.search);
+    const sent = asked.get("sent");
+    const without = asked.get("without") ? " We couldn't take your pictures just now." : "";
     const show = (i, note) => {
       document.querySelector("h1").textContent = i.title;
       const url = `${location.origin}${ownLink({ id, key })}`;
@@ -389,25 +425,27 @@
           await ask("/mine", { action: "delete", id, key });
           own.drop(id);
           here.replaceChildren(el("div", "notice", el("p", "", "Your report is deleted."), link("/code/reports/", "All reports", "btn btn-secondary btn-sm")));
-        } catch {
+        } catch (err) {
+          if (err instanceof Refused && err.status === 404) return (own.drop(id), notHere());
           problem.replaceChildren(el("p", "", "It couldn't be deleted just now. Try again."));
         }
       });
       here.replaceChildren(
-        note ? el("div", "notice good", el("p", "", note)) : "",
-        el("p", "facts", mark(i), el("span", "", KINDS[i.kind] ?? "Report"), when(i.createdAt), el("span", "", i.private ? "Only we can read it" : i.shown ? "Everybody can read it" : "Waiting: we read it before everybody can")),
+        i.refused ? el("div", "notice", el("p", "", "We've refused this report: nobody else will read it. It's deleted for good after 30 days, or now if you press Delete my report.")) : note ? el("div", "notice good", el("p", "", note)) : "",
+        el("p", "facts", mark(i), el("span", "", KINDS[i.kind] ?? "Report"), when(i.createdAt), el("span", "", i.refused ? "Refused" : i.private ? "Only we can read it" : i.shown ? "Everybody can read it" : "Waiting: we read it before everybody can")),
         ...text(i).filter(Boolean),
         i.place || i.happened ? el("p", "fine", [i.place, i.happened].filter(Boolean).join(", ")) : "",
-        i.pictures.length ? el("p", "fine", `${i.pictures.length} ${i.pictures.length === 1 ? "picture" : "pictures"} sent with it.`) : "",
+        i.pictures.length && !i.refused ? el("p", "fine", `${i.pictures.length} ${i.pictures.length === 1 ? "picture" : "pictures"} sent with it.`) : "",
         thread(i),
-        more,
+        i.refused ? problem : more,
         el("section", "yours", el("h2", "small", "Your link"), el("p", "fine", "Keep it to come back here. Whoever has it can answer and delete too. We can't send it again."), Object.assign(el("label", "sr", "Your link"), { htmlFor: "own-link" }), box, el("div", "buttons", copy, drop)),
       );
     };
     try {
       const i = await ask("/mine", { action: "read", id, key });
       own.add({ id, key, title: i.title });
-      show(i, sent && (sent === "danger" ? "Your report has arrived. If you or somebody else is in danger, call 911 now: nobody may be reading this." : i.private && i.kind === "warning" ? "Your report has arrived, and we've been told. At night nobody may be there. Always follow official warnings." : "Your report has arrived. Thank you."));
+      const arrived = (sent === "danger" ? "Your report has arrived. If you or somebody else is in danger, call 911 now: nobody may be reading this." : i.private && i.kind === "warning" ? "Your report has arrived. At night nobody may be there to read it. Always follow official warnings." : "Your report has arrived. Thank you.") + without;
+      show(i, sent && arrived);
       if (sent) history.replaceState(null, "", `${location.pathname}${location.hash}`);
     } catch (e) {
       if (e instanceof Refused && e.status === 404) return (own.drop(id), notHere());

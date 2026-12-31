@@ -246,7 +246,7 @@ export function PrivacyPolicy({ google, passkeys }: { /** This server signs peop
         </p>
         <p className={P}>
           {t(
-            "With your link you can delete your report at any time: it is gone for good, with its pictures and answers. Refused reports are deleted by themselves after 30 days, and pictures 90 days after a report was closed. A report that isn't public is deleted half a year after the last change to it, one about a warning or a security problem after a year. Public reports stay until you or we delete them. The encrypted backups named below keep a copy for up to 30 days.",
+            "With your link you can delete your report at any time: it is gone for good, with its pictures and answers. Refused reports are deleted by themselves after 30 days, and pictures 90 days after a report was closed. A report that isn't public is deleted half a year after the last change to it, one about a warning or a security problem after a year. Public reports stay until you or we delete them. The encrypted backups named below keep a copy for up to 30 days, without the pictures.",
           )}
         </p>
       </Section>

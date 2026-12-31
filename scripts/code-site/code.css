@@ -103,6 +103,7 @@
 }
 .fine,
 .when {
+  overflow-wrap: anywhere;
   color: var(--ink-3);
   font-size: 14.5px;
   margin-top: 14px;
@@ -1138,6 +1139,7 @@
   font-size: 14.5px;
 }
 .facts {
+  overflow-wrap: anywhere;
   margin: 14px 0 26px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--line);

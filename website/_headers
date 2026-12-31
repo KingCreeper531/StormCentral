@@ -42,7 +42,12 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=60
 
-# The Reports pages ask the app's server, and their form loads Cloudflare's check that somebody is a person (Turnstile). Only these may.
+# The Reports pages show what strangers wrote, so they may do less than the others, but they ask the app's server. Only their form
+# loads Cloudflare's check that somebody is a person (Turnstile). 'self' to connect to is for the search and the next page.
 /code/reports/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://app.stormcentralwx.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'inline-speculation-rules'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://app.stormcentralwx.com; font-src 'self' data:; connect-src 'self' https://app.stormcentralwx.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+
+/code/reports/new/
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'inline-speculation-rules' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://app.stormcentralwx.com; font-src 'self' data:; connect-src 'self' https://app.stormcentralwx.com; frame-src https://challenges.cloudflare.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'

@@ -419,7 +419,7 @@ page("stormy/index.html", {
 }
 
 // ── Reports. Fixed pages: the lists and answers come from the app's server when they're opened, so none needs a build. ──
-const REPORT_HEAD = `\n<script src="${REPORTS}" data-app="${esc(APP)}" data-mail="${MAIL}" defer></script>`;
+const REPORT_HEAD = `\n<script src="${REPORTS}" data-app="${esc(APP)}" data-mail="${MAIL}" data-issues="${GITHUB}/issues" defer></script>`;
 const NO_SCRIPT = `<noscript><p class="notice">This page needs JavaScript. You can also write to us: <a href="mailto:${MAIL}">${MAIL}</a></p></noscript>`;
 
 page("reports/index.html", {
@@ -428,7 +428,7 @@ page("reports/index.html", {
   tab: "reports",
   cls: "reports",
   head: REPORT_HEAD,
-  body: `<div class="wrap narrow" id="reports" data-page="list"><h1>Something wrong? Tell us.</h1><p class="intro">You don't need an account. Maybe somebody has told us already.</p>${NO_SCRIPT}<div class="ask"><form class="seek" role="search"><label class="sr" for="find-report">Search the reports</label>${SEARCH}<input id="find-report" type="search" placeholder="Search: radar, widget, snow" autocomplete="off"></form><a class="btn btn-primary" href="/code/reports/new/">Write a report</a></div><div id="own"></div><div class="tabs" id="states" role="group" aria-label="Which reports"></div><p class="fine" id="said" role="status">Loading the reports …</p><div id="list"></div></div>`,
+  body: `<div class="wrap narrow" id="reports" data-page="list"><h1>Something wrong? Tell us.</h1><p class="intro">You don't need an account. Maybe somebody has told us already.</p>${NO_SCRIPT}<div id="top" role="status"></div><div class="ask"><form class="seek" role="search"><label class="sr" for="find-report">Search the reports</label>${SEARCH}<input id="find-report" type="search" placeholder="Search: radar, widget, snow" autocomplete="off"></form><a class="btn btn-primary" id="write" href="/code/reports/new/">Write a report</a></div><div id="own"></div><div class="tabs" id="states" role="group" aria-label="Which reports"></div><p class="fine" id="said" role="status">Loading the reports …</p><div id="list"></div></div>`,
 });
 page("reports/view/index.html", { title: "A report", about: "A report about Storm Central, with its answers.", tab: "reports", cls: "reports", head: `${REPORT_HEAD}`, body: `<div class="wrap narrow">${crumbs([["Reports", "/code/reports/"], ["A report", null]])}<h1>A report</h1>${NO_SCRIPT}<div id="reports" data-page="view" aria-live="polite"><p class="fine">Loading …</p></div></div>` });
 page("reports/mine/index.html", { title: "Your report", about: "Your own report, with its answers.", tab: "reports", cls: "reports", head: `\n<meta name="referrer" content="no-referrer">${REPORT_HEAD}`, body: `<div class="wrap narrow">${crumbs([["Reports", "/code/reports/"], ["Your report", null]])}<h1>Your report</h1>${NO_SCRIPT}<div id="reports" data-page="mine"><p class="fine">Loading …</p></div></div>` });
@@ -440,7 +440,8 @@ page("reports/new/index.html", {
   cls: "reports",
   head: REPORT_HEAD,
   body: `<div class="wrap form" id="reports" data-page="form">${crumbs([["Reports", "/code/reports/"], ["Write a report", null]])}<h1>Write a report</h1><p class="intro">Two sentences are enough. No account, no email address.</p>${NO_SCRIPT}
-<form><fieldset class="kinds"><legend>What is it about?</legend>${[["bug", "Something doesn't work"], ["warning", "A warning was wrong or missing"], ["idea", "I have an idea"], ["security", "I found a security problem"]].map(([v, w], i) => `<label><input type="radio" name="kind" value="${v}"${i ? "" : " checked"}> <span>${w}</span></label>`).join("")}</fieldset>
+<div id="top" role="status"></div>
+<form hidden><fieldset class="kinds"><legend>What is it about?</legend>${[["bug", "Something doesn't work"], ["warning", "A warning was wrong or missing"], ["idea", "I have an idea"], ["security", "I found a security problem"]].map(([v, w], i) => `<label><input type="radio" name="kind" value="${v}"${i ? "" : " checked"}> <span>${w}</span></label>`).join("")}</fieldset>
 <div class="notice bad" data-for="warning"><p><b>In danger? Don't wait for us.</b> Call 911 and follow official warnings. We read these reports as soon as we can, but at night nobody may be there.</p></div>
 ${field("place", "Which town or place?", { max: 120, only: "warning", note: "We only know what you type here, and nobody but us can read it." })}
 ${field("happened", "When was it?", { max: 120, only: "warning" })}
