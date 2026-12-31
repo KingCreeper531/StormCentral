@@ -128,6 +128,8 @@ Each point holds for all years, those that teach included, and for both lists.
 - The days are a random third of all days of these years, so 25.8 of 100 is no number from stormy days only. It isn't the proof of a version either: the four limits weren't asked, and these lists run nowhere.
 - *2,140 tornadoes, not 2,208 as in the table above:* the judge joins the pieces of one tornado in its own way, on `teach` too (2,077, not 2,151). One of them lay on the day that fell out.
 
+***On top of version 2 it brings nothing** (2026-12-31, `VERSION-3.md`, end): 247 tornadoes marked before touchdown with it, 252 without, on 308 used days. The win above holds for a list that knows only the radar.*
+
 **What follows,** by the rules above and `VERSION-3.md`: `second` isn't read. The package may go into version 3, all of it or nothing. `first` is used up for judging.
 
 ## The one number
