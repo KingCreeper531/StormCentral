@@ -3,7 +3,7 @@ Try 7a (PACKAGE.md, the order): T as it is fixed, at the same chance of the list
 
   env: RADAR=<checkout of radar-only>/tools/radar-only  PATH1=<the same checkout>  DATA=-  WORK=<folder with events/>
   python try7a.py say   <work folder of the frozen chain> <T/> <out.parquet>            T's word for every radar-only row from 0.02049 on: day, row, T1..T3 (a seed's mean of five), T. No outcome
-  python try7a.py count <out of try6_match.py> <out of say> <the list left after try 6, from try6_brake.py count> <folder with events/>
+  python try7a.py count <out of try6_match.py> <out of say> <the list left after try 6, from try6_brake.py count> <folder with events/> [rows.parquet, for counting again]
 
 A row of version 2 has the T, A and W of the radar-only row that try6_match.py gave it. Pairs as in try 5 of RULE.md: from half the list's level at 2.7 marks a day on,
 one row with a tornado touching down 3 to 30 minutes later and one without, log odds of the list at most 0.2 apart; every tornado and every storm and half hour weighs the
@@ -82,7 +82,7 @@ def one(a):
     return out
 
 
-def count(matched, said, listed, folder, made_up=None):
+def count(matched, said, listed, folder, rows=None):
     os.environ.setdefault("PATH1", os.path.join(os.environ["RADAR"], "..", ".."))
     import try6_brake as B6
     import nets as N
@@ -109,6 +109,8 @@ def count(matched, said, listed, folder, made_up=None):
     q = q[(q.t >= b) & (q.t < b + 86400)]
     print(f"level {p:.4f}; {len(q)} rows from half of it on, {q['T'].notna().sum()} of them with T")
     q = pd.concat([base.label((g.reset_index(drop=True), d.near[x])) for x, g in q.groupby("day")], ignore_index=True)
+    if rows:  # for counting again
+        q[["n", "day", "t", "id", "y", "who", "score", "T", "T1", "T2", "T3", "A", "W"]].to_parquet(rows, index=False)
     big = pd.Series([x["day"] for x in d.tor]).value_counts().index[:3]
     for name, k in (("NEAR THE MARKS (this decides)", np.ones(len(q), bool)), ("without the three biggest days", ~q.day.isin(big).to_numpy())):
         w = q[k & (q.y >= 0).to_numpy() & q[["T", "A", "W"]].notna().all(axis=1).to_numpy()].reset_index(drop=True)  # the same rows for all voices
