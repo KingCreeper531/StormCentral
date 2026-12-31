@@ -90,7 +90,7 @@ export function highlight(source, lang) {
 
 /** What a file says about itself: the comment it starts with, in plain text. Empty when there's none, or it's only a rule for a tool. */
 export function opening(source, lang) {
-  const s = source.replace(/^#!.*\n/, "").replace(/^(?:\s*(?:"use \w+";|\/\/ @ts-check|import "server-only";))+/, "").trimStart();
+  const s = source.replace(/^#!.*\n/, "").replace(/^(?:\s*\/\/\/.*\n)+/, "").replace(/^(?:\s*(?:"use \w+";|\/\/ @ts-check|import "server-only";))+/, "").trimStart();
   let text = "";
   if (s.startsWith("/*")) text = s.slice(2, s.indexOf("*/")).replace(/^\*/, "").replace(/^\s*\* ?/gm, "");
   else if (s.startsWith('"""')) text = s.slice(3, s.indexOf('"""', 3));
@@ -123,12 +123,13 @@ export function markdown(source, { link = () => null, level = 0 } = {}) {
     const keep = (html) => `\u0000${kept.push(html) - 1}\u0000`;
     let s = raw.replace(/\u0000/g, "").replace(/(`+)(.+?)\1/g, (_, __, code) => keep(`<code>${esc(code.trim())}</code>`));
     s = s.replace(/<br\s*\/?>/g, () => keep("<br>"));
-    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, (_, alt) => keep(esc(alt)));
-    s = s.replace(/\[((?:[^[\]]|\[[^\]]*\])+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label, to) => {
+    // No address may have a kept piece in it (\u0000): put back inside it, that piece's quotes would end the address.
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s\u0000]+)[^)]*\)/g, (_, alt) => keep(esc(alt)));
+    s = s.replace(/\[((?:[^[\]]|\[[^\]]*\])+)\]\(([^)\s\u0000]+)(?:\s+"[^"]*")?\)/g, (_, label, to) => {
       const href = link(to);
       return href ? keep(`<a href="${esc(href)}">${inline(label.replace(/\u0000(\d+)\u0000/g, (_m, i) => `\u0001${i}\u0001`)).replace(/\u0001(\d+)\u0001/g, (_m, i) => kept[i])}</a>`) : label;
     });
-    s = s.replace(/<(https?:\/\/[^>\s]+)>/g, (_, to) => {
+    s = s.replace(/<(https?:\/\/[^>\s\u0000]+)>/g, (_, to) => {
       const href = link(to);
       return keep(href ? `<a href="${esc(href)}">${esc(to)}</a>` : esc(to));
     });

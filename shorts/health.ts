@@ -7,6 +7,7 @@
  *   - the Anthropic API key the Shorts' narration uses
  *   - the website and the app answering, the app's database, its warnings for closed phones, its mailbox,
  *     its server's clock and the server itself, and the programs that work for it on the second server
+ *   - the website's code pages being there, not the plain page that stands in for them
  *   - whether breaking news can load and read the warnings (its own runs, every 10 minutes, never fail for that)
  *   - a backup of the database from the last three days (.github/workflows/backup.yml)
  *   - failed runs of the posting workflows in the last day (one that has worked again for hours is only told)
@@ -139,6 +140,19 @@ async function sites(f: Fetch): Promise<Check[]> {
       }
     }),
   );
+}
+
+/**
+ * The code pages of the website (scripts/code-site). When they can't be made, the website goes out with a plain page in their place, and
+ * nobody would hear of it: this file has git's checksum when they are up, and "none" when they aren't.
+ */
+async function codePages(f: Fetch): Promise<Check> {
+  const name = "Code pages of the website";
+  const res = await f("https://www.stormcentralwx.com/code/website.txt", { signal: AbortSignal.timeout(20_000) });
+  const up = res.ok && /^[0-9a-f]{40}$/.test((await res.text()).trim());
+  return up
+    ? { name, level: "ok", detail: "Up." }
+    : { name, level: "problem", detail: "A plain page stands in their place: they couldn't be made with the website's last change. Cloudflare's build log says why; \"Retry deployment\" there makes them again." };
 }
 
 interface Health {
@@ -320,6 +334,7 @@ export async function runChecks(env: Record<string, string | undefined> = proces
       safe("YouTube", youtube(env, f, now)),
       safe("Anthropic API key", anthropicKey(env, f)),
       safe("Sites", sites(f)),
+      safe("Code pages of the website", codePages(f)),
       safe("Database", database(f)),
       safe("Warnings for closed phones", health(f).then((h) => pushCheck(h.push))),
       safe("The app's mails", health(f).then((h) => mailCheck(h.mail))),

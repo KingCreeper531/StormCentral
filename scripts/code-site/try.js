@@ -32,7 +32,7 @@
     shown = key;
     inputs.replaceChildren(
       ...params.map((p, i) => {
-        const [words, unit, from, to, step, start] = KNOWN[p.name] ?? [p.name, p.unit, 0, 100, 1, 50];
+        const [words, unit, from, to, step, start] = (Object.hasOwn(KNOWN, p.name) && KNOWN[p.name]) || [p.name, p.unit, 0, 100, 1, 50];
         if (!values.has(p.name)) values.set(p.name, start);
         const div = document.createElement("div");
         div.className = "slider";

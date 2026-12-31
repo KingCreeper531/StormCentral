@@ -99,6 +99,7 @@ describe("health check", () => {
   it("skips what isn't set up, and one broken check doesn't stop the others", async () => {
     const f = vi.fn(async (url: string | URL | Request) => {
       if (String(url).endsWith("/api/health")) return Response.json({ ok: true });
+      if (String(url).endsWith("/code/website.txt")) return new Response(`${"0a1b".repeat(10)}\n`);
       if (String(url).includes("stormcentralwx.com")) return new Response("ok");
       throw new Error("network down");
     });
@@ -107,6 +108,17 @@ describe("health check", () => {
     expect(checks.find((c) => c.name.startsWith("Anthropic"))?.level).toBe("warn");
     expect(checks.filter((c) => c.name.includes("stormcentralwx.com")).map((c) => c.level)).toEqual(["ok", "ok"]);
     expect(report(checks)).toMatch(/^## All good/);
+  });
+
+  it("says when a plain page stands in for the website's code pages", async () => {
+    const level = async (text: string, status = 200) => {
+      const f = vi.fn(async (url: string | URL | Request) => (String(url).endsWith("/code/website.txt") ? new Response(text, { status }) : new Response("ok")));
+      return (await runChecks({}, f as unknown as typeof fetch, NOW)).find((c) => c.name.startsWith("Code pages"))?.level;
+    };
+    expect(await level(`${"0a1b".repeat(10)}\n`)).toBe("ok");
+    expect(await level("none\n")).toBe("problem");
+    expect(await level("<!doctype html>")).toBe("problem");
+    expect(await level("0a1b".repeat(10), 404)).toBe("problem");
   });
 
   it("fails on a rejected Anthropic key: the weather stories need it", async () => {
@@ -171,7 +183,7 @@ describe("health check", () => {
 
   it("fails while the app's mailbox refuses its mails, and says what to do", async () => {
     const app = async (mail?: string) => {
-      const f = async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? Response.json({ ok: true, mail }) : new Response("ok"));
+      const f = async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? Response.json({ ok: true, mail }) : new Response("0a1b".repeat(10)));
       return runChecks({}, f as typeof fetch, NOW);
     };
     const checks = await app("refused");

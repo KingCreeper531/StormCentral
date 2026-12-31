@@ -87,6 +87,14 @@
         location.href = a.href;
       }
     });
+    // With the keyboard, back from the change to where one was in the list.
+    pane.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" && !(e.key === "Tab" && e.shiftKey && e.target === pane)) return;
+      const a = $(".entries a.on");
+      if (!a) return;
+      e.preventDefault();
+      a.focus();
+    });
   }
 
   // ── Downloads ───────────────────────────────────────────────────────────
@@ -142,9 +150,12 @@
   const names = () => load("/code/search/names.json");
   const at = (p) => `/code/files/${p.replace(/(^|\/)index\.html$/, "$1index-html").split("/").map(encodeURIComponent).join("/")}/`;
 
+  /** Letters without their signs, as many as before: the pieces of the search are made the same way (search-index.mjs). */
+  const bare = (s) => s.toLowerCase().replace(/[\u00c0-\u024f]/g, (c) => c.normalize("NFD")[0]);
+
   /** Text with what was searched for marked. Built from text nodes: what is found can never become a tag. */
   const marked = (text, terms, into) => {
-    const low = text.toLowerCase();
+    const low = bare(text);
     let i = 0;
     while (i < text.length) {
       let from = -1;
@@ -221,7 +232,9 @@
 
   async function look(q) {
     const mine = ++run;
-    const terms = [...new Set(q.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 6);
+    // Quotes and a question mark around a word aren't searched for.
+    const terms = [...new Set(bare(q).split(/\s+/).map((t) => t.replace(/^[^\p{L}\p{N}#_./]+|[^\p{L}\p{N}_/+]+$/gu, "")).filter(Boolean))].slice(0, 6);
+    const said = q.trim().length > 60 ? `${q.trim().slice(0, 60)} …` : q.trim();
     if (!terms.length || q.trim().length < 2) {
       results.replaceChildren();
       found.textContent = "Type a word, such as tornado, snow or widget.";
@@ -237,7 +250,7 @@
     }
     if (mine !== run) return;
     const every = (s) => {
-      const low = s.toLowerCase();
+      const low = bare(s);
       return terms.every((t) => low.includes(t));
     };
     const out = [];
@@ -252,7 +265,7 @@
       results.replaceChildren(...out, ...more);
       results.classList.remove("old");
       const count = texts.length + changes.length + files.length;
-      found.textContent = waiting ? "Looking inside the code …" : count || more.length ? `Found for "${q.trim()}".` : `Nothing found for "${q.trim()}". Try one shorter word.`;
+      found.textContent = waiting ? "Looking inside the code …" : count || more.length ? `Found for "${said}".` : `Nothing found for "${said}". Try one shorter word.`;
     };
     show([], true);
     try {
