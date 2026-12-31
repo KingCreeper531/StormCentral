@@ -45,15 +45,35 @@
     if (said?.error && res.status !== 502 && res.status !== 504) throw Object.assign(new Refused(said.error), { status: res.status, other: said.other });
     throw new Error("nobody answered");
   }
-  const mailTo = (subject, body) => link(`mailto:${MAIL}?${new URLSearchParams({ subject, ...(body && { body: body.slice(0, 1500) }) }).toString().replace(/\+/g, "%20")}`, MAIL);
+  /** `typed` is asked when the link is used, so the mail holds what is there by then. */
+  const mailTo = (subject, typed) => {
+    const a = link("", MAIL);
+    const fill = () => {
+      const body = typed?.();
+      a.href = `mailto:${MAIL}?${new URLSearchParams({ subject, ...(body && { body: body.slice(0, 1500) }) }).toString().replace(/\+/g, "%20")}`;
+    };
+    fill();
+    for (const e of ["pointerdown", "focus", "click"]) a.addEventListener(e, fill);
+    return a;
+  };
+  /** The list, and whether the form is open. The website is a few minutes ahead of the app when both are new: then the app is up and doesn't know of reports yet. */
+  const first = () =>
+    ask("").catch(async (err) => {
+      const app = await fetch(`${APP}/api/health`, { credentials: "omit", signal: AbortSignal.timeout?.(5000) }).then((r) => r.json(), () => null);
+      if (app?.ok && !("reports" in app)) return { open: false, soon: true, issues: [] };
+      throw err;
+    });
   /** While the form is closed: the two other ways to us. What was typed before goes into the mail. */
-  const closedNote = (typed) =>
-    el(
+  const closedNote = (all, typed) => {
+    // What the page says about writing one isn't true now.
+    here.querySelector(".intro").hidden = true;
+    return el(
       "div",
       "notice",
-      el("p", "", el("b", "", "You can't write a report here right now. "), "There are two other ways to tell us:"),
+      el("p", "", el("b", "", all.soon ? "Reports open here soon. " : "You can't write a report here right now. "), "There are two other ways to tell us:"),
       el("ul", "", el("li", "", "by mail: ", mailTo("Report about Storm Central", typed), ". This is also the way for a security problem, which shouldn't be public."), el("li", "", "on GitHub, where everybody can read it and you need an account: ", link(ISSUES, "Storm Central's issues"), ".")),
     );
+  };
   const away = (again) => el("div", "notice", el("p", "", "Our server doesn't answer right now, so the reports can't be shown. The app's warnings don't depend on this page."), el("p", "", "You can write to us: ", mailTo("Storm Central")), again && button("Try again", "btn-secondary btn-sm", again));
 
   /** The writer's own reports, remembered on this device only. */
@@ -107,7 +127,7 @@
     if (mine.length) here.querySelector("#own").replaceChildren(el("h2", "small", "Yours, on this device"), el("ul", "plain-list", ...mine.map((r) => el("li", "", link(ownLink(r), r.title || "Your report")))));
     let all;
     try {
-      all = await ask("");
+      all = await first();
     } catch {
       out.replaceChildren(away(() => location.reload()));
       said.textContent = "";
@@ -116,7 +136,7 @@
     }
     if (!all.open) {
       here.querySelector("#write").hidden = true;
-      here.querySelector("#top").replaceChildren(closedNote());
+      here.querySelector("#top").replaceChildren(closedNote(all));
     }
     let state = "all";
     const show = () => {
@@ -296,12 +316,15 @@
     const closed = (why) => {
       send.disabled = true;
       f.hidden = false;
-      top.replaceChildren(el("div", "notice", el("p", "", el("b", "", why), " So nothing can be sent from here."), el("p", "", "What you type is kept on this device. You can also write to us: ", mailTo("Report about Storm Central", typed())), button("Try again", "btn-secondary btn-sm", () => location.reload())));
+      top.replaceChildren(el("div", "notice", el("p", "", el("b", "", why), " So nothing can be sent from here."), el("p", "", "What you type is kept on this device. You can also write to us: ", mailTo("Report about Storm Central", typed)), button("Try again", "btn-secondary btn-sm", () => location.reload())));
     };
     // The fields come once it's known that the form is open, or when that takes long.
-    const slow = setTimeout(() => (f.hidden = false), 1500);
+    const slow = setTimeout(() => {
+      f.hidden = false;
+      top.replaceChildren(el("p", "fine", "We're still asking whether reports can be sent right now. You can write yours already: it's kept on this device."));
+    }, 1500);
     try {
-      open = await ask("");
+      open = await first();
     } catch {
       closed("Our server doesn't answer right now.");
       return;
@@ -310,10 +333,15 @@
     }
     if (!open.open || !open.siteKey) {
       f.hidden = true;
-      top.replaceChildren(closedNote(typed()));
+      top.replaceChildren(closedNote(open, typed));
       return;
     }
     f.hidden = false;
+    top.replaceChildren();
+    // Shown only now if the browser drew the page ahead: nobody is asked for before they come.
+    if (document.prerendering) await new Promise((r) => document.addEventListener("prerenderingchange", r, { once: true }));
+    let troubles = 0;
+    const trouble = () => closed("The check that you're a person doesn't work right now.");
     const check = document.createElement("script");
     check.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=scPerson";
     check.async = true;
@@ -327,6 +355,8 @@
         callback: (t) => {
           proof = t;
           send.disabled = false;
+          troubles = 0;
+          top.replaceChildren();
           if (!once) return;
           once = false;
           f.requestSubmit();
@@ -335,7 +365,13 @@
           proof = "";
           send.disabled = true;
         },
-        "error-callback": () => closed("The check that you're a person didn't work. Load the page again."),
+        // It tries again by itself, and mostly that works. Not always: then somebody has to be told as well.
+        "error-callback": () => {
+          proof = "";
+          if (++troubles >= 3) trouble();
+          else setTimeout(() => !proof && troubles && trouble(), 15_000);
+          return true;
+        },
       });
     };
     document.head.append(check);
@@ -382,7 +418,7 @@
         }
         window.turnstile?.reset(widget);
         if (once) return void said.replaceChildren(el("p", "", "An earlier version of this report has arrived already. Sending this one as a new report …"));
-        const mail = mailTo("Report about Storm Central", typed());
+        const mail = mailTo("Report about Storm Central", typed);
         said.replaceChildren(el("p", "", el("b", "", "Not sent yet. "), err instanceof Refused ? err.message : "Our server didn't answer."), el("p", "", "Your text and pictures are kept on this device. Press Send again, or write to us: ", mail));
         said.scrollIntoView({ block: "nearest" });
       }
@@ -392,13 +428,23 @@
   // ── The writer's own page ───────────────────────────────────────────────
   async function mine() {
     const [id = "", key = ""] = location.hash.slice(1).split(".");
-    const notHere = () => here.replaceChildren(el("div", "notice", el("p", "", "This link doesn't lead to a report. It may have been deleted, or a part of the link is missing."), link("/code/reports/", "All reports", "btn btn-secondary btn-sm")));
+    const h1 = document.querySelector("h1");
+    /** Says it where somebody will notice: in view, and read out. */
+    const tell = (box) => {
+      box.setAttribute("role", "status");
+      box.tabIndex = -1;
+      box.scrollIntoView({ block: "center" });
+      box.focus({ preventScroll: true });
+    };
+    const DANGER = "If you or somebody else is in danger, call 911 now: nobody may be reading this.";
+    const note = (words, danger) => el("div", `notice ${danger ? "bad" : "good"}`, danger && el("p", "", el("b", "", DANGER)), el("p", "", words));
+    const notHere = () => (h1.textContent = "Your report", here.replaceChildren(el("div", "notice", el("p", "", "This link doesn't lead to a report. It may have been deleted, or a part of the link is missing."), link("/code/reports/", "All reports", "btn btn-secondary btn-sm"))));
     if (!/^[a-z0-9]{12}$/.test(id) || !/^[A-Za-z0-9_-]{43}$/.test(key)) return notHere();
     const asked = new URLSearchParams(location.search);
     const sent = asked.get("sent");
     const without = asked.get("without") ? " We couldn't take your pictures just now." : "";
-    const show = (i, note) => {
-      document.querySelector("h1").textContent = i.title;
+    const show = (i, said) => {
+      h1.textContent = i.title;
       const url = `${location.origin}${ownLink({ id, key })}`;
       const box = Object.assign(el("input"), { value: url, readOnly: true, id: "own-link" });
       box.addEventListener("focus", () => box.select());
@@ -413,7 +459,8 @@
         if (area.value.trim().length < 2) return;
         post.disabled = true;
         try {
-          show(await ask("/mine", { action: "answer", id, key, body: area.value }), "Your answer has arrived.");
+          const now = await ask("/mine", { action: "answer", id, key, body: area.value });
+          show(now, note("Your answer has arrived.", now.danger));
         } catch (err) {
           post.disabled = false;
           problem.replaceChildren(el("p", "", el("b", "", "Not sent yet. "), err instanceof Refused ? err.message : "Our server didn't answer. Your text is still here: try again."));
@@ -424,14 +471,17 @@
         try {
           await ask("/mine", { action: "delete", id, key });
           own.drop(id);
-          here.replaceChildren(el("div", "notice", el("p", "", "Your report is deleted."), link("/code/reports/", "All reports", "btn btn-secondary btn-sm")));
+          h1.textContent = "Your report";
+          const gone = el("div", "notice", el("p", "", "Your report is deleted."), link("/code/reports/", "All reports", "btn btn-secondary btn-sm"));
+          here.replaceChildren(gone);
+          tell(gone);
         } catch (err) {
           if (err instanceof Refused && err.status === 404) return (own.drop(id), notHere());
           problem.replaceChildren(el("p", "", "It couldn't be deleted just now. Try again."));
         }
       });
       here.replaceChildren(
-        i.refused ? el("div", "notice", el("p", "", "We've refused this report: nobody else will read it. It's deleted for good after 30 days, or now if you press Delete my report.")) : note ? el("div", "notice good", el("p", "", note)) : "",
+        i.refused ? el("div", "notice", el("p", "", "We've refused this report: nobody else will read it. It's deleted for good after 30 days, or now if you press Delete my report.")) : said || "",
         el("p", "facts", !i.refused && mark(i), el("span", "", KINDS[i.kind] ?? "Report"), when(i.createdAt), el("span", "", i.refused ? "Refused" : i.private ? "Only we can read it" : i.shown ? "Everybody can read it" : "Waiting: we read it before everybody can")),
         ...text(i).filter(Boolean),
         i.place || i.happened ? el("p", "fine", [i.place, i.happened].filter(Boolean).join(", ")) : "",
@@ -440,12 +490,13 @@
         i.refused ? problem : more,
         el("section", "yours", el("h2", "small", "Your link"), el("p", "fine", "Keep it to come back here. Whoever has it can answer and delete too. We can't send it again."), Object.assign(el("label", "sr", "Your link"), { htmlFor: "own-link" }), box, el("div", "buttons", copy, drop)),
       );
+      if (said && !i.refused) tell(said);
     };
     try {
       const i = await ask("/mine", { action: "read", id, key });
       own.add({ id, key, title: i.title });
-      const arrived = (sent === "danger" ? "Your report has arrived. If you or somebody else is in danger, call 911 now: nobody may be reading this." : i.private && i.kind === "warning" ? "Your report has arrived. At night nobody may be there to read it. Always follow official warnings." : "Your report has arrived. Thank you.") + without;
-      show(i, sent && arrived);
+      const arrived = (i.private && i.kind === "warning" ? "Your report has arrived. At night nobody may be there to read it. Always follow official warnings." : "Your report has arrived. Thank you.") + without;
+      show(i, sent && note(arrived, sent === "danger"));
       if (sent) history.replaceState(null, "", `${location.pathname}${location.hash}`);
     } catch (e) {
       if (e instanceof Refused && e.status === 404) return (own.drop(id), notHere());

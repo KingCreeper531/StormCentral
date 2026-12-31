@@ -275,6 +275,8 @@ export const COMMUNITY: Record<string, string> = {
   "Reports about Storm Central": "Reportes sobre Storm Central",
   "Mistakes, ideas, warnings and security problems people wrote about on our website.": "Errores, ideas, avisos y problemas de seguridad que la gente escribió en nuestro sitio web.",
   "Nobody has written anything yet.": "Nadie ha escrito nada todavía.",
+  "New answer": "Respuesta nueva",
+  "I've read it": "Ya lo leí",
   "Which reports": "Qué reportes",
   "{waiting} waiting, {all} in all": "{waiting} en espera, {all} en total",
   "Pick none": "No elegir ninguno",

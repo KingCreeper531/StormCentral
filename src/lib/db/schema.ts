@@ -493,6 +493,9 @@ export const issues = sqliteTable(
     changedAt: integer("changed_at").notNull(),
     /** The last change that everybody may see. */
     publicAt: integer("public_at").notNull(),
+    /** The last thing a moderator did with it, and the newest answer of its writer: the later one says whose turn it is. */
+    oursAt: integer("ours_at"),
+    theirsAt: integer("theirs_at"),
     /** Since when the moderators know of it by mail (warnings and security problems only). */
     toldAt: integer("told_at"),
     /** Fixed or closed since. */
@@ -683,6 +686,8 @@ CREATE TABLE IF NOT EXISTS issues (
   created_at INTEGER NOT NULL,
   changed_at INTEGER NOT NULL,
   public_at INTEGER NOT NULL,
+  ours_at INTEGER,
+  theirs_at INTEGER,
   told_at INTEGER,
   done_at INTEGER,
   refused_at INTEGER

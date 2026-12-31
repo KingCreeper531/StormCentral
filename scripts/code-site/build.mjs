@@ -94,8 +94,9 @@ const TABS = [["Look inside", "/code/files/", "files"], ["What's new", "/code/ne
 const search = (id, words, more = "") => `<form class="seek ${more}" action="/code/search/" role="search"><label class="sr" for="${id}">${words}</label>${SEARCH}<input id="${id}" name="q" type="search" placeholder="${words}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>`;
 const crumbs = (list) => `<nav class="crumbs" aria-label="Where you are"><ol>${list.map(([name, to]) => `<li>${to ? `<a href="${to}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}</li>`).join("")}</ol></nav>`;
 
-/** Browsers that can (Chrome, Edge) draw the next page while a link is pointed at or touched, so it's there at once. For others code.js fetches it. */
-const AHEAD = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/code/*" }, { not: { href_matches: "/code/*.xml" } }] }, eagerness: "moderate" }] });
+/** Browsers that can (Chrome, Edge) draw the next page while a link is pointed at or touched, so it's there at once. For others code.js fetches it.
+ *  Not the report form: it asks Cloudflare whether somebody is a person, and that only when it was opened. */
+const AHEAD = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/code/*" }, { not: { href_matches: ["/code/*.xml", "/code/reports/new/*", "/code/reports/new/*\\?*"] } }] }, eagerness: "moderate" }] });
 
 /** The pages people read, for search engines. The thousands of others (a file, a change) are for those who come from here: they say so. */
 const LISTED = new Set(["", "files/", "new/", "versions/", "how/", "reports/", "stormy/", "stormy/language/", ...TEXTS.map(([to]) => `how/${to}/`)]);

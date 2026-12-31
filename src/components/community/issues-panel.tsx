@@ -26,8 +26,8 @@ function useAct() {
   });
 }
 
-/** Nobody has decided about it or answered yet: only these can be refused together. */
-const unread = (i: QueuedIssueDto) => !i.shown && !i.refused && i.state === "open" && !i.replies.some((r) => r.ours);
+/** Nobody has done anything with it yet: only these can be refused together. */
+const unread = (i: QueuedIssueDto) => i.waits === "report";
 
 /** What a stranger typed: as text, with its lines. Nothing in it becomes a link. */
 const Typed = ({ children }: { children: string }) => <p className="text-sm wrap-anywhere whitespace-pre-wrap text-ink">{children}</p>;
@@ -39,13 +39,16 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
   const [title, setTitle] = useState(i.title);
   const [reply, setReply] = useState("");
   const [fixedIn, setFixedIn] = useState(i.fixedIn ?? "");
+  // Only for the first drawing: one that's being written in doesn't shut because others came or went.
+  const [open, setOpen] = useState(few && i.waits !== null);
   const busy = act.isPending;
   const facts = [i.place && `${t("Where it was")}: ${i.place}`, i.happened && `${t("When it was")}: ${i.happened}`, i.device, i.same > 0 && t.plural(i.same, "{n} other says it happens to them too", "{n} others say it happens to them too")].filter(Boolean);
   const standing = i.refused ? t("Refused. It's deleted for good after 30 days.") : i.private ? t("Only moderators can read this, and it can't be made public.") : i.shown ? t("Everybody can read this.") : t("Waiting: nobody else can read this yet.");
   return (
-    <details className="group py-3" open={few && !i.shown && !i.refused && i.state === "open"}>
+    <details className="group py-3" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer py-1 text-sm wrap-anywhere">
         <span className="font-semibold text-ink">{i.title}</span>{" "}
+        {i.waits === "answer" && <span className="font-semibold text-accent">{t("New answer")} </span>}
         <span className="note">
           {t(KIND[i.kind])}, {t(STATE[i.state]).toLowerCase()}, {timeAgo(i.changedAt, now, t)}
         </span>
@@ -172,6 +175,11 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
+          {i.waits && (
+            <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "seen", id: i.id })}>
+              {t("I've read it")}
+            </Button>
+          )}
           {i.shown && !i.private && (
             <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "hide", id: i.id })}>
               {t("Hide from everybody")}
@@ -270,7 +278,7 @@ export function IssuesPanel() {
                   </label>
                 )}
                 <div className="min-w-0 flex-1">
-                  <Issue issue={i} now={now} few={open.length <= 5} />
+                  <Issue issue={i} now={now} few={q.data.issues.filter((x) => x.waits).length <= 5} />
                 </div>
               </div>
             ))}

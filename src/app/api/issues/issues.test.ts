@@ -175,6 +175,7 @@ describe("sending a report", () => {
     expect((await send({})).status).toBe(503);
     expect(await (await list.GET()).json()).toMatchObject({ open: false, siteKey: null });
     expect((await publicList()).some((i) => i.id === id)).toBe(true);
+    expect((await one.GET(new Request("https://x"), ctx(id))).status).toBe(200);
   });
 
   it("asks who sends before it reads anything, and lets the website send the answer to that", async () => {
@@ -392,7 +393,7 @@ describe("telling the moderators by mail", () => {
     const { getDb } = await import("@/lib/db/client");
     const { issues, sentMails } = await import("@/lib/db/schema");
     await (await getDb()).delete(sentMails);
-    await (await getDb()).update(issues).set({ state: "closed" });
+    await (await getDb()).update(issues).set({ state: "closed", oursAt: 9e15 });
   });
   afterEach(() => {
     mails.broken = false;
@@ -429,6 +430,32 @@ describe("telling the moderators by mail", () => {
     expect(await tellModerators()).toBe(0);
     expect(await mayMail("password", { id: "m", emailConfirmedAt: 1, older: 0 })).toBe(true);
   });
+  it("tells of a writer's new answer to a warning report, which waits for us again", async () => {
+    const w = await make({ kind: "warning", body: "No warning came to my phone" });
+    expect(await mailed()).toHaveLength(1);
+    await moderate({ action: "answer", id: w.id, body: "Which phone is it?" });
+    await moderate({ action: "state", id: w.id, state: "closed" });
+    expect((await wholeQueue()).counts.warning.waiting).toBe(0);
+    anHourLater();
+    const r = (await (await asMine({ action: "answer", ...w, body: "It's happening again right now, we are trapped in the attic" })).json()) as MyIssueDto;
+    expect(r.danger).toBe(true);
+    expect(await mailed()).toHaveLength(2);
+    expect(JSON.stringify(mails.sent[1])).not.toContain("attic");
+    const q = await wholeQueue();
+    expect(q.counts.warning.waiting).toBe(1);
+    expect(q.issues[0]).toMatchObject({ id: w.id, waits: "answer" });
+    // Not among those that can be refused together.
+    expect(await moderate({ action: "refuse-all", ids: [w.id] })).toBe(404);
+    expect(await moderate({ action: "seen", id: w.id })).toBe(200);
+    expect((await wholeQueue()).counts.warning.waiting).toBe(0);
+    // One about something else waits as well, without a mail, and no danger is no danger.
+    const b = await make();
+    await moderate({ action: "show", id: b.id, title: "Shown" });
+    const calm = (await (await asMine({ action: "answer", ...b, body: "Only with the satellite map" })).json()) as MyIssueDto;
+    expect(calm.danger).toBeUndefined();
+    expect((await queue()).find((i) => i.id === b.id)!.waits).toBe("answer");
+    expect(await mailed()).toHaveLength(2);
+  });
   it("catches up when the mailbox didn't answer, without anybody writing again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { issueChores } = await import("@/lib/server/issues-mail");
@@ -447,7 +474,7 @@ describe("a flood", () => {
   beforeEach(async () => {
     const { getDb } = await import("@/lib/db/client");
     const { issues } = await import("@/lib/db/schema");
-    await (await getDb()).update(issues).set({ state: "closed" });
+    await (await getDb()).update(issues).set({ state: "closed", oursAt: 9e15 });
   });
   it("of warnings nobody has answered shuts out no other, only pictures", async () => {
     const clear = await flood(repo.MOST_WAITING.warningPictures + 20, "warning");
@@ -464,6 +491,14 @@ describe("a flood", () => {
     expect((await send({})).status).toBe(201);
     await clear();
   });
+  it("of answered ones doesn't push out the one nobody has read, and who waited longest comes first", async () => {
+    const clear = await flood(60, "warning", { oursAt: Date.now(), changedAt: Date.now() + 60_000 });
+    const [first, second] = [await make({ kind: "warning", body: "Nobody has read this one yet" }), await make({ kind: "warning", body: "Nor this one, which came later" })];
+    const q = await wholeQueue();
+    expect(q.issues.slice(0, 2).map((i) => [i.id, i.waits])).toEqual([[first.id, "report"], [second.id, "report"]]);
+    expect(q.counts.warning.waiting).toBe(2);
+    await clear();
+  });
   it("of one kind hides no other from the moderators, who see how many there are and can refuse many at once", async () => {
     const clear = await flood(400, "warning");
     const { id } = await make({ body: "A mistake among all those warnings" });
@@ -477,7 +512,10 @@ describe("a flood", () => {
     expect(await moderate({ action: "refuse-all", ids })).toBe(200);
     const after = await wholeQueue();
     expect(after.counts.warning.waiting).toBe(q.counts.warning.waiting - ids.length);
-    expect(after.issues.find((i) => i.id === ids[0])).toMatchObject({ refused: false });
+    const { getDb } = await import("@/lib/db/client");
+    const { issues } = await import("@/lib/db/schema");
+    const { eq } = await import("drizzle-orm");
+    expect((await (await getDb()).select().from(issues).where(eq(issues.id, ids[0]!)))[0]!.refusedAt).toBeNull();
     expect(await moderate({ action: "refuse-all", ids: Array(51).fill(id) })).toBe(400);
     await clear();
   });

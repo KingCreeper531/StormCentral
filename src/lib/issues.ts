@@ -60,6 +60,8 @@ export const issueActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("refuse"), id }),
   z.object({ action: z.literal("refuse-all"), ids: z.array(id).min(1).max(QUEUE_OF_A_KIND) }),
   z.object({ action: z.literal("restore"), id }),
+  /** Read, and there's nothing to do. */
+  z.object({ action: z.literal("seen"), id }),
   z.object({ action: z.literal("delete"), id }),
   z.object({ action: z.literal("part"), what: z.enum(["answer", "picture"]), part: z.string().uuid(), do: z.enum(["show", "hide", "delete"]) }),
 ]);
@@ -101,10 +103,14 @@ export interface MyIssueDto extends Omit<IssueDto, "replies"> {
   private: boolean;
   /** Nobody else will read it, and it's deleted for good after 30 days. The writer can do that sooner. */
   refused: boolean;
+  /** The answer just written sounds as if somebody were in danger: the page says to call for help. */
+  danger?: boolean;
   replies: { ours: boolean; body: string; createdAt: number; waiting: boolean }[];
 }
 /** What the moderators see. */
-export interface QueuedIssueDto extends Omit<MyIssueDto, "replies" | "pictures"> {
+export interface QueuedIssueDto extends Omit<MyIssueDto, "replies" | "pictures" | "danger"> {
+  /** Waits for us: a report nobody has done anything with yet, or a new answer of its writer. */
+  waits: "report" | "answer" | null;
   auto: string | null;
   same: number;
   changedAt: number;
@@ -115,7 +121,7 @@ export interface QueuedIssueDto extends Omit<MyIssueDto, "replies" | "pictures">
 export interface IssueQueueDto {
   /** At most QUEUE_OF_A_KIND of each kind, what waits first. */
   issues: QueuedIssueDto[];
-  /** How many there are in all, and how many of them nobody has looked at. */
+  /** How many there are in all, and how many of them wait for us. */
   counts: Record<IssueKind, { waiting: number; all: number }>;
 }
 
