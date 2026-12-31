@@ -117,6 +117,18 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     await Promise.all(crowd);
   });
 
+  it("let few reports from the website through at a time, and hold up nothing else with them", async () => {
+    hanging = (u) => u.startsWith("/api/issues?");
+    const crowd = Array.from({ length: 300 }, (_, i) => ask(`POST /api/issues?x=${i}`, 5_000));
+    await expect.poll(() => held.size, { timeout: 4_000 }).toBe(12);
+    // The list of reports, too, and one's own.
+    for (const wanted of [...ALWAYS, ...PLACES, ...OWN, NATIONAL, MAP, STORMS, PLACE, "/api/issues", "POST /api/issues/mine"]) expect((await ask(wanted, 1_000)) ?? Infinity, wanted).toBeLessThan(1_000);
+    expect(held.size).toBe(12);
+    hanging = () => false;
+    for (const res of held) res.end();
+    await Promise.all(crowd);
+  });
+
   it("give what is wrong with the server to the watcher and the server itself, from a file, not from the app", async () => {
     writeFileSync(path.join(dir, "status"), "1798092000\ndisk\n");
     const res = await fetch(`http://127.0.0.1:${port}/trouble`);

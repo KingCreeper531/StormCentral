@@ -91,7 +91,7 @@ function groups(): Groups {
     "tabular-nums": ["tabular-nums"],
     ordinal: ["ordinal"],
     break: ["break-words"],
-    wrap: ["wrap-break-word"],
+    wrap: ["wrap-anywhere", "wrap-break-word"],
     "list-style-type": [{ list: [any] }],
     // Surfaces and lines
     "bg-size": ["bg-cover"],

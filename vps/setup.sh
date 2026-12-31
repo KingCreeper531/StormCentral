@@ -645,15 +645,21 @@ https://$APP_DOMAIN {
 		method POST DELETE
 		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/auth/google /api/auth/google/join /api/auth/code/keep /api/auth/passkey/own /api/auth/logout/others /api/account
 	}
-	# 6. What asks our database.
-	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
-	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
+	# 6. A report from the website (src/app/api/issues): it can bring pictures and takes its time to arrive. The app reads
+	# four at once and tells the rest so.
+	@report {
+		method POST
+		path /api/issues
+	}
+	# 7. What asks our database.
+	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/issues /api/issues/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
+	# 8. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
 	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
 	@place {
 		path /api/alerts
 		query lat=*
 	}
-	# 8. The place search and the names of positions: the app answers them from its own list. Who doesn't get that in time
+	# 9. The place search and the names of positions: the app answers them from its own list. Who doesn't get that in time
 	# asks another service, which then learns what was typed.
 	@places path /api/places /api/places/names /api/places/named
 	reverse_proxy @pages 127.0.0.1:3000 {
@@ -674,6 +680,9 @@ https://$APP_DOMAIN {
 	reverse_proxy @signin 127.0.0.1:3000 {
 		import app 160
 	}
+	reverse_proxy @report 127.0.0.1:3000 {
+		import app 12
+	}
 	reverse_proxy @own 127.0.0.1:3000 {
 		import app 96
 	}
@@ -683,7 +692,7 @@ https://$APP_DOMAIN {
 	reverse_proxy @places 127.0.0.1:3000 {
 		import app 48
 	}
-	# 9. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
+	# 10. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
 	reverse_proxy 127.0.0.1:3000 {
 		import app 160
 	}

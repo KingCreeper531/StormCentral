@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DatabaseDown } from "@/components/community/database-down";
+import { IssuesPanel } from "@/components/community/issues-panel";
 import { ModerationQueue, SuspendedAccounts } from "@/components/community/moderation-queue";
 import { RolesPanel } from "@/components/community/roles-panel";
 import { SubpageShell } from "@/components/shell/subpage-shell";
@@ -24,6 +25,7 @@ export default async function ModerationPage() {
       </PageHead>
       <Sections>
         <ModerationQueue />
+        <IssuesPanel />
         <SuspendedAccounts />
         <RolesPanel />
       </Sections>
