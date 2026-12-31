@@ -7,7 +7,7 @@
   "type": "module",
   "main": "main.mjs",
   "desktopName": "storm-central.desktop",
-  "author": "KingCreeper531",
+  "author": "Storm Central",
   "license": "MIT",
   "homepage": "https://github.com/KingCreeper531/StormCentral",
   "dependencies": {

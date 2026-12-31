@@ -70,7 +70,7 @@ const config = {
   // stormcentral:// links (the website's "Open in app" button) launch or focus the app.
   protocols: [{ name: "Storm Central", schemes: ["stormcentral"] }],
   productName: "StormCentral",
-  copyright: "© 2026 KingCreeper531 · MIT License",
+  copyright: "© 2026 Storm Central · MIT License",
   directories: { app: "desktop", output: "dist/desktop", buildResources: "desktop/resources" },
   // One version for the web app and the desktop shell: the root package.json.
   extraMetadata: {
@@ -130,8 +130,8 @@ const config = {
     category: "Science",
     synopsis: "Weather, NEXRAD radar and warnings",
     description: "Live radar, every National Weather Service warning, forecasts and a community of spotters. Free and open source.",
-    maintainer: "KingCreeper531 <156556651+KingCreeper531@users.noreply.github.com>",
-    vendor: "KingCreeper531",
+    maintainer: "Storm Central <stormcentralwxofficial@gmail.com>",
+    vendor: "Storm Central",
     // Drawn for each size up to 256 px, like the Windows icon they're taken from.
     icon: "icons",
     desktop: { entry: { Name: "Storm Central", Keywords: "weather;radar;storm;warnings;forecast;nexrad;" } },
