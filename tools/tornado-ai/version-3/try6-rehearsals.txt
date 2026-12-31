@@ -1,0 +1,3 @@
+2039 tornadoes, 267 of EF2 and stronger; 45023 rows from the border on
+with the other storm's place: at least 1 of 100 more: 0.0 of 100 rounds pass; difference, 5, 50, 95 of 100 rounds: [-65.05 -54.   -41.95]
+at version 2's own place: at least 1 of 100 more: 0.0 of 100 rounds pass; difference, 5, 50, 95 of 100 rounds: [-12.05  -4.     6.  ]

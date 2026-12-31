@@ -1,0 +1,18 @@
+2039 tornadoes, 267 of EF2 and stronger; 45023 rows from the border on
+version 2: level -0.1206; marks 831, right 445, to come 213, found 462, before touchdown 252, EF2 found 157
+with the package: level -0.1480; marks 831, right 430, to come 206, found 469, before touchdown 247, EF2 found 161
+without networks A and W: level -0.1545; marks 831, right 431, to come 202, found 473, before touchdown 246, EF2 found 161
+A and W alone: level -0.1768; marks 831, right 438, to come 211, found 484, before touchdown 260, EF2 found 159
+only the numbers: level -0.0834; marks 831, right 446, to come 206, found 466, before touchdown 247, EF2 found 160
+only the place: level -0.1850; marks 831, right 440, to come 213, found 483, before touchdown 262, EF2 found 157
+with the package less version 2: before touchdown -5, 90% -19 to +9; right -15, 90% -35 to +3; to come -7, 90% -18 to +4
+without networks A and W less version 2: before touchdown -6, 90% -19 to +7; right -14, 90% -34 to +4; to come -11, 90% -22 to +0
+A and W alone less version 2: before touchdown +8, 90% -10 to +29; right -7, 90% -20 to +5; to come -2, 90% -18 to +15
+only the numbers less version 2: before touchdown -5, 90% -22 to +12; right +1, 90% -15 to +17; to come -7, 90% -22 to +7
+only the place less version 2: before touchdown +10, 90% -5 to +27; right -5, 90% -19 to +8; to come +0, 90% -13 to +13
+weights, mean of the folds: {'depth': -0.071, 'depth_change': 0.009, 'mid': -0.017, 'vrot_change': 0.021, 'tilt': -0.023, 'column': -0.024, 'column_change': 0.013, 'overhang': -0.007, 'cross': 0.065, 'top_div': -0.012, 'wide': -0.067, 'wide_change': 0.011, 'growth': 0.0, 'A': 0.068, 'W': 0.012, 'debris_now': 0.137, 'debris_half': 0.103, 'c1_age': -0.071, 'c2_before': 0.005, 'c3_peaks': -0.069, 'c4_mean': -0.026, 'c5_near': -0.018, 'right': -0.064, 'along': 0.019, 'right_more': -0.01, 'm_max30': -0.048, 'h_max30': -0.017, 'r_km2': 0.013, 'r_in': 0.106, 'r_side': -0.094}
+  NO  tornadoes with a right mark before touchdown, at least 1 of 100 more (-5 of 2039)
+  NO  above zero without the three biggest days (-5)
+  NO  right marks in all don't fall (-15)
+  yes no fewer of EF2 and stronger found (+4)
+TRY 6: the package stays out, whole
