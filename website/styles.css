@@ -2119,6 +2119,62 @@ section[tabindex="-1"]:focus-visible {
   font-weight: 600;
 }
 
+/* ── Roadmap (roadmap.html): a group's name on the left, its plans on the right ── */
+
+.road-group {
+  margin-top: 72px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.disc-top a,
+.road a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.road-head h2 {
+  font-size: clamp(1.6rem, 1.6vw + 1rem, 2.2rem);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.road-head p {
+  max-width: 26em;
+  margin-top: 10px;
+  color: var(--ink-2);
+}
+.road {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 32px;
+}
+.road h3 {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.road p {
+  max-width: 38em;
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+@media (min-width: 900px) {
+  .road-group {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: 64px;
+    margin-top: 88px;
+    padding-top: 56px;
+  }
+  .road {
+    margin-top: 6px;
+    gap: 36px;
+  }
+}
+
 .disc-ask {
   margin-top: 104px;
   padding-top: 88px;
