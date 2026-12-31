@@ -132,8 +132,16 @@ describe("the newest version for the download buttons", () => {
   });
 });
 
-describe("the website", () => {
-  it("never has what is made for the code pages committed", () => {
+describe("the website's links", () => {
+  const pages = readdirSync(path.join(ROOT, "website")).filter((f) => f.endsWith(".html"));
+  it("lead to our own code pages, not to GitHub, but for the folders that prove a discovery", () => {
+    for (const f of pages) for (const [to] of read(`website/${f}`).matchAll(/https:\/\/github\.com\/KingCreeper531[^"\s]*/g)) expect(`${f} ${to}`).toMatch(/^discoveries\.html .*\/(?:tree|blob)\/[\w-]+\/research\//);
+  });
+  it("ask no other site for the downloads", () => {
+    expect(read("website/main.js")).not.toContain("api.github.com");
+    for (const f of ["website/_headers", "website/vercel.json"]) expect(read(f)).not.toContain("api.github.com");
+  });
+  it("what is made for the code pages is never committed", () => {
     expect(read(".gitignore")).toContain("/website/code/");
   });
 });
