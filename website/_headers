@@ -43,7 +43,7 @@
   Cloudflare-CDN-Cache-Control: max-age=60
 
 # The Reports pages show what strangers wrote, so they may do less than the others, but they ask the app's server. Only their form
-# loads Cloudflare's check that somebody is a person (Turnstile). 'self' to connect to is for the search and the next page.
+# may load Cloudflare's check that somebody is a person (Turnstile), which it does when the server has the keys for it. 'self' to connect to is for the search and the next page.
 /code/reports/*
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' 'inline-speculation-rules'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://app.stormcentralwx.com; font-src 'self' data:; connect-src 'self' https://app.stormcentralwx.com; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'

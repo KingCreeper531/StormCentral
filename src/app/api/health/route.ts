@@ -42,8 +42,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * start. Told by the same script.
  * `server`: "look" when somebody should have a look at our own server itself (lib/server/own-trouble.ts), without saying what
  * for; left out where nothing notes that, and while it may pass by itself.
- * `reports`: whether somebody can write one on the website's Reports page ("open"), or why not: "no-keys" (Turnstile's), "nobody"
- * (MODERATORS names nobody who could read it).
+ * `reports`: whether somebody can write one on the website's Reports page ("open"), or why not: "nobody" (MODERATORS names
+ * nobody who could read it).
  * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
  * work to the server reads here first what's left. Not on Vercel, where it says nothing.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's

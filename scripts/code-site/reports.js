@@ -236,6 +236,57 @@
   }
   const newKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 
+  /**
+   * Our own check against spam: eight small puzzles for one report, each a number that gives a hash with 16 zeros in front. A second
+   * or two for one browser, done while somebody writes; a lot for a program that wants to send thousands. Our server checks them
+   * (src/lib/server/own-check.ts). It takes breaks, so the page stays quick. The browser's own hashing would be slower: it answers
+   * each question on its own.
+   */
+  async function solve(print) {
+    const K = new Uint32Array(64);
+    const H = new Uint32Array(8);
+    for (let n = 2, i = 0; i < 64; n++) {
+      let prime = true;
+      for (let d = 2; d * d <= n; d++) prime &&= n % d > 0;
+      if (!prime) continue;
+      if (i < 8) H[i] = (Math.sqrt(n) % 1) * 2 ** 32;
+      K[i++] = (Math.cbrt(n) % 1) * 2 ** 32;
+    }
+    const W = new Uint32Array(64);
+    /** The first 32 bits of the SHA-256 of a text shorter than 56 letters. */
+    const start = (text) => {
+      W.fill(0, 0, 16);
+      for (let i = 0; i < text.length; i++) W[i >> 2] |= text.charCodeAt(i) << (24 - (i % 4) * 8);
+      W[text.length >> 2] |= 0x80 << (24 - (text.length % 4) * 8);
+      W[15] = text.length * 8;
+      for (let i = 16; i < 64; i++) {
+        const x = W[i - 15];
+        const y = W[i - 2];
+        W[i] = W[i - 16] + W[i - 7] + (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) + (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10));
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t = (h + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+        const u = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        [h, g, f, e, d, c, b, a] = [g, f, e, (d + t) | 0, c, b, a, (t + u) | 0];
+      }
+      return (a + H[0]) >>> 0;
+    };
+    const found = [];
+    let rest = performance.now() + 12;
+    for (let p = 0; p < 8; p++)
+      for (let n = 0; ; n++) {
+        if (start(`${print}:${p}:${n}`) < 65536) {
+          found.push(n);
+          break;
+        }
+        if (n % 128 || performance.now() < rest) continue;
+        await new Promise((r) => setTimeout(r));
+        rest = performance.now() + 12;
+      }
+    return [print, ...found].join(".");
+  }
+
   async function form() {
     const f = here.querySelector("form");
     const said = here.querySelector("#said");
@@ -331,7 +382,7 @@
     } finally {
       clearTimeout(slow);
     }
-    if (!open.open || !open.siteKey) {
+    if (!open.open) {
       f.hidden = true;
       top.replaceChildren(closedNote(open, typed));
       return;
@@ -347,6 +398,34 @@
       // On a phone that's out of view for somebody who is writing.
       said.replaceChildren(beside);
     };
+    const ready = (t) => {
+      proof = t;
+      send.disabled = false;
+      troubles = 0;
+      top.replaceChildren();
+      beside.remove();
+      if (!once) return;
+      once = false;
+      f.requestSubmit();
+    };
+    /** Our own check, for this report's key. The same report sent again needs no new work. */
+    let solved = { key: "", proof: "" };
+    const work = async () => {
+      const mine = key;
+      const wait = setTimeout(() => here.querySelector("#person").replaceChildren(el("p", "fine", "One moment: your browser solves a small puzzle that keeps spam out.")), 2500);
+      try {
+        if (solved.key !== mine) {
+          const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`report:${mine}`)));
+          solved = { key: mine, proof: await solve([...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("")) };
+        }
+        ready(solved.proof);
+      } catch {
+        trouble();
+      } finally {
+        clearTimeout(wait);
+        here.querySelector("#person").replaceChildren();
+      }
+    };
     const check = document.createElement("script");
     check.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=scPerson";
     check.async = true;
@@ -357,16 +436,7 @@
         action: "report",
         theme: "dark",
         size: "flexible",
-        callback: (t) => {
-          proof = t;
-          send.disabled = false;
-          troubles = 0;
-          top.replaceChildren();
-          beside.remove();
-          if (!once) return;
-          once = false;
-          f.requestSubmit();
-        },
+        callback: ready,
         "expired-callback": () => {
           proof = "";
           send.disabled = true;
@@ -380,12 +450,12 @@
         },
       });
     };
-    document.head.append(check);
-
     let busy = false;
     /** Sends once more by itself, as soon as there's a new proof. */
     let once = false;
     let renewed = false;
+    if (open.siteKey) document.head.append(check);
+    else void work();
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (busy || !proof) return;
@@ -422,7 +492,8 @@
           keep();
           once = renewed = true;
         }
-        window.turnstile?.reset(widget);
+        if (open.siteKey) window.turnstile?.reset(widget);
+        else void work();
         if (once) return void said.replaceChildren(el("p", "", "An earlier version of this report has arrived already. Sending this one as a new report …"));
         const mail = mailTo("Report about Storm Central", typed);
         said.replaceChildren(el("p", "", el("b", "", "Not sent yet. "), err instanceof Refused ? err.message : "Our server didn't answer."), el("p", "", "Your text and pictures are kept on this device. Press Send again, or write to us: ", mail));

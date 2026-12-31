@@ -3,7 +3,7 @@ import { WEBSITE } from "./website-door";
 
 /**
  * Cloudflare Turnstile: whether a report comes from a person's browser on our page. Set up with TURNSTILE_SITE_KEY (public) and
- * TURNSTILE_SECRET_KEY. Without both, nobody can send a report. The visitor's address isn't passed on.
+ * TURNSTILE_SECRET_KEY. Without both, our own check takes its place (own-check.ts). The visitor's address isn't passed on.
  */
 export function turnstile(): { siteKey: string; secret: string } | null {
   const siteKey = process.env.TURNSTILE_SITE_KEY?.trim();
@@ -12,11 +12,10 @@ export function turnstile(): { siteKey: string; secret: string } | null {
 }
 
 /**
- * Whether a report can be sent now, or in a word why not ("reports" at /api/health): "no-keys", or "nobody" when MODERATORS names
- * nobody. A report that nobody can read is worse than no form.
+ * Whether a report can be sent now ("reports" at /api/health): not while MODERATORS names nobody. A report that nobody can read is
+ * worse than no form.
  */
-export function reportsState(): "open" | "no-keys" | "nobody" {
-  if (!turnstile()) return "no-keys";
+export function reportsState(): "open" | "nobody" {
   return (process.env.MODERATORS ?? "").split(",").some((n) => n.trim()) ? "open" : "nobody";
 }
 

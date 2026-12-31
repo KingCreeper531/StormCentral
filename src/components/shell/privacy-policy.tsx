@@ -241,7 +241,7 @@ export function PrivacyPolicy({ google, passkeys }: { /** This server signs peop
         </p>
         <p className={P}>
           {t(
-            "You get a link of your own to your report, to read answers, to write more or to delete it. Whoever has that link can do the same. We can't send it again, because we keep only a fingerprint of it. To keep out spam, Cloudflare Turnstile checks that you're a person when you open the form, and our server counts reports by connection for a day.",
+            "You get a link of your own to your report, to read answers, to write more or to delete it. Whoever has that link can do the same. We can't send it again, because we keep only a fingerprint of it. To keep out spam, your browser solves a small puzzle for each report, and our server counts reports by connection for a day. If that isn't enough one day, Cloudflare Turnstile checks instead that you're a person when you open the form.",
           )}
         </p>
         <p className={P}>
