@@ -223,3 +223,19 @@ describe("while Cloudflare builds the website", () => {
     for (const live of [undefined, "", "same"]) expect(build({ node: BAD, live, noGit: true }), String(live)).toMatchObject({ code: 0, mark: "none\n" });
   });
 });
+
+describe("the website's security rules", () => {
+  it("let only the Reports pages ask the app, only their form load Cloudflare's check, and neither run what's written into them", () => {
+    const [before, reports, form] = read("website/_headers").split(/^\/code\/reports\/(?:\*|new\/)$/m);
+    // The rule for all pages. (The page for when our server is down has its own, and asks the app whether it's back.)
+    const everywhere = before!.split("\n/assets/*")[0];
+    expect(everywhere).toContain("Content-Security-Policy: default-src 'self'");
+    expect(everywhere).not.toMatch(/app\.stormcentralwx\.com|challenges\.cloudflare\.com/);
+    for (const rules of [reports!, form!]) {
+      expect(rules).toMatch(/^\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: default-src 'none'; script-src 'self' 'inline-speculation-rules'[ ;].*connect-src 'self' https:\/\/app\.stormcentralwx\.com;.*frame-ancestors 'none'; base-uri 'none'/);
+      expect(rules).not.toMatch(/script-src[^;]*unsafe|https:(?!\/\/(?:app\.stormcentralwx|challenges\.cloudflare)\.com)/);
+    }
+    expect(reports).not.toContain("challenges.cloudflare.com");
+    expect(form).toMatch(/script-src 'self' 'inline-speculation-rules' https:\/\/challenges\.cloudflare\.com;.*frame-src https:\/\/challenges\.cloudflare\.com;/);
+  });
+});

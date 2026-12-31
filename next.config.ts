@@ -249,8 +249,9 @@ const nextConfig: NextConfig = {
   }),
   ...(target === "desktop" && {
     output: "standalone",
-    // No next/image in the app, so the desktop bundle doesn't need sharp's ~45 MB of libvips.
-    outputFileTracingExcludes: { "*": ["node_modules/sharp/**", "node_modules/@img/**"] },
+    // Only the website's reports draw pictures (lib/server/issue-picture), on our server: the desktop bundle needs none of sharp's ~45 MB of
+    // libvips. The third is the link the build itself makes to it, which would lead nowhere.
+    outputFileTracingExcludes: { "*": ["node_modules/sharp/**", "node_modules/@img/**", ".next/node_modules/sharp-*"] },
   }),
   ...(isStaticExport
     ? {

@@ -30,11 +30,21 @@ describe("the day's mails", () => {
     expect(await out("password", 200)).toBe(MAILS.note.all);
     expect(await out("code", 300)).toBe(MAILS.code.all);
     expect(await out("reset", 200)).toBe(MAILS.reset.all);
+    expect(await out("reports", 100)).toBe(MAILS.reports.all);
     // The reserves are still there, and that's all of it.
     expect(await out("code", 100, "sure", undefined, (i) => `d${i}`)).toBe(MAILS.code.known);
     expect(await out("reset", 100, "sure", undefined, (i) => `d${i}`)).toBe(MAILS.reset.known);
     expect(await (await getDb()).select().from(sentMails)).toHaveLength(MAILS.all);
     expect(MAILS.all).toBeLessThan(500);
+  });
+
+  it("tell a moderator of reports once an hour, and never out of the notes' share", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    expect(await out("reports", 5, "sure", "mo")).toBe(1);
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    expect(await out("reports", 5, "sure", "mo")).toBe(1);
+    for (let i = 0; i < 100; i++) await mayMail("reports", account(`m${i}`, "sure"));
+    expect(await out("password", 200)).toBe(MAILS.note.all);
   });
 
   it("have a part for addresses that aren't confirmed yet", async () => {

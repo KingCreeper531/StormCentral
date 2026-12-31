@@ -457,6 +457,94 @@ export const pushRegistrations = sqliteTable("push_registrations", {
   seenDay: integer("seen_day").notNull(),
 });
 
+/**
+ * What people report about Storm Central itself (lib/issues): mistakes, ideas, wrong or missing warnings, security holes. Not the
+ * spotters' weather reports, which are `posts`. Written without an account, so nothing of a stranger's is shown before a
+ * moderator let it through (`shown`), and warnings and security holes never are.
+ */
+export const issues = sqliteTable(
+  "issues",
+  {
+    id: text("id").primaryKey(),
+    /** IssueKind. */
+    kind: text("kind").notNull(),
+    /** From the first sentence; a moderator may write a better one. */
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    expected: text("expected"),
+    /** Warnings only, as typed: where and when. */
+    place: text("place"),
+    happened: text("happened"),
+    /** Only when the writer said so. */
+    device: text("device"),
+    /** IssueState. */
+    state: text("state").notNull().default("open"),
+    fixedIn: text("fixed_in"),
+    shown: integer("shown").notNull().default(0),
+    /** The SHA-256 of the writer's secret link. The link itself isn't kept. */
+    keyHash: text("key_hash").notNull(),
+    /** The SHA-256 of all that was sent with it, to know the same report sent once more from another one. */
+    sentHash: text("sent_hash").notNull(),
+    /** What the auto mod thinks of it, for the moderators. */
+    auto: text("auto"),
+    /** "Happens to me too": a hint for the moderators, never shown (one person can press it on several devices). */
+    same: integer("same").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+    changedAt: integer("changed_at").notNull(),
+    /** The last change that everybody may see. */
+    publicAt: integer("public_at").notNull(),
+    /** A moderator has done something with it. Until then it waits for us, whatever else happens to it. */
+    seen: integer("seen").notNull().default(0),
+    /** Since when the moderators know of it by mail (warnings and security problems only). */
+    toldAt: integer("told_at"),
+    /** Fixed or closed since. */
+    doneAt: integer("done_at"),
+    /** Refused by a moderator: gone for everybody, and deleted for good after 30 days. */
+    refusedAt: integer("refused_at"),
+  },
+  (t) => [uniqueIndex("issues_key_idx").on(t.keyHash), index("issues_shown_idx").on(t.shown, t.createdAt), index("issues_created_idx").on(t.createdAt)],
+);
+
+export const issueAnswers = sqliteTable(
+  "issue_answers",
+  {
+    id: text("id").primaryKey(),
+    issueId: text("issue_id")
+      .notNull()
+      .references(() => issues.id, { onDelete: "cascade" }),
+    /** Written by us, not by who reported it. */
+    ours: integer("ours").notNull(),
+    body: text("body").notNull(),
+    shown: integer("shown").notNull().default(0),
+    /** The writer's only: a moderator had it on the screen when they did something. Until then it waits for us. */
+    seen: integer("seen").notNull().default(0),
+    /** As for the report itself. */
+    toldAt: integer("told_at"),
+    auto: text("auto"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("issue_answers_issue_idx").on(t.issueId, t.createdAt)],
+);
+
+export const issuePictures = sqliteTable(
+  "issue_pictures",
+  {
+    id: text("id").primaryKey(),
+    issueId: text("issue_id")
+      .notNull()
+      .references(() => issues.id, { onDelete: "cascade" }),
+    mime: text("mime").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    size: integer("size").notNull(),
+    bytes: blob("bytes", { mode: "buffer" }).notNull(),
+    /** Let through on its own: a harmless text can come with another kind of picture. */
+    shown: integer("shown").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("issue_pictures_issue_idx").on(t.issueId)],
+);
+
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -582,6 +670,57 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS posts_created_idx ON posts(created_at);
 CREATE INDEX IF NOT EXISTS posts_geo_idx ON posts(lat, lon);
 CREATE INDEX IF NOT EXISTS posts_user_idx ON posts(user_id);
+CREATE TABLE IF NOT EXISTS issues (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  expected TEXT,
+  place TEXT,
+  happened TEXT,
+  device TEXT,
+  state TEXT NOT NULL DEFAULT 'open',
+  fixed_in TEXT,
+  shown INTEGER NOT NULL DEFAULT 0,
+  key_hash TEXT NOT NULL,
+  sent_hash TEXT NOT NULL,
+  auto TEXT,
+  same INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  changed_at INTEGER NOT NULL,
+  public_at INTEGER NOT NULL,
+  seen INTEGER NOT NULL DEFAULT 0,
+  told_at INTEGER,
+  done_at INTEGER,
+  refused_at INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS issues_key_idx ON issues(key_hash);
+CREATE INDEX IF NOT EXISTS issues_shown_idx ON issues(shown, created_at);
+CREATE INDEX IF NOT EXISTS issues_created_idx ON issues(created_at);
+CREATE TABLE IF NOT EXISTS issue_answers (
+  id TEXT PRIMARY KEY,
+  issue_id TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+  ours INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  shown INTEGER NOT NULL DEFAULT 0,
+  seen INTEGER NOT NULL DEFAULT 0,
+  told_at INTEGER,
+  auto TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS issue_answers_issue_idx ON issue_answers(issue_id, created_at);
+CREATE TABLE IF NOT EXISTS issue_pictures (
+  id TEXT PRIMARY KEY,
+  issue_id TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL,
+  width INTEGER,
+  height INTEGER,
+  size INTEGER NOT NULL,
+  bytes BLOB NOT NULL,
+  shown INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS issue_pictures_issue_idx ON issue_pictures(issue_id);
 CREATE TABLE IF NOT EXISTS verifications (
   post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -709,7 +848,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, signInCodes, sentMails, keptNotes, passkeys, passkeyChallenges, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, signInCodes, sentMails, keptNotes, passkeys, passkeyChallenges, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations, issues, issueAnswers, issuePictures };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS
