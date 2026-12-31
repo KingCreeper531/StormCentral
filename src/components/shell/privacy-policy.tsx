@@ -3,12 +3,12 @@
 import { DRIVES } from "@/lib/drive/setting";
 import { OWN_STANDS_IN } from "@/lib/own-forecast";
 import { useT } from "@/lib/i18n/use-t";
-import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
+import { PUSH_OFFERED } from "@/lib/platform";
 import { PAGE_TITLE } from "../ui/section";
 import { SECTION_TITLE } from "../ui/section-title";
 
-const EFFECTIVE = Date.UTC(2026, 11, 29);
-/** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
+const EFFECTIVE = Date.UTC(2026, 11, 31);
+/** Where privacy questions and requests go (reports on the website can become public, so not for personal requests). */
 const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
 const P = "text-[0.9375rem] leading-6 text-ink-2";
@@ -27,13 +27,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /** The privacy policy in plain words, in the person's language. */
 export function PrivacyPolicy({ google, passkeys }: { /** This server signs people in with Google. */ google: boolean; /** And with a face, finger or PIN. */ passkeys: boolean }) {
   const t = useT();
-  const issues = `https://github.com/${GITHUB_REPO}/issues`;
+  const issues = "https://www.stormcentralwx.com/code/reports/";
   // The marked word and the links sit inside translated sentences.
   const [seenBy, seenByWhom = ""] = t("When you post to the Spotter Network, the following is {public} and visible to anyone using Storm Central:").split(
     "{public}",
   );
-  const [write = "", orGitHub = "", notPersonal = ""] = t(
-    "Email questions or requests about privacy, including access, correction and deletion requests, to {email}. General questions and bug reports can also go on the project's GitHub page, {link}, but anything posted there is public, so don't include personal information.",
+  const [write = "", orReports = "", notPersonal = ""] = t(
+    "Email questions or requests about privacy, including access, correction and deletion requests, to {email}. General questions, ideas and mistakes can also go on our website's Reports page, {link}. What is let through there is public, so don't include personal information.",
   ).split(/\{email\}|\{link\}/);
   return (
     <article className="page-section space-y-6 pt-0 break-words">
@@ -233,6 +233,24 @@ export function PrivacyPolicy({ google, passkeys }: { /** This server signs peop
         </p>
       </Section>
 
+      <Section title={t("Reports about Storm Central")}>
+        <p className={P}>
+          {t(
+            "On our website you can report a mistake or an idea without an account. We keep what you write, the pictures you add, and your device only if you tick that. Place and time data are taken out of pictures. A moderator reads a report before anyone else can. Reports about warnings and security problems are never public.",
+          )}
+        </p>
+        <p className={P}>
+          {t(
+            "You get a link of your own to your report, to read answers, to write more or to delete it. Whoever has that link can do the same. We can't send it again, because we keep only a fingerprint of it. To keep out spam, Cloudflare Turnstile checks that you're a person when you open the form, and our server counts reports by connection for a day.",
+          )}
+        </p>
+        <p className={P}>
+          {t(
+            "Refused reports are deleted after 30 days, and pictures 90 days after a report was closed. Reports about warnings and security problems are deleted a year after they were closed. Public reports stay until you or we delete them.",
+          )}
+        </p>
+      </Section>
+
       <Section title={t("Keeping and deleting your information")}>
         <p className={P}>
           {t(
@@ -279,7 +297,7 @@ export function PrivacyPolicy({ google, passkeys }: { /** This server signs peop
           <a href={`mailto:${CONTACT_EMAIL}`} className={A}>
             {CONTACT_EMAIL}
           </a>
-          {orGitHub}
+          {orReports}
           <a href={issues} target="_blank" rel="noreferrer" className={A}>
             {issues.replace("https://", "")}
           </a>

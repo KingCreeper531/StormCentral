@@ -5,7 +5,7 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { afterAll, describe, expect, it } from "vitest";
-import { automodHolds, blocks, chaserPositions, comments, flags, identities, keptNotes, media, passkeyChallenges, passkeys, passwordResets, pendingSignIns, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sentMails, sessions, signInCodes, spotterWarnings, users, userSettings, verifications } from "./schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, identities, issueAnswers, issuePictures, issues, keptNotes, media, passkeyChallenges, passkeys, passwordResets, pendingSignIns, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sentMails, sessions, signInCodes, spotterWarnings, users, userSettings, verifications } from "./schema";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-db-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -44,6 +44,12 @@ describe("schema drift", () => {
     await db.insert(verifications).values({ postId: "p1", userId: "u1", createdAt: now });
     await db.insert(comments).values({ id: "c1", postId: "p1", userId: "u1", body: "Confirmed", createdAt: now });
     await db.insert(users).values({ id: "u3", username: "Bob", email: "c@x.io", passwordHash: "h", displayName: "Bob", avatarHue: 3, createdAt: now, suspendedUntil: now + 1000 });
+    const issue = { kind: "bug", title: "T", body: "B", createdAt: now, changedAt: now };
+    await db.insert(issues).values({ ...issue, id: "i1", keyHash: "k" });
+    await expect(db.insert(issues).values({ ...issue, id: "i2", keyHash: "k" })).rejects.toThrow(); // one report for each secret link
+    await db.insert(issueAnswers).values({ id: "a1", issueId: "i1", ours: 1, body: "A", createdAt: now });
+    await db.insert(issuePictures).values({ id: "ip1", issueId: "i1", mime: "image/webp", size: 3, bytes: Buffer.from([1, 2, 3]), createdAt: now });
+    expect((await db.select().from(issues))[0]).toMatchObject({ state: "open", shown: 0, same: 0, refusedAt: null });
     await db.insert(blocks).values({ blockerId: "u1", blockedId: "u3", createdAt: now });
     await db.insert(flags).values({ id: "f1", reporterId: "u3", targetType: "post", targetId: "p1", reason: "spam", createdAt: now });
     await expect(db.insert(flags).values({ id: "f2", reporterId: "u3", targetType: "post", targetId: "p1", reason: "hate", createdAt: now })).rejects.toThrow(); // one flag per person per target
