@@ -28,3 +28,16 @@
   Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://opengeo.ncep.noaa.gov; connect-src https://api.weather.gov https://app.stormcentralwx.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=(self)
   Cache-Control: public, max-age=0, must-revalidate
+
+# The code pages (scripts/code-site). Their styles and scripts have a new name with every change.
+/code/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=60
+
+# The worker behind "Try it" on the Stormy page. A worker goes by the rules sent with itself: this one may start WebAssembly, and
+# nothing else, not even load a file. The pages may not.
+/code-try.js
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'wasm-unsafe-eval'
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=60

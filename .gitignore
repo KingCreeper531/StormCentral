@@ -23,6 +23,9 @@ next-env.d.ts
 /public/sw-push.js
 /src/lib/server/data/world-worker.mjs
 
+# the website's code pages, made while Cloudflare builds it (scripts/code-site)
+/website/code/
+
 # env files
 .env*
 !.env.example
