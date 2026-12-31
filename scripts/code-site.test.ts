@@ -215,7 +215,10 @@ describe("while Cloudflare builds the website", () => {
 
 describe("the website's security rules", () => {
   it("let only the Reports pages ask the app, and load Cloudflare's check", () => {
-    const [everywhere, reports] = read("website/_headers").split("/code/reports/*");
+    const [before, reports] = read("website/_headers").split("/code/reports/*");
+    // The rule for all pages. (The page for when our server is down has its own, and asks the app whether it's back.)
+    const everywhere = before!.split("\n/assets/*")[0];
+    expect(everywhere).toContain("Content-Security-Policy: default-src 'self'");
     expect(everywhere).not.toMatch(/app\.stormcentralwx\.com|challenges\.cloudflare\.com/);
     expect(reports).toMatch(/^\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https:\/\/challenges\.cloudflare\.com; .*frame-src https:\/\/challenges\.cloudflare\.com; frame-ancestors 'none'/);
   });
