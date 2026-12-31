@@ -1,0 +1,15 @@
+level 0.4699; 20167 rows from half of it on, 17461 of them with T
+NEAR THE MARKS (this decides): 1926 rows with a tornado to come (331 tornadoes, 78 days), 9798 without; the list's own share 53.2
+  T: -0.5   90% -4.7 to +3.3   99% -7.6 to +5.3 : T ENDS HERE
+  T1: -0.5   90% -4.6 to +3.0   99% -7.3 to +5.0
+  T2: +0.6   90% -3.7 to +4.5   99% -6.7 to +6.5
+  T3: -1.6   90% -5.7 to +2.1   99% -8.5 to +4.1
+  A: -0.1   90% -4.3 to +3.8   99% -7.0 to +5.8
+  W: -7.2   90% -11.6 to -2.7   99% -14.0 to -0.2
+without the three biggest days: 1433 rows with a tornado to come (255 tornadoes, 75 days), 7918 without; the list's own share 52.6
+  T: -0.8   90% -5.7 to +3.7   99% -8.9 to +6.0
+  T1: -1.0   90% -5.6 to +3.3   99% -8.7 to +5.5
+  T2: +0.2   90% -4.8 to +4.8   99% -8.0 to +7.1
+  T3: -1.7   90% -6.6 to +2.8   99% -9.9 to +5.1
+  A: +0.3   90% -4.7 to +4.8   99% -8.1 to +7.0
+  W: -5.9   90% -10.9 to -1.2   99% -14.1 to +1.1
