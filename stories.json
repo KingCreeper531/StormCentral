@@ -1,6 +1,119 @@
 {
- "updated": "2026-12-30T22:27:31.120Z",
+ "updated": "2026-12-31T11:27:38.848Z",
  "stories": [
+  {
+   "headline": "Forecasters warn of life-threatening flash flooding in coastal southern California",
+   "dek": "The Weather Prediction Center has a High Risk of excessive rainfall there on New Year's Day, when an intense low pressure system is forecast to reach land.",
+   "topic": "flood",
+   "region": "Coastal southern California and the Transverse Ranges",
+   "importance": 5,
+   "paragraphs": [
+    "The Weather Prediction Center maintains a High Risk of excessive rainfall for coastal southern California and the nearby Transverse Ranges on New Year's Day, when an intense low pressure system is forecast to make landfall. The center said extreme rainfall amounts could bring life-threatening flash flooding there.",
+    "Thunderstorms are expected in rainbands from a potent front, and fast-moving torrential rain is forecast to push inland across the Desert Southwest Friday night into Saturday morning. A Moderate Risk of excessive rainfall is in place today for coastal central and southern California.",
+    "Four Flash Flood Warnings are in effect in California, and Flood Watches cover much of the state, according to National Weather Service alerts. A Flood Warning is in effect for a portion of Sonoma County.",
+    "Flash flooding was reported across the San Francisco Bay area and Santa Cruz County on Tuesday night into early Wednesday, with flooded freeways, stranded vehicles and residents rescued by boat in Kentfield. A landslide closed southbound Highway 17 near the Santa Cruz county line Wednesday morning.",
+    "Storm total rainfall reached 8 to 10 inches, with locally higher amounts, in the Santa Lucia and Santa Cruz mountains, and Mining Ridge recorded 13.63 inches. These totals are preliminary. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-31-forecasters-warn-of-life-threatening-flash-flooding-in-coastal-souther",
+   "published": "2026-12-31T11:25:32.984Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Blizzard warnings in effect for Sierra Nevada, with up to 12 feet of snow forecast",
+   "dek": "Preliminary totals show more than 2 feet of snow fell in the range in the 24 hours ending Wednesday morning.",
+   "topic": "winter",
+   "region": "the Sierra Nevada",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said up to 12 feet of continuous heavy snow is expected in the Sierra Nevada through New Year's Day into Saturday morning. Blizzard Warnings are in effect for the Sierra Nevada.",
+    "In the 24 hours ending Wednesday morning, 1 to locally more than 2 feet of snow fell in the Sierra Nevada. Preliminary storm total snowfall from Tuesday through Wednesday included 32.0 inches at Twin Bridges 2 E, 23.0 inches at Kingvale, 23.0 inches at Northstar 1 S and 20.0 inches at Kirkwood.",
+    "Winter Storm Warnings are in effect for the mountains of northern California and parts of western, central and southern Nevada. Winter Storm Warnings and Winter Weather Advisories are also posted for higher elevations of northern California, Nevada, southwest Oregon and parts of the northern Rockies.",
+    "Moderate to heavy snow is continuing across the Great Basin and into the northern Rockies, according to the Weather Prediction Center."
+   ],
+   "id": "2026-12-31-blizzard-warnings-in-effect-for-sierra-nevada-with-up-to-12-feet-of-sn",
+   "published": "2026-12-31T11:25:32.984Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "winter-c2e9db595192",
+     "width": 1200,
+     "height": 800,
+     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
+     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
+     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
+     "vars": {
+      "time": "2026-12-31T06:00:00.000Z",
+      "end": "2027-01-01T06:00:00.000Z",
+      "risk": "Extreme impacts"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Preliminary gust of 171 mph recorded at Alpine Meadows near Lake Tahoe",
+   "dek": "High Wind Warnings are in effect for parts of Southern California and Wind Advisories cover parts of California and Nevada.",
+   "topic": "wind",
+   "region": "Northern California, Nevada and Southern California",
+   "importance": 3,
+   "paragraphs": [
+    "Exposed ridge-tops near Lake Tahoe saw extreme winds Wednesday, according to the Weather Prediction Center's storm summary. A preliminary peak gust of 171 mph was measured at the Alpine Meadows ridgetop, at 8,600 feet.",
+    "Other preliminary peak gusts include 129 mph at Mammoth Mountain Ridgetop, 101 mph at Lake Wishow 5 SW and 90 mph at Livermore 10 SE.",
+    "High Wind Warnings are in effect for portions of San Luis Obispo and Santa Barbara counties, the mountains of Ventura and Los Angeles counties, and the Apple and Lucerne Valleys. Wind Advisories cover portions of the southern California coast, mountains and deserts, and parts of Nevada."
+   ],
+   "id": "2026-12-31-preliminary-gust-of-171-mph-recorded-at-alpine-meadows-near-lake-tahoe",
+   "published": "2026-12-31T11:25:32.984Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "warnings-53832322b029",
+     "width": 800,
+     "height": 500,
+     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
+     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
+     "credit": "National Weather Service",
+     "creditUrl": "https://www.weather.gov/",
+     "vars": {
+      "time": "2026-12-31T11:25:32.984Z"
+     }
+    }
+   ]
+  },
   {
    "headline": "Heavy rain, snow and wind bring life-threatening flooding to California",
    "dek": "The Weather Prediction Center has a High Risk for excessive rainfall in Southern California from Friday through Saturday morning.",
@@ -1212,199 +1325,121 @@
      }
     }
    ]
-  },
-  {
-   "headline": "Moderate flood risk for the Northeast as heavy rain arrives Christmas Eve",
-   "dek": "The Weather Prediction Center has posted a Moderate Risk of excessive rainfall, and 27 flood warnings are in effect.",
-   "topic": "flood",
-   "region": "the Northeast",
-   "importance": 4,
-   "paragraphs": [
-    "The NOAA Weather Prediction Center has issued a Moderate Risk, level 3 of 4, of excessive rainfall over the Northeast on Christmas Eve into Christmas morning. The agency said heavy rain will fall over parts of the Northeast into the southern Mid-Atlantic, and it expects the threat of excessive rainfall to end on Christmas.",
-    "The National Weather Service had 27 flood warnings in effect on Thursday, with 21 more issued for later. The states with flood warnings include New York, New Jersey, Pennsylvania, Connecticut, Georgia, Maine, Virginia, Delaware, North Carolina, Indiana, Massachusetts and Missouri. Three coastal flood warnings are in effect in New York and Connecticut, and two coastal flood advisories are in effect, with seven more issued for later.",
-    "Ten wind advisories are in effect, with four more issued for later, across parts of Maryland, Virginia, West Virginia, New York, Vermont, New Jersey, Delaware, Pennsylvania, North Carolina, Minnesota, Tennessee and Maine. One flash flood warning is in effect in North Carolina."
-   ],
-   "id": "2026-12-24-moderate-flood-risk-for-the-northeast-as-heavy-rain-arrives-christmas-",
-   "published": "2026-12-24T11:25:38.252Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "rain-c36373a5b5dc",
-     "width": 1200,
-     "height": 675,
-     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
-     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
-     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:1E::cat:categorical::t:state::csector:conus::valid:2026-12-24%201125::_r:t::dpi:100.png",
-     "vars": {
-      "date": "2026-12-24",
-      "risk": "Moderate (3 of 4)"
-     }
-    },
-    {
-     "file": "radar-620afb359b1a",
-     "width": 1200,
-     "height": 675,
-     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
-     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
-     "credit": "Iowa Environmental Mesonet, data NWS",
-     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-85.71,38.29,-61.79,48.10&ts=202612241120&layers[]=nexrad&layers[]=sbw",
-     "vars": {
-      "time": "2026-12-24T11:20:00.000Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow and blizzard warnings across the Upper Midwest and Great Lakes",
-   "dek": "Iowa towns reported snowfall of more than a foot in the 24 hours ending Thursday morning, according to preliminary reports.",
-   "topic": "winter",
-   "region": "the Upper Midwest and Great Lakes",
-   "importance": 4,
-   "paragraphs": [
-    "The Weather Prediction Center said low pressure over Michigan will move north toward Hudson Bay, bringing heavy snow over the Great Lakes on Thursday and lake-effect snow on Friday. Winter Storm Warnings and Winter Weather Advisories are posted over the Upper Midwest, and a few areas have Blizzard Warnings.",
-    "Ten winter weather advisories are in effect in Minnesota, Iowa, Idaho, Montana and Wisconsin, and two winter storm warnings are in effect in California, Minnesota and Iowa, with two more issued for later. The National Weather Service local storm reports, which are preliminary, show 552 places with at least an inch of snow, 112 with six inches and nine with a foot.",
-    "The largest reported totals from the past day were 14.7 inches at Winterset, Iowa, 12.6 inches at Clive, Iowa, and 12.5 inches at Johnston, Iowa. Haines Customs, Alaska, reported 24 inches and Santa Fe, New Mexico, reported 13 inches."
-   ],
-   "id": "2026-12-24-heavy-snow-and-blizzard-warnings-across-the-upper-midwest-and-great-la",
-   "published": "2026-12-24T11:25:38.252Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "winter-c532ffa2f0bc",
-     "width": 1200,
-     "height": 800,
-     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
-     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
-     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
-     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
-     "vars": {
-      "time": "2026-12-24T06:00:00.000Z",
-      "end": "2026-12-25T06:00:00.000Z",
-      "risk": "Extreme impacts"
-     }
-    },
-    {
-     "file": "radar-387e45ec1b32",
-     "width": 1200,
-     "height": 675,
-     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
-     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
-     "credit": "Iowa Environmental Mesonet, data NWS",
-     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-101.95,36.04,-67.15,50.32&ts=202612241120&layers[]=nexrad&layers[]=sbw",
-     "vars": {
-      "time": "2026-12-24T11:20:00.000Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Winter storm warnings and coastal rain in the Northwest, with extreme cold in Arizona",
-   "dek": "Snow is forecast for higher elevations as a series of fronts moves onshore, and southern Arizona has Extreme Cold Warnings.",
-   "topic": "winter",
-   "region": "the Northwest and southern Arizona",
-   "importance": 3,
-   "paragraphs": [
-    "The Weather Prediction Center said a front will move onshore over the Northwest on Christmas Eve and then dissipate. Another cold front is expected to reach the Northwest by Saturday. Onshore flow will bring coastal rain and higher-elevation snow over the Northwest, moving into Northern California by Thursday evening.",
-    "Winter Storm Warnings and Winter Weather Advisories are posted over the Northwest and parts of California. Snow will develop over the Northern Intermountain Region overnight Thursday and end on Christmas Day, and it will develop over parts of the Northern and Central Rockies on Friday. Two high surf warnings are in effect in Washington.",
-    "Cold high pressure over the Central and Southern Rockies has prompted Extreme Cold Warnings over southern Arizona, according to the Weather Prediction Center."
-   ],
-   "id": "2026-12-24-winter-storm-warnings-and-coastal-rain-in-the-northwest-with-extreme-c",
-   "published": "2026-12-24T11:25:38.252Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "winter-c532ffa2f0bc",
-     "width": 1200,
-     "height": 800,
-     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
-     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
-     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
-     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
-     "vars": {
-      "time": "2026-12-24T06:00:00.000Z",
-      "end": "2026-12-25T06:00:00.000Z",
-      "risk": "Extreme impacts"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Isolated severe storms possible from the Great Lakes into Florida on Thursday",
-   "dek": "The Storm Prediction Center has a Marginal Risk for gusty winds, with no tornado or hail risk forecast.",
-   "topic": "severe",
-   "region": "the lower Great Lakes into Florida",
-   "importance": 2,
-   "paragraphs": [
-    "The NOAA Storm Prediction Center said isolated severe storms with gusty winds are possible on Thursday from the lower Great Lakes into Florida. The agency's Marginal Risk gives a 5 percent chance of severe wind and no chance of tornadoes or large hail.",
-    "Preliminary local storm reports for the 24 hours ending Thursday morning include 18 wind reports, two hail reports and no tornado reports. The most reports came from Florida, Georgia, Louisiana and Mississippi. The strongest gust was 63 mph at Orange Beach, Alabama, and the largest hail was 1.25 inches at Leesville, Louisiana.",
-    "One severe thunderstorm warning is in effect in North Carolina."
-   ],
-   "id": "2026-12-24-isolated-severe-storms-possible-from-the-great-lakes-into-florida-on-t",
-   "published": "2026-12-24T11:25:38.252Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "severe-67c81f5f01c6",
-     "width": 1200,
-     "height": 817,
-     "caption": "Where severe storms were forecast for {date}. The darker and redder the area, the higher the risk.",
-     "alt": "Map of the United States with the Storm Prediction Center's severe storm outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "NOAA/NWS Storm Prediction Center",
-     "creditUrl": "https://www.spc.noaa.gov/products/outlook/archive/2026/day1otlk_20261224_1200.html",
-     "vars": {
-      "date": "2026-12-24",
-      "risk": "Marginal (1 of 5)"
-     }
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-abq-e0494b32a4e4",
+   "office": "ABQ",
+   "publisher": "NWS Albuquerque, NM",
+   "title": "Albuquerque, NM: Sat.-Sun. Morning Winter Storm Severity",
+   "paragraphs": [
+    "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning, resulting in minor winter impacts. Moderate impacts look to be rather limited."
+   ],
+   "published": "2026-12-31T09:31:16.000Z",
+   "ends": "2027-01-01T01:00:00.000Z",
+   "url": "https://www.weather.gov/abq",
+   "picture": {
+    "file": "nws-abq-e0494b32a4e4",
+    "width": 1200,
+    "height": 675,
+    "alt": "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning, resulting in minor winter impacts. Moderate impacts look to be rather limited.",
+    "caption": null,
+    "credit": "National Weather Service, Albuquerque, NM",
+    "creditUrl": "https://www.weather.gov/abq"
+   }
+  },
+  {
+   "id": "nws-akq-873e9d62f8e0",
+   "office": "AKQ",
+   "publisher": "NWS Wakefield, VA",
+   "title": "Wakefield, VA: Today's Coastal Waters Forecast",
+   "paragraphs": [
+    "Northwest winds continue today with benign conditions through Friday night. A quick-moving cold front moves through the waters later Saturday, with elevated winds and seas returning Saturday night through Sunday."
+   ],
+   "published": "2026-12-31T09:06:24.000Z",
+   "ends": "2027-01-01T13:44:00.000Z",
+   "url": "https://www.weather.gov/akq",
+   "picture": {
+    "file": "nws-akq-873e9d62f8e0",
+    "width": 1200,
+    "height": 675,
+    "alt": "Northwest winds continue today with benign conditions through Friday night. A quick-moving cold front moves through the waters later Saturday, with elevated winds and seas returning Saturday night through Sunday.",
+    "caption": null,
+    "credit": "National Weather Service, Wakefield, VA",
+    "creditUrl": "https://www.weather.gov/akq"
+   }
+  },
+  {
+   "id": "nws-lox-9dd9f7bc9c73",
+   "office": "LOX",
+   "publisher": "NWS Los Angeles, CA",
+   "title": "Los Angeles, CA: Thunderstorms/Severe Weather",
+   "paragraphs": [
+    "From Thursday Night through Friday, there is an enhanced risk for thunderstorms and severe storms. Storms and stronger showers that develop will be capable of producing heavy rain, damaging winds, hail and tornadoes. If winds become strong or a Severe Thunderstorm or Tornado Warning is issued: get into an interior room, hallway, closet, or bathroom.",
+    "Stay away from windows and glass doors."
+   ],
+   "published": "2026-12-31T00:17:01.000Z",
+   "ends": "2027-01-02T00:17:01.000Z",
+   "url": "https://www.weather.gov/lox",
+   "picture": null
+  },
+  {
+   "id": "nws-afc-d5697e0b9889",
+   "office": "AFC",
+   "publisher": "NWS Anchorage, AK",
+   "title": "Anchorage, AK: New Year's Eve Forecast for SWAK and the Aleutians",
+   "paragraphs": [
+    "Frigid wind chills for Southwest AK and strong winds with blowing snow for parts of the Aleutians and the Alaska Peninsula for this New Year's Eve.",
+    "A cold weather advisory is in effect until 9:00 A.M. Friday for the Kuskokwim Delta. Also, wind chills as low as 30 to 40 below zero."
+   ],
+   "published": "2026-12-30T22:57:38.000Z",
+   "ends": "2027-01-01T22:57:38.000Z",
+   "url": "https://www.weather.gov/afc",
+   "picture": null
+  },
+  {
+   "id": "nws-fgz-8167dc195d82",
+   "office": "FGZ",
+   "publisher": "NWS Flagstaff, AZ",
+   "title": "Flagstaff, AZ: Flood Watch For Saturday",
+   "paragraphs": [
+    "A Flood Watch has been issued for late Friday night through Saturday evening for the Yavapai County valleys and basins, Oak Creek and Sycamore Canyons, and northern Gila County. Heavy rainfall at times may lead to rises on area waterways. Some low-water crossings may also become flooded which can create dangerous travel conditions. Rain and snowfall to end by Sunday morning."
+   ],
+   "published": "2026-12-30T21:55:21.000Z",
+   "ends": "2027-01-01T21:55:21.000Z",
+   "url": "https://www.weather.gov/fgz",
+   "picture": {
+    "file": "nws-fgz-8167dc195d82",
+    "width": 1200,
+    "height": 675,
+    "alt": "National Weather Service Flagstaff graphic titled \"Flood Watch For Saturday.\" A map highlights the watch area—late Friday night through Saturday evening—across Yavapai County valleys and basins, Oak Creek and Sycamore Canyons, and northern Gila County. Heavy rain may raise waterways and flood low-water crossings, creating hazardous travel before rain and snow end Sunday morning; includes safety icons warning campers, outdoor planners, warning preparedness, and never crossing flooded roads.",
+    "caption": null,
+    "credit": "National Weather Service, Flagstaff, AZ",
+    "creditUrl": "https://www.weather.gov/fgz"
+   }
+  },
+  {
+   "id": "nws-sgx-d85ab1aea5b6",
+   "office": "SGX",
+   "publisher": "NWS San Diego, CA",
+   "title": "San Diego, CA: Excessive Rainfall Outlook Thursday",
+   "paragraphs": [
+    "Orange County and the western San Bernardino and Riverside counties are included in a Moderate Risk (at least 40%) of excessive rainfall with the potential for flooding concerns for Thursday. The rest of the area is under a slight risk of at least a 15% chance for excessive rainfall."
+   ],
+   "published": "2026-12-30T21:52:45.000Z",
+   "ends": "2027-01-01T21:52:45.000Z",
+   "url": "https://www.weather.gov/sgx",
+   "picture": {
+    "file": "nws-sgx-d85ab1aea5b6",
+    "width": 960,
+    "height": 720,
+    "alt": "Image depicts the Excessive Rainfall Outlook for Day 3 (Thursday). Orange County and western San Bernardino and Riverside counties are included in a Moderate Risk (at least 40%) of excessive rainfall with the potential for flooding concerns. The rest of the area is under a slight risk of at least a 15% chance for excessive rainfall.",
+    "caption": null,
+    "credit": "National Weather Service, San Diego, CA",
+    "creditUrl": "https://www.weather.gov/sgx"
+   }
+  },
   {
    "id": "nws-cys-ed14835db37c",
    "office": "CYS",
@@ -1446,19 +1481,6 @@
     "credit": "National Weather Service, Phoenix",
     "creditUrl": "https://www.weather.gov/psr"
    }
-  },
-  {
-   "id": "nws-fgz-7f4b958ff504",
-   "office": "FGZ",
-   "publisher": "NWS Flagstaff, AZ",
-   "title": "Flagstaff, AZ: Winter Storm Watch",
-   "paragraphs": [
-    "A Winter Storm Watch has been issued from late Friday night through Saturday night for the Kaibab Plateau, Mogollon Rim, and White Mountains. Significant snowfall combined with gusty southwest winds will create hazardous travel conditions in these areas, consider adjusting travel plans as delays and closures will be possible. Conditions will improve by Sunday."
-   ],
-   "published": "2026-12-30T21:17:59.000Z",
-   "ends": "2026-12-31T21:13:00.000Z",
-   "url": "https://www.weather.gov/fgz",
-   "picture": null
   },
   {
    "id": "nws-lkn-cc3a4609fb8b",
@@ -1503,66 +1525,24 @@
    }
   },
   {
-   "id": "nws-afc-484477bf8f9a",
-   "office": "AFC",
-   "publisher": "NWS Anchorage, AK",
-   "title": "Anchorage, AK: Blizzard Warning for Whittier",
+   "id": "nws-sto-33b620ddede3",
+   "office": "STO",
+   "publisher": "NWS Sacramento, CA",
+   "title": "Sacramento, CA: Storm Timeline",
    "paragraphs": [
-    "A winter weather advisory is in effect for Whittier through 6:00 P.M. today for snow accumulations between 5 and 7 inches and wind gusts as high as 40 mph creating visibilities below one half mile."
+    "A series of storms will bring periods of heavy rain, significant mountain snow, strong, damaging winds, and isolated thunderstorm chances throughout the week ahead with minimal downtime expected between storms."
    ],
-   "published": "2026-12-30T16:39:56.000Z",
-   "ends": "2026-12-31T03:30:00.000Z",
-   "url": "https://www.weather.gov/afc",
+   "published": "2026-12-30T11:35:56.000Z",
+   "ends": "2027-01-01T11:35:56.000Z",
+   "url": "https://www.weather.gov/sto",
    "picture": {
-    "file": "nws-afc-484477bf8f9a",
+    "file": "nws-sto-33b620ddede3",
     "width": 1200,
     "height": 675,
-    "alt": "Graphic showing A winter weather advisory is in effect for Whittier through 6:00 P.M. today for snow accumulations between 5 and 7 inches and wind gusts as high as 40 mph creating visibilities below one half mile.",
+    "alt": "A series of storms will bring periods of heavy rain, significant mountain snow, strong, damaging winds, and isolated thunderstorm chances throughout the week ahead with minimal downtime expected between storms. Plan travel accordingly and prepare for very difficult to impossible travel conditions. Mountain travel is HIGHLY discouraged around the middle of the week.",
     "caption": null,
-    "credit": "National Weather Service, Anchorage, AK",
-    "creditUrl": "https://www.weather.gov/afc"
-   }
-  },
-  {
-   "id": "nws-byz-2963349d9145",
-   "office": "BYZ",
-   "publisher": "NWS Billings, MT",
-   "title": "Billings, MT: Mountain Snow",
-   "paragraphs": [
-    "Periods of moderate to heavy snowfall are forecast over the Absaroka-Beartooth Mountains today through Thursday. Expect impacts to mountain recreation. Additional rounds of snow may continue through the weekend."
-   ],
-   "published": "2026-12-30T09:38:11.000Z",
-   "ends": "2026-12-31T11:00:00.000Z",
-   "url": "https://www.weather.gov/byz",
-   "picture": {
-    "file": "nws-byz-2963349d9145",
-    "width": 1200,
-    "height": 675,
-    "alt": "Periods of Snow Periods of snow are forecast over the mountains, mainly the Absaroka-Beartooth Mountains, today through Thursday. Greatest accumulations on south and west facing aspects. Additional snow is possible Friday into this weekend. Stay Weather Aware Be prepared for periods of moderate to heavy snowfall if recreating or traveling in the Absaroka-Beartooth Mountains.",
-    "caption": null,
-    "credit": "National Weather Service, Billings, MT",
-    "creditUrl": "https://www.weather.gov/byz"
-   }
-  },
-  {
-   "id": "nws-akq-e348b6735e9b",
-   "office": "AKQ",
-   "publisher": "NWS Wakefield, VA",
-   "title": "Wakefield, VA: Today's Coastal Waters Forecast",
-   "paragraphs": [
-    "SCAs are in effect through 4 PM for the southern coastal waters and 7 PM for the northern coastal waters from elevated NW winds and seas. Benign marine conditions return late today."
-   ],
-   "published": "2026-12-30T09:10:34.000Z",
-   "ends": "2026-12-31T13:44:00.000Z",
-   "url": "https://www.weather.gov/akq",
-   "picture": {
-    "file": "nws-akq-e348b6735e9b",
-    "width": 1200,
-    "height": 675,
-    "alt": "SCAs are in effect through 4 PM for the southern coastal waters and 7 PM for the northern coastal waters from elevated NW winds and seas. Benign marine conditions return late today.",
-    "caption": null,
-    "credit": "National Weather Service, Wakefield, VA",
-    "creditUrl": "https://www.weather.gov/akq"
+    "credit": "National Weather Service, Sacramento, CA",
+    "creditUrl": "https://www.weather.gov/sto"
    }
   },
   {
@@ -1587,27 +1567,6 @@
     "caption": null,
     "credit": "National Weather Service, Caribou, ME",
     "creditUrl": "https://www.weather.gov/car"
-   }
-  },
-  {
-   "id": "nws-lox-e3fccba64cfb",
-   "office": "LOX",
-   "publisher": "NWS Los Angeles, CA",
-   "title": "Los Angeles, CA: Rainfall Totals",
-   "paragraphs": [
-    "A significant atmospheric river storm is expected Wednesday through New Year's Eve and Day. The most likely rain totals are 3-8 inches for the coast and valleys, highest for southern Santa Barbara/western Ventura County, and 8-16 inches for the foothills and mountains. The peak rain rates will be 0.5-1 inch/hour for the coast and valleys, and 1-2 inches/hour for the foothills and mountains. Locally higher rates are expected Thursday night into Friday when there is a 30-50 percent chance of thunderstorms."
-   ],
-   "published": "2026-12-30T01:48:06.000Z",
-   "ends": "2027-01-01T01:48:06.000Z",
-   "url": "https://www.weather.gov/lox",
-   "picture": {
-    "file": "nws-lox-e3fccba64cfb",
-    "width": 1200,
-    "height": 675,
-    "alt": "Rain across multiple days. Impacts: Mountains/foothills/canyons: Potential for significant flooding, mudslides, debris flows and rockslides. Coasts/valleys: Potential for significant roadway/small stream flooding. Rain Totals, most likely outcome: Coasts/Valleys: 3-8 inches Foothills/Mountains: 8-16 inches",
-    "caption": null,
-    "credit": "National Weather Service, Los Angeles, CA",
-    "creditUrl": "https://www.weather.gov/lox"
    }
   },
   {
@@ -1642,48 +1601,6 @@
     "caption": null,
     "credit": "National Weather Service, Jacksonville, FL",
     "creditUrl": "https://www.weather.gov/jax"
-   }
-  },
-  {
-   "id": "nws-otx-a5b5f704b9a7",
-   "office": "OTX",
-   "publisher": "NWS Spokane, WA",
-   "title": "Spokane, WA: Snow Tue Evening - Wed Night",
-   "paragraphs": [
-    "Snow is expected to impact the Cascades, north central/north east Washington, and the Idaho panhandle from Tuesday evening through Wednesday night. Heaviest accumulations are expected at Sherman and Loup Loup Passes with the potential for light accumulations in the northern valleys but there is uncertainty due to temperatures."
-   ],
-   "published": "2026-12-29T10:10:25.000Z",
-   "ends": "2026-12-31T10:10:25.000Z",
-   "url": "https://www.weather.gov/otx",
-   "picture": {
-    "file": "nws-otx-a5b5f704b9a7",
-    "width": 1200,
-    "height": 675,
-    "alt": "NWS Spokane weather story issued Dec 29, 2026: \"Snow Tuesday Evening Through Wednesday Night\" (4 PM Tue–10 PM Wed). Map shows heavy snow expected on Sherman (12\") and Loup Loup (8–12\") Passes, lighter amounts on Stevens (3–4\"), Snoqualmie (2–3\"), and Lookout (1–2\") Passes, and light accumulations possible in northern valleys. Expect winter driving conditions over mountain passes.",
-    "caption": null,
-    "credit": "National Weather Service, Spokane, WA",
-    "creditUrl": "https://www.weather.gov/otx"
-   }
-  },
-  {
-   "id": "nws-eka-cd24f5a68fce",
-   "office": "EKA",
-   "publisher": "NWS Eureka, CA",
-   "title": "Eureka, CA: Weekly Flood Watch Outlook",
-   "paragraphs": [
-    "Moderate to heavy rainfall expected Tuesday night through Friday morning. 3 to 6 inches of rainfall likely for Humboldt, Mendocino and Lake Counties. Prepare for flooding and do not drive across flooded roads. Pay attention to local law enforcement guidance for road closures."
-   ],
-   "published": "2026-12-29T00:17:20.000Z",
-   "ends": "2026-12-31T00:17:20.000Z",
-   "url": "https://www.weather.gov/eka",
-   "picture": {
-    "file": "nws-eka-cd24f5a68fce",
-    "width": 1200,
-    "height": 675,
-    "alt": "The image shows a map of the area where the flood watch is in effect. The text on the right shows more insight about the flood watch.",
-    "caption": null,
-    "credit": "National Weather Service, Eureka, CA",
-    "creditUrl": "https://www.weather.gov/eka"
    }
   }
  ]
