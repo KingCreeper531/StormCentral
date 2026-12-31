@@ -154,8 +154,8 @@ describe("the newest version for the download buttons", () => {
 
 describe("the website's links", () => {
   const pages = readdirSync(path.join(ROOT, "website")).filter((f) => f.endsWith(".html"));
-  it("lead to our own code pages, not to GitHub, but for the folders that prove a discovery", () => {
-    for (const f of pages) for (const [to] of read(`website/${f}`).matchAll(/https:\/\/github\.com\/KingCreeper531[^"\s]*/g)) expect(`${f} ${to}`).toMatch(/^discoveries\.html .*\/(?:tree|blob)\/[\w-]+\/research\//);
+  it("lead to our own code pages, not to GitHub, but for the folders that prove a discovery and, until we have a page for it, where people suggest one", () => {
+    for (const f of pages) for (const [to] of read(`website/${f}`).matchAll(/https:\/\/github\.com\/KingCreeper531[^"\s]*/g)) expect(`${f} ${to}`).toMatch(/^discoveries\.html .*\/(?:issues$|(?:tree|blob)\/[\w-]+\/research\/)/);
   });
   it("ask no other site for the downloads", () => {
     expect(read("website/main.js")).not.toContain("api.github.com");
