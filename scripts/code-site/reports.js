@@ -432,7 +432,7 @@
       });
       here.replaceChildren(
         i.refused ? el("div", "notice", el("p", "", "We've refused this report: nobody else will read it. It's deleted for good after 30 days, or now if you press Delete my report.")) : note ? el("div", "notice good", el("p", "", note)) : "",
-        el("p", "facts", mark(i), el("span", "", KINDS[i.kind] ?? "Report"), when(i.createdAt), el("span", "", i.refused ? "Refused" : i.private ? "Only we can read it" : i.shown ? "Everybody can read it" : "Waiting: we read it before everybody can")),
+        el("p", "facts", !i.refused && mark(i), el("span", "", KINDS[i.kind] ?? "Report"), when(i.createdAt), el("span", "", i.refused ? "Refused" : i.private ? "Only we can read it" : i.shown ? "Everybody can read it" : "Waiting: we read it before everybody can")),
         ...text(i).filter(Boolean),
         i.place || i.happened ? el("p", "fine", [i.place, i.happened].filter(Boolean).join(", ")) : "",
         i.pictures.length && !i.refused ? el("p", "fine", `${i.pictures.length} ${i.pictures.length === 1 ? "picture" : "pictures"} sent with it.`) : "",
