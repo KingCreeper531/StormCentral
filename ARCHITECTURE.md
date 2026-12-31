@@ -652,6 +652,17 @@ The **satellite map** (`satellite-map-layer.tsx`, a toggle in the radar's layers
 - **Conflicts**: a device keeps a copy of the settings both sides last agreed on, and joins its own changes since with the account's (`mergeChanges` in `lib/merge.ts`): setting by setting, and places, alerts and presets one by one by their id. Only a setting both changed goes to the later change. A device says which of the account's settings it joined with (`seen`, their stamp); when another device got there since, the server answers 409 with the newer ones and it joins again. Each device stamps a change with the time it first happened, not when it's sent, and the server clamps stamps to at most 5 minutes ahead of its clock. Turning sync on asks which settings to keep when the account already holds different ones.
 - **Server**: the account keeps one `user_settings` row (128 kB at most, known sections only), deleted with the account.
 
+### Reports about Storm Central itself
+
+Not the spotters' weather reports: mistakes, ideas, wrong or missing warnings and security problems, written on the website's `/code/reports/` without an account. In the code they are "issues" (`src/lib/issues.ts`, `lib/server/issues-repo.ts`, `/api/issues`, `/api/moderation/issues`, `components/community/issues-panel.tsx`; the website's side is `scripts/code-site/reports.js`).
+
+- **The website asks the app directly** (`website-door.ts`): only `https://www.stormcentralwx.com` may read the answers, never with cookies. So the limits see the visitor's own address, and the pages need no build when something is answered.
+- **Everything a stranger writes is hidden** until a moderator lets it through, each answer and each picture on its own. Warnings and security problems can't be made public by anybody: the queries that answer the public leave those kinds out themselves.
+- **The secret link**: the writer's browser makes 32 random bytes and keeps them behind the `#` of the address, which isn't sent along. The database has only their SHA-256. The same key sent twice (the first answer was lost) makes one report.
+- **Against floods**: Turnstile, checked by our server for our host and this form; limits for each connection and for all together; a most of waiting reports, with room of its own for warnings; five mails a day of each kind to a moderator.
+- **What isn't kept**: refused ones 30 days, pictures 90 days after a report was closed, private ones a year after (`pruneIssues`).
+- **Not sent yet**: the form keeps text and pictures on the device until the server has said that the report is there.
+
 ## 6. Rendering the sky
 
 `WeatherBackground` computes the **true solar altitude** at the selected location (refreshed every 5 minutes) to pick night, astronomical, nautical and civil twilight, golden hour or day palettes. All palettes fall to true black at the bottom (OLED-friendly, text-safe). On top of that:
