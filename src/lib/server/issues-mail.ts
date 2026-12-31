@@ -21,7 +21,7 @@ export async function tellModerators(now = Date.now()): Promise<number> {
   const names = (process.env.MODERATORS ?? "").split(",").map((n) => n.trim().toLowerCase()).filter(Boolean);
   if (!names.length) return 0;
   const { warnings, holes, untold } = await toTell();
-  if (!untold.length) return 0;
+  if (!untold.reports.length && !untold.answers.length) return 0;
   const db = await getDb();
   const people = await db
     .select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older, suspendedUntil: users.suspendedUntil, pausedAt: users.pausedAt })

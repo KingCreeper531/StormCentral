@@ -341,7 +341,12 @@
     // Shown only now if the browser drew the page ahead: nobody is asked for before they come.
     if (document.prerendering) await new Promise((r) => document.addEventListener("prerenderingchange", r, { once: true }));
     let troubles = 0;
-    const trouble = () => closed("The check that you're a person doesn't work right now.");
+    const beside = el("p", "", "The check that you're a person doesn't work right now, so this can't be sent. Above the form is another way to us.");
+    const trouble = () => {
+      closed("The check that you're a person doesn't work right now.");
+      // On a phone that's out of view for somebody who is writing.
+      said.replaceChildren(beside);
+    };
     const check = document.createElement("script");
     check.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=scPerson";
     check.async = true;
@@ -357,6 +362,7 @@
           send.disabled = false;
           troubles = 0;
           top.replaceChildren();
+          beside.remove();
           if (!once) return;
           once = false;
           f.requestSubmit();

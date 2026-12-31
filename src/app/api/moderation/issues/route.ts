@@ -5,6 +5,7 @@ import { issueActionSchema } from "@/lib/issues";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, unauthorized } from "@/lib/server/guard";
 import { actOnIssue, issueQueue, pruneIssues } from "@/lib/server/issues-repo";
+import { tellModerators } from "@/lib/server/issues-mail";
 import { badRequest } from "@/lib/server/respond";
 
 const noStore = { "Cache-Control": "private, no-store" };
@@ -31,6 +32,10 @@ export async function POST(req: Request) {
   if (json instanceof Response) return json;
   const parsed = issueActionSchema.safeParse(json);
   if (!parsed.success) return badRequest(firstIssue(parsed.error));
-  if (!(await actOnIssue(parsed.data))) return Response.json({ error: "That no longer exists" }, { status: 404, headers: noStore });
+  const done = await actOnIssue(parsed.data);
+  if (done === "newer") return Response.json({ error: "A new answer has come in the meantime. Read it first." }, { status: 409, headers: noStore });
+  if (done === "gone") return Response.json({ error: "That no longer exists" }, { status: 404, headers: noStore });
+  // One brought back, or one that turned out to be about a hole, has to be known soon.
+  if (parsed.data.action === "restore" || parsed.data.action === "private") after(() => tellModerators().then(() => {}, (err: unknown) => console.error("[issues] nobody told by mail:", err instanceof Error ? err.name : "error")));
   return Response.json({ ok: true }, { headers: noStore });
 }

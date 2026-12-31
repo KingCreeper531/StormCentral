@@ -493,9 +493,8 @@ export const issues = sqliteTable(
     changedAt: integer("changed_at").notNull(),
     /** The last change that everybody may see. */
     publicAt: integer("public_at").notNull(),
-    /** The last thing a moderator did with it, and the newest answer of its writer: the later one says whose turn it is. */
-    oursAt: integer("ours_at"),
-    theirsAt: integer("theirs_at"),
+    /** A moderator has done something with it. Until then it waits for us, whatever else happens to it. */
+    seen: integer("seen").notNull().default(0),
     /** Since when the moderators know of it by mail (warnings and security problems only). */
     toldAt: integer("told_at"),
     /** Fixed or closed since. */
@@ -517,6 +516,10 @@ export const issueAnswers = sqliteTable(
     ours: integer("ours").notNull(),
     body: text("body").notNull(),
     shown: integer("shown").notNull().default(0),
+    /** The writer's only: a moderator had it on the screen when they did something. Until then it waits for us. */
+    seen: integer("seen").notNull().default(0),
+    /** As for the report itself. */
+    toldAt: integer("told_at"),
     auto: text("auto"),
     createdAt: integer("created_at").notNull(),
   },
@@ -686,8 +689,7 @@ CREATE TABLE IF NOT EXISTS issues (
   created_at INTEGER NOT NULL,
   changed_at INTEGER NOT NULL,
   public_at INTEGER NOT NULL,
-  ours_at INTEGER,
-  theirs_at INTEGER,
+  seen INTEGER NOT NULL DEFAULT 0,
   told_at INTEGER,
   done_at INTEGER,
   refused_at INTEGER
@@ -701,6 +703,8 @@ CREATE TABLE IF NOT EXISTS issue_answers (
   ours INTEGER NOT NULL,
   body TEXT NOT NULL,
   shown INTEGER NOT NULL DEFAULT 0,
+  seen INTEGER NOT NULL DEFAULT 0,
+  told_at INTEGER,
   auto TEXT,
   created_at INTEGER NOT NULL
 );

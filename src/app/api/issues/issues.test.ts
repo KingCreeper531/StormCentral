@@ -88,6 +88,8 @@ const wholeQueue = async () => {
   session.user = null;
   return r;
 };
+/** The new answers a moderator has before them. */
+const onScreen = (q: IssueQueueDto, id: string) => q.issues.find((i) => i.id === id)!.replies.filter((r) => r.unseen).map((r) => r.id);
 const queue = async () => (await wholeQueue()).issues;
 /** Many reports, straight into the database. */
 const flood = async (n: number, kind: string, more: object = {}) => {
@@ -391,9 +393,10 @@ describe("telling the moderators by mail", () => {
     await mailed();
     mails.sent.length = 0;
     const { getDb } = await import("@/lib/db/client");
-    const { issues, sentMails } = await import("@/lib/db/schema");
+    const { issueAnswers, issues, sentMails } = await import("@/lib/db/schema");
     await (await getDb()).delete(sentMails);
-    await (await getDb()).update(issues).set({ state: "closed", oursAt: 9e15 });
+    await (await getDb()).update(issues).set({ seen: 1, state: "closed" });
+    await (await getDb()).update(issueAnswers).set({ seen: 1 });
   });
   afterEach(() => {
     mails.broken = false;
@@ -443,17 +446,17 @@ describe("telling the moderators by mail", () => {
     expect(JSON.stringify(mails.sent[1])).not.toContain("attic");
     const q = await wholeQueue();
     expect(q.counts.warning.waiting).toBe(1);
-    expect(q.issues[0]).toMatchObject({ id: w.id, waits: "answer" });
+    expect(q.issues[0]).toMatchObject({ id: w.id, waits: true, untouched: false });
     // Not among those that can be refused together.
     expect(await moderate({ action: "refuse-all", ids: [w.id] })).toBe(404);
-    expect(await moderate({ action: "seen", id: w.id })).toBe(200);
+    expect(await moderate({ action: "seen", id: w.id, read: onScreen(q, w.id) })).toBe(200);
     expect((await wholeQueue()).counts.warning.waiting).toBe(0);
     // One about something else waits as well, without a mail, and no danger is no danger.
     const b = await make();
     await moderate({ action: "show", id: b.id, title: "Shown" });
     const calm = (await (await asMine({ action: "answer", ...b, body: "Only with the satellite map" })).json()) as MyIssueDto;
     expect(calm.danger).toBeUndefined();
-    expect((await queue()).find((i) => i.id === b.id)!.waits).toBe("answer");
+    expect((await queue()).find((i) => i.id === b.id)!.waits).toBe(true);
     expect(await mailed()).toHaveLength(2);
   });
   it("catches up when the mailbox didn't answer, without anybody writing again", async () => {
@@ -470,11 +473,139 @@ describe("telling the moderators by mail", () => {
   });
 });
 
+describe("whose turn it is", () => {
+  const waits = async (id: string) => (await queue()).find((i) => i.id === id)?.waits;
+  const says = async (r: { id: string; key: string }, body: string) => expect((await asMine({ action: "answer", ...r, body })).status).toBe(200);
+  const mailed = async () => (await Promise.all(later.work.splice(0)), mails.sent.length);
+  /** A warning report with an answer on the moderator's screen, and one that came after the screen was drawn. */
+  const late = async () => {
+    const w = await make({ kind: "warning", body: "No warning came to my phone" });
+    await moderate({ action: "answer", id: w.id, body: "Which phone?" });
+    expect(await waits(w.id)).toBe(false);
+    await says(w, "A Pixel");
+    const read = onScreen(await wholeQueue(), w.id);
+    expect(read).toHaveLength(1);
+    await says(w, "It's happening again");
+    return { ...w, read };
+  };
+
+  it.each([
+    ["I've read it", { action: "seen" }],
+    ["an answer", { action: "answer", body: "Thank you" }],
+    ["the state", { action: "state", state: "closed" }],
+    ["hiding", { action: "hide" }],
+  ])("an answer that came after the screen was drawn still waits after %s", async (_what, action) => {
+    const w = await late();
+    expect(await moderate({ ...action, id: w.id, read: w.read })).toBe(200);
+    const q = await wholeQueue();
+    expect(q.issues.find((i) => i.id === w.id)!.replies.filter((r) => r.unseen).map((r) => r.body)).toEqual(["It's happening again"]);
+    expect(await waits(w.id)).toBe(true);
+    expect(await moderate({ action: "seen", id: w.id, read: onScreen(q, w.id) })).toBe(200);
+    expect(await waits(w.id)).toBe(false);
+  });
+  it("one answer let through or deleted says nothing about the others, nor about the report", async () => {
+    const w = await late();
+    await moderate({ action: "part", what: "answer", part: w.read[0], do: "show" });
+    expect(onScreen(await wholeQueue(), w.id)).toHaveLength(1);
+    const b = await make();
+    await says(b, "Only with the satellite map");
+    await moderate({ action: "part", what: "answer", part: onScreen(await wholeQueue(), b.id)[0], do: "delete" });
+    expect((await queue()).find((i) => i.id === b.id)).toMatchObject({ waits: true, replies: [] });
+  });
+  it.each(["refuse", "delete"])("a moderator who wants to %s it is told of the answer they haven't seen", async (action) => {
+    const w = await late();
+    expect(await moderate({ action, id: w.id, read: w.read })).toBe(409);
+    const q = await wholeQueue();
+    expect(q.issues.find((i) => i.id === w.id)).toMatchObject({ waits: true, refused: false });
+    expect(await moderate({ action, id: w.id, read: onScreen(q, w.id) })).toBe(200);
+    expect(await moderate({ action, id: "abcdefghjkmn" })).toBe(404);
+  });
+  it("two moderators with screens of different times: what neither had before them waits", async () => {
+    const w = await late();
+    const newer = onScreen(await wholeQueue(), w.id);
+    await says(w, "And once more");
+    expect(await Promise.all([moderate({ action: "seen", id: w.id, read: w.read }), moderate({ action: "answer", id: w.id, read: newer, body: "We look at it" })])).toEqual([200, 200]);
+    const left = (await queue()).find((i) => i.id === w.id)!;
+    expect(left.waits).toBe(true);
+    expect(left.replies.filter((r) => r.unseen).map((r) => r.body)).toEqual(["And once more"]);
+  });
+  it("nothing sent means no answer was seen", async () => {
+    const w = await late();
+    await moderate({ action: "seen", id: w.id });
+    expect(onScreen(await wholeQueue(), w.id)).toHaveLength(2);
+  });
+
+  it("an action is done whole or not at all", async () => {
+    const { getDb } = await import("@/lib/db/client");
+    const { sql } = await import("drizzle-orm");
+    const db = await getDb();
+    const w = await late();
+    await db.run(sql`CREATE TRIGGER broken BEFORE UPDATE ON issues BEGIN SELECT RAISE(ABORT, 'broken'); END`);
+    try {
+      await expect(asMine({ action: "answer", id: w.id, key: w.key, body: "This one can't be kept" })).rejects.toThrow();
+      session.user = MODERATOR;
+      await expect(act({ action: "answer", id: w.id, read: w.read, body: "Ours can't either" })).rejects.toThrow();
+    } finally {
+      session.user = null;
+      await db.run(sql`DROP TRIGGER broken`);
+    }
+    const i = (await queue()).find((x) => x.id === w.id)!;
+    expect(i.replies.map((r) => r.body)).toEqual(["Which phone?", "A Pixel", "It's happening again"]);
+    expect(i.replies.filter((r) => r.unseen)).toHaveLength(2);
+    await db.run(sql`CREATE TRIGGER broken BEFORE INSERT ON issue_answers BEGIN SELECT RAISE(ABORT, 'broken'); END`);
+    try {
+      session.user = MODERATOR;
+      await expect(act({ action: "answer", id: w.id, read: onScreen({ issues: [i] } as IssueQueueDto, w.id), body: "Nor this" })).rejects.toThrow();
+    } finally {
+      session.user = null;
+      await db.run(sql`DROP TRIGGER broken`);
+    }
+    expect(onScreen(await wholeQueue(), w.id)).toHaveLength(2);
+  });
+
+  it("one brought back, or found to be about a hole, waits anew, and somebody is told", async () => {
+    const { getDb } = await import("@/lib/db/client");
+    const { issueAnswers, issues, sentMails } = await import("@/lib/db/schema");
+    const db = await getDb();
+    const quiet = async () => {
+      await mailed();
+      await db.update(issues).set({ seen: 1 });
+      await db.update(issueAnswers).set({ seen: 1 });
+      await db.delete(sentMails);
+      mails.sent.length = 0;
+    };
+    const w = await make({ kind: "warning", body: "Refused by mistake" });
+    const b = await make({ body: "I can read other people's settings" });
+    await moderate({ action: "refuse", id: w.id });
+    await quiet();
+    await moderate({ action: "restore", id: w.id });
+    expect([await waits(w.id), await mailed()]).toEqual([true, 1]);
+    await quiet();
+    await moderate({ action: "show", id: b.id, title: "Shown" });
+    await moderate({ action: "private", id: b.id, kind: "security" });
+    expect([await waits(b.id), await mailed()]).toEqual([true, 1]);
+  });
+
+  it("answering again doesn't cost the place in the line", async () => {
+    const [a, b] = [await make({ kind: "warning", body: "The first one of the two" }), await make({ kind: "warning", body: "The second one of the two" })];
+    for (const r of [a, b]) await moderate({ action: "seen", id: r.id });
+    const wait = () => new Promise((r) => setTimeout(r, 4));
+    await says(a, "Mine came first");
+    await wait();
+    await says(b, "And mine second");
+    await wait();
+    await says(a, "One more thing");
+    const order = (await queue()).map((i) => i.id).filter((i) => i === a.id || i === b.id);
+    expect(order).toEqual([a.id, b.id]);
+  });
+});
+
 describe("a flood", () => {
   beforeEach(async () => {
     const { getDb } = await import("@/lib/db/client");
-    const { issues } = await import("@/lib/db/schema");
-    await (await getDb()).update(issues).set({ state: "closed", oursAt: 9e15 });
+    const { issueAnswers, issues } = await import("@/lib/db/schema");
+    await (await getDb()).update(issues).set({ seen: 1, state: "closed" });
+    await (await getDb()).update(issueAnswers).set({ seen: 1 });
   });
   it("of warnings nobody has answered shuts out no other, only pictures", async () => {
     const clear = await flood(repo.MOST_WAITING.warningPictures + 20, "warning");
@@ -492,10 +623,10 @@ describe("a flood", () => {
     await clear();
   });
   it("of answered ones doesn't push out the one nobody has read, and who waited longest comes first", async () => {
-    const clear = await flood(60, "warning", { oursAt: Date.now(), changedAt: Date.now() + 60_000 });
+    const clear = await flood(60, "warning", { seen: 1, changedAt: Date.now() + 60_000 });
     const [first, second] = [await make({ kind: "warning", body: "Nobody has read this one yet" }), await make({ kind: "warning", body: "Nor this one, which came later" })];
     const q = await wholeQueue();
-    expect(q.issues.slice(0, 2).map((i) => [i.id, i.waits])).toEqual([[first.id, "report"], [second.id, "report"]]);
+    expect(q.issues.slice(0, 2).map((i) => [i.id, i.waits])).toEqual([[first.id, true], [second.id, true]]);
     expect(q.counts.warning.waiting).toBe(2);
     await clear();
   });

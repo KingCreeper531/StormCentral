@@ -50,19 +50,24 @@ export const mineSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete"), id, key }),
 ]);
 
+/**
+ * What a moderator does with a report. `read`: the writer's new answers that were on their screen. Only these count as seen then: one
+ * that came in the meantime still waits.
+ */
+const on = { id, read: z.array(z.string().uuid()).max(MAX_ANSWERS).default([]) };
 export const issueActionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("show"), id, title: typed(120).pipe(z.string().min(3)) }),
-  z.object({ action: z.literal("hide"), id }),
-  z.object({ action: z.literal("state"), id, state: z.enum(ISSUE_STATES), fixedIn: maybe(40) }),
-  z.object({ action: z.literal("answer"), id, body: typed(2000).pipe(z.string().min(2)) }),
-  /** It's about a hole or a warning after all. There is no way back. */
-  z.object({ action: z.literal("private"), id, kind: z.enum(["warning", "security"]) }),
-  z.object({ action: z.literal("refuse"), id }),
-  z.object({ action: z.literal("refuse-all"), ids: z.array(id).min(1).max(QUEUE_OF_A_KIND) }),
-  z.object({ action: z.literal("restore"), id }),
+  z.object({ action: z.literal("show"), ...on, title: typed(120).pipe(z.string().min(3)) }),
+  z.object({ action: z.literal("hide"), ...on }),
+  z.object({ action: z.literal("state"), ...on, state: z.enum(ISSUE_STATES), fixedIn: maybe(40) }),
+  z.object({ action: z.literal("answer"), ...on, body: typed(2000).pipe(z.string().min(2)) }),
   /** Read, and there's nothing to do. */
-  z.object({ action: z.literal("seen"), id }),
-  z.object({ action: z.literal("delete"), id }),
+  z.object({ action: z.literal("seen"), ...on }),
+  z.object({ action: z.literal("refuse"), ...on }),
+  z.object({ action: z.literal("delete"), ...on }),
+  /** It's about a hole or a warning after all. There is no way back. It waits anew then, as a refused one that's brought back does. */
+  z.object({ action: z.literal("private"), id, kind: z.enum(["warning", "security"]) }),
+  z.object({ action: z.literal("restore"), id }),
+  z.object({ action: z.literal("refuse-all"), ids: z.array(id).min(1).max(QUEUE_OF_A_KIND) }),
   z.object({ action: z.literal("part"), what: z.enum(["answer", "picture"]), part: z.string().uuid(), do: z.enum(["show", "hide", "delete"]) }),
 ]);
 export type IssueAction = z.infer<typeof issueActionSchema>;
@@ -109,12 +114,14 @@ export interface MyIssueDto extends Omit<IssueDto, "replies"> {
 }
 /** What the moderators see. */
 export interface QueuedIssueDto extends Omit<MyIssueDto, "replies" | "pictures" | "danger"> {
-  /** Waits for us: a report nobody has done anything with yet, or a new answer of its writer. */
-  waits: "report" | "answer" | null;
+  /** Waits for us: nobody has done anything with it yet, or its writer has answered since (`unseen` below). */
+  waits: boolean;
+  /** Nobody has done anything with it, nor has anybody answered: it can be refused together with others. */
+  untouched: boolean;
   auto: string | null;
   same: number;
   changedAt: number;
-  replies: { id: string; ours: boolean; body: string; createdAt: number; shown: boolean; auto: string | null }[];
+  replies: { id: string; ours: boolean; body: string; createdAt: number; shown: boolean; unseen: boolean; auto: string | null }[];
   pictures: (IssuePictureDto & { shown: boolean })[];
 }
 

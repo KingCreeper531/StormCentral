@@ -22,12 +22,10 @@ function useAct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (a: IssueAction) => sendJson("/api/moderation/issues", "POST", a),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["moderation-issues"] }),
+    // Also after a refusal: then something has changed that isn't on the screen yet.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["moderation-issues"] }),
   });
 }
-
-/** Nobody has done anything with it yet: only these can be refused together. */
-const unread = (i: QueuedIssueDto) => i.waits === "report";
 
 /** What a stranger typed: as text, with its lines. Nothing in it becomes a link. */
 const Typed = ({ children }: { children: string }) => <p className="text-sm wrap-anywhere whitespace-pre-wrap text-ink">{children}</p>;
@@ -40,15 +38,17 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
   const [reply, setReply] = useState("");
   const [fixedIn, setFixedIn] = useState(i.fixedIn ?? "");
   // Only for the first drawing: one that's being written in doesn't shut because others came or went.
-  const [open, setOpen] = useState(few && i.waits !== null);
+  const [open, setOpen] = useState(few && i.waits);
   const busy = act.isPending;
+  /** With what was on the screen: a newer answer isn't seen by this. */
+  const on = { id: i.id, read: i.replies.filter((r) => r.unseen).map((r) => r.id) };
   const facts = [i.place && `${t("Where it was")}: ${i.place}`, i.happened && `${t("When it was")}: ${i.happened}`, i.device, i.same > 0 && t.plural(i.same, "{n} other says it happens to them too", "{n} others say it happens to them too")].filter(Boolean);
   const standing = i.refused ? t("Refused. It's deleted for good after 30 days.") : i.private ? t("Only moderators can read this, and it can't be made public.") : i.shown ? t("Everybody can read this.") : t("Waiting: nobody else can read this yet.");
   return (
     <details className="group py-3" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer py-1 text-sm wrap-anywhere">
         <span className="font-semibold text-ink">{i.title}</span>{" "}
-        {i.waits === "answer" && <span className="font-semibold text-accent">{t("New answer")} </span>}
+        {on.read.length > 0 && <span className="font-semibold text-accent">{t("New answer")} </span>}
         <span className="note">
           {t(KIND[i.kind])}, {t(STATE[i.state]).toLowerCase()}, {timeAgo(i.changedAt, now, t)}
         </span>
@@ -99,6 +99,7 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
                 <p className="note">
                   {r.ours ? t("Our answer") : t("Who reported it")}, {timeAgo(r.createdAt, now, t)}
                   {!r.shown && !i.private && `. ${t("Waiting")}`}
+                  {r.unseen && <span className="font-semibold text-accent">. {t("New answer")}</span>}
                 </p>
                 <Typed>{r.body}</Typed>
                 <div className="flex gap-1.5">
@@ -121,7 +122,7 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
             className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (reply.trim().length > 1) act.mutate({ action: "answer", id: i.id, body: reply }, { onSuccess: () => setReply("") });
+              if (reply.trim().length > 1) act.mutate({ action: "answer", ...on, body: reply }, { onSuccess: () => setReply("") });
             }}
           >
             <label className="note block" htmlFor={`${uid}-reply`}>
@@ -138,7 +139,7 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
             className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault();
-              act.mutate({ action: "show", id: i.id, title });
+              act.mutate({ action: "show", ...on, title });
             }}
           >
             <label className="note block" htmlFor={`${uid}-title`}>
@@ -155,7 +156,7 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
           <div className="flex flex-wrap items-end gap-2">
             <label className="note">
               {t("How far it is")}
-              <select className="mt-1 block h-8 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink pointer-coarse:h-11" value={i.state} disabled={busy} onChange={(e) => act.mutate({ action: "state", id: i.id, state: e.target.value as IssueState, fixedIn: fixedIn || undefined })}>
+              <select className="mt-1 block h-8 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink pointer-coarse:h-11" value={i.state} disabled={busy} onChange={(e) => act.mutate({ action: "state", ...on, state: e.target.value as IssueState, fixedIn: fixedIn || undefined })}>
                 {(Object.keys(STATE) as IssueState[]).map((s) => (
                   <option key={s} value={s}>
                     {t(STATE[s])}
@@ -168,7 +169,7 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
               <input className="mt-1 block h-8 w-28 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink pointer-coarse:h-11" maxLength={40} value={fixedIn} onChange={(e) => setFixedIn(e.target.value)} />
             </label>
             {i.state === "fixed" && fixedIn !== (i.fixedIn ?? "") && (
-              <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "state", id: i.id, state: "fixed", fixedIn: fixedIn || undefined })}>
+              <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "state", ...on, state: "fixed", fixedIn: fixedIn || undefined })}>
                 {t("Save")}
               </Button>
             )}
@@ -176,12 +177,12 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
         )}
         <div className="flex flex-wrap items-center gap-2">
           {i.waits && (
-            <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "seen", id: i.id })}>
+            <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "seen", ...on })}>
               {t("I've read it")}
             </Button>
           )}
           {i.shown && !i.private && (
-            <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "hide", id: i.id })}>
+            <Button size="sm" disabled={busy} onClick={() => act.mutate({ action: "hide", ...on })}>
               {t("Hide from everybody")}
             </Button>
           )}
@@ -195,11 +196,11 @@ function Issue({ issue: i, now, few }: { issue: QueuedIssueDto; now: number; few
               {t("Bring it back")}
             </Button>
           ) : (
-            <Button size="sm" variant="danger" disabled={busy} onClick={() => act.mutate({ action: "refuse", id: i.id })}>
+            <Button size="sm" variant="danger" disabled={busy} onClick={() => act.mutate({ action: "refuse", ...on })}>
               {t("Refuse")}
             </Button>
           )}
-          <Button size="sm" variant="danger" disabled={busy} onClick={() => confirm(t("Delete this report with its pictures and answers for good?")) && act.mutate({ action: "delete", id: i.id })}>
+          <Button size="sm" variant="danger" disabled={busy} onClick={() => confirm(t("Delete this report with its pictures and answers for good?")) && act.mutate({ action: "delete", ...on })}>
             {t("Delete for good")}
           </Button>
           {busy && <Loader2 className="size-4 animate-spin text-ink-2" aria-hidden />}
@@ -226,7 +227,7 @@ export function IssuesPanel() {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const q = useQuery({ queryKey: ["moderation-issues"], queryFn: ({ signal }) => getJson<IssueQueueDto>("/api/moderation/issues", { signal }), refetchInterval: 60_000 });
   const list = q.data?.issues.filter((i) => !kind || i.kind === kind) ?? [];
-  const open = list.filter(unread);
+  const open = list.filter((i) => i.untouched);
   const chosen = open.filter((i) => picked.has(i.id)).slice(0, QUEUE_OF_A_KIND).map((i) => i.id);
   const counts = q.data?.counts;
   return (
@@ -261,7 +262,7 @@ export function IssuesPanel() {
           <div className="divide-y divide-line">
             {list.map((i) => (
               <div key={i.id} className="flex items-start gap-2">
-                {open.length > 1 && unread(i) && (
+                {open.length > 1 && i.untouched && (
                   <label className="flex pt-4 pointer-coarse:p-2.5 pointer-coarse:pt-4">
                     <span className="sr-only">{t("Pick this report: {title}", { title: i.title })}</span>
                     <input

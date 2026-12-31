@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomInt, randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNotNull, isNull, lt, ne, notExists, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { issueAnswers, issuePictures, issues } from "../db/schema";
 import { judge } from "../automod/rules";
@@ -46,16 +46,20 @@ export interface Picture {
 /** Everybody may read it. The kind is asked again here: a slip somewhere else still shows nothing private. */
 const isPublic = and(eq(issues.shown, 1), isNull(issues.refusedAt), notInArray(issues.kind, PRIVATE));
 
-/** Nobody of us has done anything with it yet. */
-const untouched = and(isNull(issues.oursAt), eq(issues.shown, 0), eq(issues.state, "open"), isNull(issues.refusedAt));
-/** It's our turn: that, or its writer has answered since. */
-const waiting = and(isNull(issues.refusedAt), or(untouched, gt(issues.theirsAt, sql`coalesce(${issues.oursAt}, 0)`)));
+/** Answers of its writer that no moderator has seen. */
+const unseen = sql`a.issue_id = "issues"."id" AND a.ours = 0 AND a.seen = 0`;
+/** It's our turn: with the report itself, or with an answer to it. Asked of the texts themselves, so none can be there without waiting. */
+const waiting = and(isNull(issues.refusedAt), sql`("issues"."seen" = 0 OR EXISTS (SELECT 1 FROM issue_answers a WHERE ${unseen}))`);
+/** Nobody of us has decided about it or answered yet. */
+const unanswered = and(eq(issues.seen, 0), eq(issues.shown, 0), eq(issues.state, "open"), isNull(issues.refusedAt), sql`NOT EXISTS (SELECT 1 FROM issue_answers a WHERE a.issue_id = "issues"."id" AND a.ours = 1)`);
+/** Nor has its writer: there's nothing but the report. */
+const untouched = and(unanswered, sql`NOT EXISTS (SELECT 1 FROM issue_answers a WHERE a.issue_id = "issues"."id")`);
 
 /** Whether there's room for one more of this kind, and for its pictures. */
 export async function roomFor(kind: IssueKind): Promise<{ text: boolean; pictures: boolean }> {
   const db = await getDb();
   const warning = kind === "warning";
-  const [row] = await db.select({ n: count() }).from(issues).where(and(untouched, warning ? eq(issues.kind, "warning") : ne(issues.kind, "warning")));
+  const [row] = await db.select({ n: count() }).from(issues).where(and(unanswered, warning ? eq(issues.kind, "warning") : ne(issues.kind, "warning")));
   const n = row?.n ?? 0;
   return warning ? { text: n < MOST_WAITING.warning, pictures: n < MOST_WAITING.warningPictures } : { text: n < MOST_WAITING.other, pictures: true };
 }
@@ -103,20 +107,34 @@ export async function createIssue(v: NewIssue, sent: string, pictures: readonly 
   return { id, danger: said.danger, again: false };
 }
 
-/** What waits for a moderator and has to be known soon: how many there are, and which of them nobody was told of yet. */
-export async function toTell(): Promise<{ warnings: number; holes: number; untold: string[] }> {
+export interface Untold {
+  reports: string[];
+  answers: string[];
+}
+/** What waits for a moderator and has to be known soon: how many reports, and which of them, or of the answers to them, nobody was told of yet. */
+export async function toTell(): Promise<{ warnings: number; holes: number; untold: Untold }> {
   const db = await getDb();
   const urgent = and(waiting, inArray(issues.kind, PRIVATE));
-  const [counts, untold] = await Promise.all([
+  const [counts, reports, answers] = await Promise.all([
     db.select({ kind: issues.kind, n: count() }).from(issues).where(urgent).groupBy(issues.kind),
-    db.select({ id: issues.id }).from(issues).where(and(urgent, isNull(issues.toldAt))).orderBy(asc(issues.createdAt)).limit(1000),
+    db.select({ id: issues.id }).from(issues).where(and(urgent, eq(issues.seen, 0), isNull(issues.toldAt))).orderBy(asc(issues.createdAt)).limit(1000),
+    db
+      .select({ id: issueAnswers.id })
+      .from(issueAnswers)
+      .innerJoin(issues, eq(issues.id, issueAnswers.issueId))
+      .where(and(eq(issueAnswers.ours, 0), eq(issueAnswers.seen, 0), isNull(issueAnswers.toldAt), isNull(issues.refusedAt), inArray(issues.kind, PRIVATE)))
+      .orderBy(asc(issueAnswers.createdAt))
+      .limit(1000),
   ]);
   const n = (kind: IssueKind) => counts.find((c) => c.kind === kind)?.n ?? 0;
-  return { warnings: n("warning"), holes: n("security"), untold: untold.map((u) => u.id) };
+  return { warnings: n("warning"), holes: n("security"), untold: { reports: reports.map((r) => r.id), answers: answers.map((a) => a.id) } };
 }
-export async function told(ids: readonly string[], now = Date.now()) {
+export async function told(untold: Untold, now = Date.now()) {
   const db = await getDb();
-  if (ids.length) await db.update(issues).set({ toldAt: now }).where(inArray(issues.id, [...ids]));
+  await db.batch([
+    db.update(issues).set({ toldAt: now }).where(inArray(issues.id, untold.reports)),
+    db.update(issueAnswers).set({ toldAt: now }).where(inArray(issueAnswers.id, untold.answers)),
+  ]);
 }
 
 const row = (i: typeof issues.$inferSelect, answers: number): IssueRow => ({ id: i.id, kind: i.kind as IssueKind, title: i.title, state: i.state as IssueState, fixedIn: i.fixedIn, createdAt: i.createdAt, answers });
@@ -223,18 +241,19 @@ export async function readMine(id: string, key: string): Promise<MyIssueDto | nu
 
 export async function answerMine(id: string, key: string, body: string, now = Date.now()): Promise<{ danger: boolean } | "gone" | "refused" | "full"> {
   const db = await getDb();
-  const [i] = await db.select({ refusedAt: issues.refusedAt }).from(issues).where(own(id, key));
-  if (!i) return "gone";
-  if (i.refusedAt !== null) return "refused";
   const said = thoughts(body);
-  // Counted and written in one statement: a hundred at the same moment aren't more either.
-  const made = await db.all<{ id: string }>(
-    sql`INSERT INTO issue_answers (id, issue_id, ours, body, shown, auto, created_at) SELECT ${randomUUID()}, ${id}, 0, ${body}, 0, ${said.reason}, ${now} WHERE (SELECT count(*) FROM issue_answers WHERE issue_id = ${id} AND ours = 0) < ${MAX_ANSWERS} RETURNING id`,
-  );
-  if (!made.length) return "full";
-  // It's our turn again, also when our last action was in this very moment, and nobody was told of this by mail.
-  await db.update(issues).set({ changedAt: now, theirsAt: sql`max(${now}, coalesce(${issues.oursAt}, 0) + 1)`, toldAt: null }).where(eq(issues.id, id));
-  return { danger: said.danger };
+  const answer = randomUUID();
+  // Written in one statement, with all it depends on: a hundred at the same moment aren't more than the most, and none comes to a
+  // report that was refused just now. It waits for us from the moment it's there (`waiting`).
+  const [made] = await db.batch([
+    db.all<{ id: string }>(
+      sql`INSERT INTO issue_answers (id, issue_id, ours, body, shown, auto, created_at) SELECT ${answer}, "issues"."id", 0, ${body}, 0, ${said.reason}, ${now} FROM issues WHERE ${own(id, key)} AND "issues"."refused_at" IS NULL AND (SELECT count(*) FROM issue_answers a WHERE a.issue_id = "issues"."id" AND a.ours = 0) < ${MAX_ANSWERS} RETURNING id`,
+    ),
+    db.update(issues).set({ changedAt: now }).where(and(eq(issues.id, id), sql`EXISTS (SELECT 1 FROM issue_answers a WHERE a.id = ${answer})`)),
+  ]);
+  if (made.length) return { danger: said.danger };
+  const [i] = await db.select({ refusedAt: issues.refusedAt }).from(issues).where(own(id, key));
+  return !i ? "gone" : i.refusedAt !== null ? "refused" : "full";
 }
 
 /** Its answers and pictures first: the connections don't all look after what belongs together. */
@@ -268,8 +287,8 @@ export async function sameHere(id: string): Promise<boolean> {
 export async function issueQueue(): Promise<IssueQueueDto> {
   const db = await getDb();
   const waits = sql`(CASE WHEN ${issues.refusedAt} IS NOT NULL THEN 3 WHEN ${waiting} THEN 0 WHEN ${issues.state} IN ('fixed', 'closed') THEN 2 ELSE 1 END)`;
-  // Of what waits, who has waited longest comes first; of the rest, what changed last.
-  const since = sql`(CASE WHEN ${waiting} THEN (CASE WHEN ${untouched} THEN ${issues.createdAt} ELSE ${issues.theirsAt} END) END)`;
+  // Of what waits, who has waited longest comes first, by the oldest thing nobody has seen: who answers again keeps their place.
+  const since = sql`(CASE WHEN ${waiting} THEN (CASE WHEN ${issues.seen} = 0 THEN ${issues.createdAt} ELSE (SELECT min(a.created_at) FROM issue_answers a WHERE ${unseen}) END) END)`;
   const [all, open, ...lists] = await Promise.all([
     db.select({ kind: issues.kind, n: count() }).from(issues).groupBy(issues.kind),
     db.select({ kind: issues.kind, n: count() }).from(issues).where(waiting).groupBy(issues.kind),
@@ -278,7 +297,7 @@ export async function issueQueue(): Promise<IssueQueueDto> {
   const n = (rows: { kind: string; n: number }[], kind: IssueKind) => rows.find((r) => r.kind === kind)?.n ?? 0;
   const counts = Object.fromEntries(ISSUE_KINDS.map((k) => [k, { waiting: n(open, k), all: n(all, k) }])) as IssueQueueDto["counts"];
   // The sort keeps the kinds in their order within a rank: warnings, holes, then the rest.
-  const list = lists.flat().sort((a, b) => Number(a.rank) - Number(b.rank)).map(({ i, rank }) => ({ ...i, waits: Number(rank) !== 0 ? null : i.oursAt === null && !i.shown && i.state === "open" ? ("report" as const) : ("answer" as const) }));
+  const list = lists.flat().sort((a, b) => Number(a.rank) - Number(b.rank)).map((r) => r.i);
   if (!list.length) return { issues: [], counts };
   const ids = list.map((i) => i.id);
   const [replies, pictures] = await Promise.all([
@@ -294,22 +313,26 @@ export async function issueQueue(): Promise<IssueQueueDto> {
       device: i.device,
       place: i.place,
       happened: i.happened,
-      waits: i.waits,
+      waits: i.refusedAt === null && (!i.seen || mine.some((r) => !r.ours && !r.seen)),
+      untouched: !i.seen && !i.shown && i.state === "open" && i.refusedAt === null && !mine.length,
       shown: !!i.shown,
       private: PRIVATE_KINDS.has(i.kind),
       auto: i.auto,
       same: i.same,
       changedAt: i.changedAt,
       refused: i.refusedAt !== null,
-      replies: mine.map((r) => ({ id: r.id, ours: !!r.ours, body: r.body, createdAt: r.createdAt, shown: !!r.shown, auto: r.auto })),
+      replies: mine.map((r) => ({ id: r.id, ours: !!r.ours, body: r.body, createdAt: r.createdAt, shown: !!r.shown, unseen: !r.ours && !r.seen, auto: r.auto })),
       pictures: pictures.filter((p) => p.issueId === i.id).map(({ id, width, height, shown }) => ({ id, width, height, shown: !!shown })),
     };
   });
   return { issues: found, counts };
 }
 
-/** What a moderator presses. False when it isn't there, or may not be: a private one is never shown. */
-export async function actOnIssue(a: IssueAction, now = Date.now()): Promise<boolean> {
+/** "newer": the writer has answered since the moderator's screen was drawn, and this would do away with it unread. */
+export type Acted = "ok" | "gone" | "newer";
+
+/** What a moderator presses. "gone" when it isn't there, or may not be: a private one is never shown. */
+export async function actOnIssue(a: IssueAction, now = Date.now()): Promise<Acted> {
   try {
     return await act(a, now);
   } finally {
@@ -317,52 +340,78 @@ export async function actOnIssue(a: IssueAction, now = Date.now()): Promise<bool
   }
 }
 
-const ourTurnDone = (now: number) => sql`max(${now}, coalesce(${issues.theirsAt}, 0))`;
+type Change = Partial<typeof issues.$inferInsert>;
+const live = isNull(issues.refusedAt);
+const is = (rows: readonly unknown[]): Acted => (rows.length ? "ok" : "gone");
 
-async function act(a: IssueAction, now: number): Promise<boolean> {
-  const db = await getDb();
-  const change = async (set: Partial<typeof issues.$inferInsert>, more = isNotNull(issues.id) as SQL | undefined) => "id" in a && (await db.update(issues).set({ ...set, changedAt: now, oursAt: ourTurnDone(now) }).where(and(eq(issues.id, a.id), more)).returning({ id: issues.id })).length > 0;
-  // What everybody may see changes with these.
-  const publicAt = now;
+/** What becomes of the report itself, and which reports it may be done to. `publicAt`: everybody may see that something changed. */
+function changeBy(a: Extract<IssueAction, { read: string[] }>, now: number): [Change, SQL | undefined] {
   switch (a.action) {
     case "show":
-      return change({ shown: 1, title: a.title, publicAt }, and(notInArray(issues.kind, PRIVATE), isNull(issues.refusedAt)));
+      return [{ shown: 1, title: a.title, publicAt: now }, and(notInArray(issues.kind, PRIVATE), live)];
     case "hide":
-      return change({ shown: 0 });
-    case "private":
-      return change({ shown: 0, kind: a.kind });
+      return [{ shown: 0 }, live];
     case "state": {
       const done = a.state === "fixed" || a.state === "closed";
-      return change({ state: a.state, fixedIn: a.state === "fixed" ? (a.fixedIn ?? null) : null, doneAt: done ? now : null, publicAt });
+      return [{ state: a.state, fixedIn: a.state === "fixed" ? (a.fixedIn ?? null) : null, doneAt: done ? now : null, publicAt: now }, live];
     }
+    case "answer":
+      return [{ publicAt: now }, live];
     case "refuse":
-      return change({ shown: 0, refusedAt: now });
-    case "refuse-all": {
-      // Only what nobody has touched: one that somebody else has let through or answered in the meantime stays.
-      const done = await db.update(issues).set({ shown: 0, refusedAt: now, changedAt: now, oursAt: ourTurnDone(now) }).where(and(inArray(issues.id, a.ids), untouched)).returning({ id: issues.id });
-      return done.length > 0;
-    }
-    case "restore":
-      return change({ refusedAt: null, shown: 0 });
-    case "seen":
-      return change({});
-    case "delete": {
-      const [i] = await db.select({ id: issues.id }).from(issues).where(eq(issues.id, a.id));
-      if (i) await erase([a.id]);
-      return !!i;
-    }
-    case "answer": {
-      if (!(await change({ publicAt }, isNull(issues.refusedAt)))) return false;
-      await db.insert(issueAnswers).values({ id: randomUUID(), issueId: a.id, ours: 1, body: a.body, shown: 1, createdAt: now });
-      return true;
-    }
-    case "part": {
-      const table = a.what === "answer" ? issueAnswers : issuePictures;
-      const done = a.do === "delete" ? await db.delete(table).where(eq(table.id, a.part)).returning({ id: table.issueId }) : await db.update(table).set({ shown: a.do === "show" ? 1 : 0 }).where(eq(table.id, a.part)).returning({ id: table.issueId });
-      if (done.length) await db.update(issues).set({ publicAt, ...(a.what === "answer" && { oursAt: ourTurnDone(now) }) }).where(eq(issues.id, done[0]!.id));
-      return done.length > 0;
-    }
+      return [{ shown: 0, refusedAt: now }, live];
+    default:
+      return [{}, live];
   }
+}
+
+async function act(a: IssueAction, now: number): Promise<Acted> {
+  const db = await getDb();
+  if (a.action === "refuse-all")
+    // Only what nobody has touched: one that somebody else has let through or answered in the meantime stays.
+    return is(await db.update(issues).set({ shown: 0, seen: 1, refusedAt: now, changedAt: now }).where(and(inArray(issues.id, a.ids), untouched)).returning({ id: issues.id }));
+  if (a.action === "restore" || a.action === "private") {
+    // Somebody has to look at it anew, and is told of it.
+    const anew: Change = { shown: 0, seen: 0, toldAt: null, changedAt: now, ...(a.action === "restore" ? { refusedAt: null } : { kind: a.kind }) };
+    return is(await db.update(issues).set(anew).where(and(eq(issues.id, a.id), a.action === "restore" ? isNotNull(issues.refusedAt) : live)).returning({ id: issues.id }));
+  }
+  if (a.action === "part") {
+    const table = a.what === "answer" ? issueAnswers : issuePictures;
+    const which = eq(table.id, a.part);
+    const shown = a.do === "show" ? 1 : 0;
+    const [, done] = await db.batch([
+      db.update(issues).set({ publicAt: now }).where(inArray(issues.id, db.select({ id: table.issueId }).from(table).where(which))),
+      // Of the marks only this answer's own: the report, and other answers, wait as before.
+      a.do === "delete" ? db.delete(table).where(which).returning({ id: table.id }) : a.what === "answer" ? db.update(issueAnswers).set({ shown, seen: 1 }).where(which).returning({ id: issueAnswers.id }) : db.update(issuePictures).set({ shown }).where(which).returning({ id: issuePictures.id }),
+    ]);
+    return is(done);
+  }
+
+  const theirs = and(eq(issueAnswers.issueId, a.id), eq(issueAnswers.ours, 0));
+  const newer = db.select({ one: sql`1` }).from(issueAnswers).where(and(theirs, eq(issueAnswers.seen, 0), notInArray(issueAnswers.id, a.read)));
+  /** What does away with a report may not take an answer with it that wasn't on the screen. */
+  const newerOrGone = async (): Promise<Acted> => ((await db.select({ id: issues.id }).from(issues).where(and(eq(issues.id, a.id), exists(newer)))).length ? "newer" : "gone");
+  if (a.action === "delete") {
+    const which = and(eq(issues.id, a.id), notExists(newer));
+    const [, done] = await db.batch([
+      db.delete(issuePictures).where(inArray(issuePictures.issueId, db.select({ id: issues.id }).from(issues).where(which))),
+      db.delete(issues).where(which).returning({ id: issues.id }),
+      // The connections don't all look after what belongs together.
+      db.delete(issueAnswers).where(and(eq(issueAnswers.issueId, a.id), notExists(db.select({ id: issues.id }).from(issues).where(eq(issues.id, a.id))))),
+    ]);
+    return done.length ? "ok" : newerOrGone();
+  }
+
+  const [set, may] = changeBy(a, now);
+  const which = and(eq(issues.id, a.id), may, a.action === "refuse" ? notExists(newer) : undefined);
+  const change = db.update(issues).set({ ...set, seen: 1, changedAt: now }).where(which).returning({ id: issues.id });
+  // All of it or nothing. The report comes last: what the others ask of it is as it was.
+  const all = await db.batch([
+    db.update(issueAnswers).set({ seen: 1 }).where(and(theirs, inArray(issueAnswers.id, a.read), exists(db.select({ id: issues.id }).from(issues).where(which)))),
+    ...(a.action === "answer" ? [db.run(sql`INSERT INTO issue_answers (id, issue_id, ours, body, shown, created_at) SELECT ${randomUUID()}, "issues"."id", 1, ${a.body}, 1, ${now} FROM issues WHERE ${which}`)] : []),
+    change,
+  ]);
+  const done = all.at(-1) as Awaited<typeof change>;
+  return done.length ? "ok" : a.action === "refuse" ? newerOrGone() : "gone";
 }
 
 let prunedAt = 0;
