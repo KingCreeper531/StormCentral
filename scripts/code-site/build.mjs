@@ -1,6 +1,6 @@
 /**
  * Makes the code pages of the website (www.stormcentralwx.com/code/) from git: the files with colors, every change, what's new,
- * the versions, how it works, Stormy, and the search. Cloudflare Pages runs it (website/build-code.sh) at each change on main;
+ * the versions, how it works, Stormy, and the search. Cloudflare Pages runs it (cloudflare.sh) when the website or a version's notes change;
  * what it makes is never committed. No package is needed, only Node and git.
  *
  *   node scripts/code-site/build.mjs [--out website/code] [--repo .] [--ref HEAD] [--offline]

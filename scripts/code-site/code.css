@@ -1042,3 +1042,14 @@
 #results.old {
   opacity: 0.55;
 }
+.seek.large {
+  margin-top: 20px;
+}
+.results .list .change > a {
+  grid-template-columns: minmax(0, 1fr) 11rem;
+}
+@media (max-width: 640px) {
+  .results .list .change > a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

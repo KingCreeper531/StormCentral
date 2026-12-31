@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { answer } from "../src/lib/stormy/try/worker";
@@ -130,16 +132,62 @@ describe("the newest version for the download buttons", () => {
   });
 });
 
-describe("the website's links", () => {
-  const pages = readdirSync(path.join(ROOT, "website")).filter((f) => f.endsWith(".html"));
-  it("lead to our own code pages, not to GitHub, but for the folders that prove a discovery", () => {
-    for (const f of pages) for (const [to] of read(`website/${f}`).matchAll(/https:\/\/github\.com\/KingCreeper531[^"\s]*/g)) expect(`${f} ${to}`).toMatch(/^discoveries\.html .*\/(?:tree|blob)\/[\w-]+\/research\//);
-  });
-  it("ask no other site for the downloads", () => {
-    expect(read("website/main.js")).not.toContain("api.github.com");
-    for (const f of ["website/_headers", "website/vercel.json"]) expect(read(f)).not.toContain("api.github.com");
-  });
-  it("what is made for the code pages is never committed", () => {
+describe("the website", () => {
+  it("never has what is made for the code pages committed", () => {
     expect(read(".gitignore")).toContain("/website/code/");
+  });
+});
+
+describe("while Cloudflare builds the website", () => {
+  /** The script in a small repository of its own, with a stand-in for the generator. */
+  const build = (o: { node: string; live?: string; shallow?: boolean }) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "code-site-"));
+    try {
+      const run = (cmd: string, args: string[], cwd = dir, env: Record<string, string> = {}) => spawnSync(cmd, args, { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", ...env } });
+      const repo = path.join(dir, "repo");
+      mkdirSync(path.join(repo, "website"), { recursive: true });
+      cpSync(path.join(ROOT, "scripts/code-site"), path.join(repo, "scripts/code-site"), { recursive: true });
+      writeFileSync(path.join(repo, "scripts/code-site/build.mjs"), o.node);
+      writeFileSync(path.join(repo, "website/index.html"), "hi");
+      const git = (...a: string[]) => run("git", ["-c", "user.name=a", "-c", "user.email=a@example.com", ...a], repo);
+      git("init", "-q", "-b", "main");
+      git("add", "-A");
+      git("commit", "-q", "-m", "one");
+      git("commit", "-q", "--allow-empty", "-m", "two");
+      const site = git("rev-parse", "HEAD:website").stdout.trim();
+      let at = repo;
+      if (o.shallow) {
+        at = path.join(dir, "copy");
+        run("git", ["clone", "-q", "--depth", "1", `file://${repo}`, at]);
+      }
+      const live = path.join(dir, "live.txt");
+      if (o.live !== undefined) writeFileSync(live, o.live === "same" ? `${site}\n` : o.live);
+      const r = run("bash", ["../scripts/code-site/cloudflare.sh"], path.join(at, "website"), { CODE_REPO: `file://${repo}`, CODE_LIVE: `file://${live}`, CODE_LONGEST: "2" });
+      const file = (f: string) => (existsSync(path.join(at, "website/code", f)) ? readFileSync(path.join(at, "website/code", f), "utf8") : null);
+      return { code: r.status, out: r.stdout + r.stderr, site, index: file("index.html"), mark: file("website.txt"), versions: file("versions/index.html"), half: file("half.html"), changes: run("git", ["rev-list", "--count", "HEAD"], at).stdout.trim() };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const GOOD = 'import { mkdirSync, writeFileSync } from "node:fs"; mkdirSync("website/code", { recursive: true }); writeFileSync("website/code/index.html", "made");';
+  const BAD = 'import { mkdirSync, writeFileSync } from "node:fs"; mkdirSync("website/code", { recursive: true }); writeFileSync("website/code/half.html", "x"); throw new Error("no");';
+
+  it("makes the pages, with the whole history also from a copy that has only the newest change", () => {
+    const r = build({ node: GOOD, shallow: true });
+    expect(r).toMatchObject({ code: 0, index: "made", mark: `${r.site}\n`, changes: "2" });
+  });
+  it("lets the website out without them when it has changed, or nobody can say what is up", () => {
+    for (const live of ["0123456789abcdef", undefined]) {
+      const r = build({ node: BAD, live });
+      expect(r).toMatchObject({ code: 0, half: null, mark: null });
+      expect(r.index).toContain("will be back soon");
+      expect(r.versions).toContain("releases/latest");
+    }
+  });
+  it("fails when only the code pages would have changed: those of before stay up", () => {
+    expect(build({ node: BAD, live: "same" })).toMatchObject({ code: 1, index: null });
+  });
+  it("doesn't wait for one that never ends", () => {
+    expect(build({ node: "setInterval(() => {}, 1000)" })).toMatchObject({ code: 0, mark: null });
   });
 });

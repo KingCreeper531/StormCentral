@@ -244,7 +244,7 @@
     const texts = [...n.folders.map(([p, name, w]) => [at(p), name, w]), ...n.texts].filter(([, a, b]) => every(`${a} ${b}`));
     if (texts.length) out.push(group("Parts and texts", texts.slice(0, 6).map(([to, a, b]) => row(to, a, b, terms))));
     const changes = n.changes.filter(([id, t]) => every(t) || (terms.length === 1 && terms[0].replace("#", "") === id));
-    if (changes.length) out.push(group(changes.length > 8 ? `What's new, 8 of ${changes.length}` : "What's new", changes.slice(0, 8).map(([id, t, d]) => row(`/code/change/${id}/`, t, d, terms))));
+    if (changes.length) out.push(group(changes.length > 8 ? `What's new, 8 of ${changes.length}` : "What's new", changes.slice(0, 8).map(([id, t, d]) => row(`/code/change/${id}/`, t, d, terms, "change"))));
     const base = (p) => p.split("/").pop().toLowerCase();
     const files = n.files.filter(([p, t]) => every(`${p} ${t ?? ""}`)).sort((a, b) => /test\./.test(a[0]) - /test\./.test(b[0]) || terms.some((t) => base(b[0]).startsWith(t)) - terms.some((t) => base(a[0]).startsWith(t)) || a[0].length - b[0].length);
     if (files.length) out.push(group(files.length > 12 ? `Files, 12 of ${files.length}` : "Files", files.slice(0, 12).map(([p, t]) => row(at(p), t ?? p.split("/").pop(), p, terms, "file"))));
