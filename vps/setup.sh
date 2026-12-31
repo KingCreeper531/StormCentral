@@ -646,7 +646,7 @@ https://$APP_DOMAIN {
 		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/auth/google /api/auth/google/join /api/auth/code/keep /api/auth/passkey/own /api/auth/logout/others /api/account
 	}
 	# 6. What asks our database.
-	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
+	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/issues /api/issues/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
 	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
 	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
 	@place {
