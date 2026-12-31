@@ -12,6 +12,9 @@ no build step. It's separate from the web app, which stays a Next.js project.
 | `lifeboat.html` | The page for when the app's server is down: official warnings for a place, asked for by the browser itself. Made from `src/lifeboat` with the app's own code (`npm run lifeboat`), with headers of its own in `_headers` |
 | `styles.css` | The page's own colors, layout and motion (black, one blue accent; the app's navy and yellow show in its pictures) |
 | `main.js` | Smooth scrolling, the hero radar, scroll effects, the trailer, and download links from the latest GitHub release |
+| `/code/` | The code pages: every file with colors, the changes, the versions, how it works, Stormy. Not in this folder: `scripts/code-site` makes them from git while Cloudflare builds the site (`cloudflare.sh` there). When that fails, the website goes out without them |
+| `code-try.js` | The Stormy compiler for "Try it", made from `src/lib/stormy` (`npm run code:try`) |
+| `functions/api/latest.js` | The newest version and its files, for the code pages' download buttons |
 | `menu.js` | Closes the menu on narrow screens; every page loads it |
 | `vendor/` | [Lenis](https://github.com/darkroomengineering/lenis) 1.3.26 (smooth scrolling) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, both MIT |
 | `assets/` | Icon, pictures of the app (`shots/`), the trailer (narrated; it autoplays muted while on screen, and a button turns the sound on) with its captions, the link preview card (`og-4.jpg`). |
@@ -48,7 +51,8 @@ Mesonet; those pictures say "Replay".
 cd website && python3 -m http.server 4173
 ```
 
-Then open <http://localhost:4173>.
+Then open <http://localhost:4173>. For the code pages, run `npm run code:pages` first (it needs the whole history: `git fetch
+--unshallow`). They have words of ours in `scripts/code-site/words.mjs`.
 
 ## After changing a file
 
