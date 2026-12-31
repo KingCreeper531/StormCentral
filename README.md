@@ -166,4 +166,4 @@ This program will not transfer any information to other networked systems unless
 - Our own background map: © OpenStreetMap contributors (ODbL), cut from [Protomaps](https://protomaps.com)' builds; houses and US house numbers © Overture Maps Foundation, house numbers only where their license is public domain. Its lettering is Montserrat (SIL Open Font License).
 - Weather data © Open-Meteo (CC BY 4.0), NOAA/NWS/SPC/SWPC, Iowa Environmental Mesonet, USGS, CelesTrak.
 
-MIT © 2026 KingCreeper531
+MIT © 2026 Storm Central
