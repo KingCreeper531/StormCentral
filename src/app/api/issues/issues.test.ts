@@ -90,12 +90,14 @@ const make = async (fields: Record<string, string> = {}, o = {}) => {
   expect(r.status).toBe(201);
   return { id: ((await r.json()) as { id: string }).id, key };
 };
-/** A 1x1 JPEG with a place in its EXIF data. */
-const JPEG = (() => {
-  const base = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
+/** A small JPEG with a place in its EXIF data. */
+let JPEG: Uint8Array;
+beforeAll(async () => {
+  const { default: sharp } = await import("sharp");
+  const base = await sharp({ create: { width: 40, height: 30, channels: 3, background: "#08f" } }).jpeg().toBuffer();
   const exif = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 24]), Buffer.from("Exif\0\0GPS:35.2,-97.4xx")]);
-  return new Uint8Array(Buffer.concat([base.subarray(0, 2), exif, base.subarray(2)]));
-})();
+  JPEG = new Uint8Array(Buffer.concat([base.subarray(0, 2), exif, base.subarray(2)]));
+});
 
 describe("sending a report", () => {
   it("is hidden from everybody until a moderator let it through", async () => {
@@ -134,6 +136,17 @@ describe("sending a report", () => {
     expect((await send({})).status).toBe(400);
     person.mockImplementation(async () => Promise.reject(new Error("away")));
     expect((await send({})).status).toBe(503);
+  });
+
+  it("is off while nobody is named who could read it, and the health address says why", async () => {
+    const { reportsState } = await import("@/lib/server/turnstile");
+    expect(reportsState()).toBe("open");
+    vi.stubEnv("MODERATORS", " , ");
+    expect(reportsState()).toBe("nobody");
+    expect((await send({})).status).toBe(503);
+    expect(await (await list.GET()).json()).toMatchObject({ open: false, siteKey: null });
+    vi.stubEnv("TURNSTILE_SITE_KEY", "");
+    expect(reportsState()).toBe("no-keys");
   });
 
   it("is off without both keys, and the list is empty", async () => {
@@ -217,6 +230,7 @@ describe("the secret link", () => {
 
 describe("pictures", () => {
   it("lose their place data, and are shown one by one", async () => {
+    expect(Buffer.from(JPEG).toString("latin1")).toContain("GPS");
     const { id } = await make({}, { pictures: [JPEG] });
     const pic = (await queue()).find((i) => i.id === id)!.pictures[0]!;
     await moderate({ action: "show", id, title: "Shown" });
@@ -229,13 +243,31 @@ describe("pictures", () => {
     session.user = null;
     await moderate({ action: "part", what: "picture", part: pic.id, do: "show" });
     const open = await get();
-    expect([open.status, open.headers.get("content-type"), open.headers.get("x-content-type-options")]).toEqual([200, "image/jpeg", "nosniff"]);
+    expect([open.status, open.headers.get("content-type"), open.headers.get("x-content-type-options")]).toEqual([200, "image/webp", "nosniff"]);
     await moderate({ action: "hide", id });
     expect((await get()).status).toBe(404);
   });
   it("have to be pictures, and at most three", async () => {
     expect((await send({}, { pictures: [new TextEncoder().encode("<svg onload=alert(1)>")] })).status).toBe(400);
     expect((await send({}, { pictures: [JPEG, JPEG, JPEG, JPEG] })).status).toBe(400);
+    // Starts like a picture and isn't one.
+    expect((await send({}, { pictures: [new Uint8Array([...JPEG.slice(0, 40), ...new TextEncoder().encode("<script>")])] })).status).toBe(400);
+  });
+  it("aren't opened when a small file says it holds a huge one", async () => {
+    const { default: sharp } = await import("sharp");
+    const huge = await sharp({ create: { width: 9000, height: 9000, channels: 3, background: "#000" } }).png().toBuffer();
+    expect(huge.byteLength).toBeLessThan(2_400_000);
+    expect((await send({}, { pictures: [new Uint8Array(huge)] })).status).toBe(400);
+  });
+  it("aren't taken any more when all together are too many", async () => {
+    const { getDb } = await import("@/lib/db/client");
+    const { issuePictures } = await import("@/lib/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const { id } = await make();
+    await (await getDb()).insert(issuePictures).values({ id: "big", issueId: id, mime: "image/webp", size: repo.MOST_PICTURE_BYTES, bytes: Buffer.from([1]), createdAt: 1 });
+    expect((await send({}, { pictures: [JPEG] })).status).toBe(503);
+    expect((await send({})).status).toBe(201);
+    await (await getDb()).delete(issuePictures).where(eq(issuePictures.id, "big"));
   });
 });
 
@@ -285,6 +317,19 @@ describe("moderators only", () => {
   });
 });
 
+describe("the public list", () => {
+  it("is read from the database once for many visitors, and made-up addresses never ask it", async () => {
+    await publicList();
+    const { getDb } = await import("@/lib/db/client");
+    const db = await getDb();
+    const reads = vi.spyOn(db, "select");
+    for (let n = 0; n < 50; n++) await publicList();
+    for (let n = 0; n < 50; n++) expect((await one.GET(new Request("https://x"), ctx(`made${String(n).padStart(8, "2")}`))).status).toBe(404);
+    expect(reads).not.toHaveBeenCalled();
+    reads.mockRestore();
+  });
+});
+
 describe("happens to me too", () => {
   it("counts once a day for a connection, and is shown to nobody but moderators", async () => {
     const { id } = await make();
@@ -310,9 +355,15 @@ describe("what isn't kept", () => {
     const left = await queue();
     expect(left.some((i) => i.id === refused.id)).toBe(false);
     expect(left.find((i) => i.id === fixed.id)!.pictures).toEqual([]);
+    const shown = await make();
+    await moderate({ action: "show", id: shown.id, title: "Shown" });
+    await repo.pruneIssues(now + 181 * DAY, true);
+    const half = (await queue()).map((i) => i.id);
+    expect(half).not.toContain(open.id); // never let through
+    expect(half).toEqual(expect.arrayContaining([hole.id, shown.id]));
     await repo.pruneIssues(now + 366 * DAY, true);
     const last = (await queue()).map((i) => i.id);
     expect(last).not.toContain(hole.id);
-    expect(last).toEqual(expect.arrayContaining([fixed.id, open.id]));
+    expect(last).toContain(shown.id);
   });
 });

@@ -212,3 +212,11 @@ describe("while Cloudflare builds the website", () => {
     expect(build({ node: "setInterval(() => {}, 1000)" })).toMatchObject({ code: 0, mark: null });
   });
 });
+
+describe("the website's security rules", () => {
+  it("let only the Reports pages ask the app, and load Cloudflare's check", () => {
+    const [everywhere, reports] = read("website/_headers").split("/code/reports/*");
+    expect(everywhere).not.toMatch(/app\.stormcentralwx\.com|challenges\.cloudflare\.com/);
+    expect(reports).toMatch(/^\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https:\/\/challenges\.cloudflare\.com; .*frame-src https:\/\/challenges\.cloudflare\.com; frame-ancestors 'none'/);
+  });
+});

@@ -7,7 +7,7 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=63072000
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://app.stormcentralwx.com; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self'; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # Browsers keep these for a week: every page names them with a version (npm run website:versions). Cloudflare itself
 # keeps them for a minute only: while a new version is being published, some of its servers still answer with the old
@@ -42,7 +42,7 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=60
 
-# The form for reports loads Cloudflare's check that somebody is a person (Turnstile), and only that page may.
-/code/reports/new/
+# The Reports pages ask the app's server, and their form loads Cloudflare's check that somebody is a person (Turnstile). Only these may.
+/code/reports/*
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://app.stormcentralwx.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'

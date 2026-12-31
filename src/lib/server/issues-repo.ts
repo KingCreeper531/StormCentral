@@ -5,14 +5,19 @@ import { getDb } from "../db/client";
 import { issueAnswers, issuePictures, issues } from "../db/schema";
 import { judge } from "../automod/rules";
 import { MAX_ANSWERS, PRIVATE_KINDS, titleOf, type IssueAction, type IssueDto, type IssueKind, type IssueRow, type IssueState, type MyIssueDto, type NewIssue, type QueuedIssueDto } from "../issues";
-import type { ImageMime } from "./image";
+import { LruCache } from "../lru";
 
 const DAY = 86_400_000;
-/** Kept this long: refused ones, pictures of what's done, and what only we could read, after it was done. */
-const KEEP = { refused: 30 * DAY, pictures: 90 * DAY, private: 365 * DAY };
+/**
+ * Kept this long: refused ones; pictures, after it was done; what isn't public (never let through, or hidden again), and what only
+ * we may read, after the last change to it.
+ */
+const KEEP = { refused: 30 * DAY, pictures: 90 * DAY, hidden: 180 * DAY, private: 365 * DAY };
+/** All pictures together, in the database beside the reports: at most this many bytes, so that no flood can fill it. */
+export const MOST_PICTURE_BYTES = 200 * 1024 * 1024;
 /** So many may wait for a moderator. Warnings have room of their own, so that a flood of anything else can't shut them out. */
 export const MOST_WAITING = { warning: 200, other: 300 };
-const LIST = 500;
+const LIST = 1000;
 const PRIVATE = [...PRIVATE_KINDS];
 
 const fingerprint = (key: string) => createHash("sha256").update(key).digest("hex");
@@ -22,7 +27,7 @@ const thoughts = (text: string) => judge({ text, kind: "comment", newAccount: tr
 
 export interface Picture {
   bytes: Uint8Array;
-  mime: ImageMime;
+  mime: "image/webp";
   width: number | null;
   height: number | null;
 }
@@ -39,6 +44,12 @@ export async function roomFor(kind: IssueKind): Promise<boolean> {
     .from(issues)
     .where(and(eq(issues.shown, 0), eq(issues.state, "open"), isNull(issues.refusedAt), warning ? eq(issues.kind, "warning") : sql`${issues.kind} <> 'warning'`));
   return (row?.n ?? 0) < (warning ? MOST_WAITING.warning : MOST_WAITING.other);
+}
+
+export async function roomForPictures(): Promise<boolean> {
+  const db = await getDb();
+  const [row] = await db.select({ n: sql<number>`coalesce(sum(${issuePictures.size}), 0)` }).from(issuePictures);
+  return Number(row?.n ?? 0) < MOST_PICTURE_BYTES;
 }
 
 /** The id of a report sent with this key before: the answer to it got lost on the way, and the page sent it once more. */
@@ -93,6 +104,38 @@ export async function readIssue(id: string): Promise<IssueDto | null> {
     replies: replies.map((r) => ({ ours: !!r.ours, body: r.body, createdAt: r.createdAt })),
     pictures: pictures.map(({ id: p, width, height }) => ({ id: p, width, height })),
   };
+}
+
+/** What everybody may read, kept in memory: a busy day of visitors is no reads of the database. Another server's change shows within this. */
+const FRESH_MS = 30_000;
+let kept: { at: number; list: Promise<IssueRow[]> } | null = null;
+const keptIssues = new LruCache<Promise<IssueDto | null>>({ maxEntries: 200, ttlMs: FRESH_MS });
+/** After anything a moderator or a writer changed: a report taken back is gone here at once. */
+function forget() {
+  kept = null;
+  keptIssues.clear();
+}
+
+export function publicList(now = Date.now()): Promise<IssueRow[]> {
+  if (!kept || now - kept.at >= FRESH_MS) {
+    const list = listIssues();
+    const mine = (kept = { at: now, list });
+    // A database that doesn't answer is asked again by the next visitor.
+    list.catch(() => kept === mine && (kept = null));
+  }
+  return kept.list;
+}
+
+/** One of them. An address somebody made up isn't in the list, and the database isn't asked. */
+export async function publicIssue(id: string): Promise<IssueDto | null> {
+  if (!(await publicList()).some((i) => i.id === id)) return null;
+  let one = keptIssues.get(id);
+  if (!one) {
+    one = readIssue(id);
+    keptIssues.set(id, one);
+    one.catch(() => keptIssues.delete(id));
+  }
+  return one;
 }
 
 /** A picture everybody may see, or any for a moderator. */
@@ -153,6 +196,7 @@ async function erase(ids: readonly string[]) {
     db.delete(issueAnswers).where(inArray(issueAnswers.issueId, [...ids])),
     db.delete(issues).where(inArray(issues.id, [...ids])),
   ]);
+  forget();
 }
 
 export async function deleteMine(id: string, key: string): Promise<boolean> {
@@ -202,6 +246,14 @@ export async function issueQueue(): Promise<QueuedIssueDto[]> {
 
 /** What a moderator presses. False when it isn't there, or may not be: a private one is never shown. */
 export async function actOnIssue(a: IssueAction, now = Date.now()): Promise<boolean> {
+  try {
+    return await act(a, now);
+  } finally {
+    forget();
+  }
+}
+
+async function act(a: IssueAction, now: number): Promise<boolean> {
   const db = await getDb();
   const change = async (set: Partial<typeof issues.$inferInsert>, more = isNotNull(issues.id)) => a.action !== "part" && (await db.update(issues).set({ ...set, changedAt: now }).where(and(eq(issues.id, a.id), more)).returning({ id: issues.id })).length > 0;
   switch (a.action) {
@@ -246,7 +298,13 @@ export async function pruneIssues(now = Date.now(), force = false) {
   const old = await db
     .select({ id: issues.id })
     .from(issues)
-    .where(or(lt(issues.refusedAt, now - KEEP.refused), and(inArray(issues.kind, PRIVATE), lt(issues.doneAt, now - KEEP.private))))
+    .where(
+      or(
+        lt(issues.refusedAt, now - KEEP.refused),
+        and(inArray(issues.kind, PRIVATE), lt(issues.changedAt, now - KEEP.private)),
+        and(eq(issues.shown, 0), notInArray(issues.kind, PRIVATE), lt(issues.changedAt, now - KEEP.hidden)),
+      ),
+    )
     .limit(200);
   await erase(old.map((o) => o.id));
   await db.delete(issuePictures).where(inArray(issuePictures.issueId, db.select({ id: issues.id }).from(issues).where(lt(issues.doneAt, now - KEEP.pictures))));

@@ -6,6 +6,7 @@ import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
 import { mailState } from "@/lib/server/mailer";
 import { nextHourHealth } from "@/lib/server/next-hour";
+import { reportsState } from "@/lib/server/turnstile";
 import { serverState } from "@/lib/server/own-trouble";
 import { workersHealth } from "@/lib/server/workers";
 import { radarHealth } from "@/lib/server/own-radar/from";
@@ -40,6 +41,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * start. Told by the same script.
  * `server`: "look" when somebody should have a look at our own server itself (lib/server/own-trouble.ts), without saying what
  * for; left out where nothing notes that, and while it may pass by itself.
+ * `reports`: whether somebody can write one on the website's Reports page ("open"), or why not: "no-keys" (Turnstile's), "nobody"
+ * (MODERATORS names nobody who could read it).
  * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
  * work to the server reads here first what's left. Not on Vercel, where it says nothing.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's
@@ -62,6 +65,7 @@ export function GET() {
       weather: weatherServiceState(),
       mail: mailState(),
       server: serverState(),
+      reports: reportsState(),
       ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),
       ...(questionRefused("place") && { weatherQuestion: "refused" }),
       ...(questionRefused("country") && { weatherList: "refused" }),

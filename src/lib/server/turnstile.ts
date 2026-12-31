@@ -11,6 +11,15 @@ export function turnstile(): { siteKey: string; secret: string } | null {
   return siteKey && secret ? { siteKey, secret } : null;
 }
 
+/**
+ * Whether a report can be sent now, or in a word why not ("reports" at /api/health): "no-keys", or "nobody" when MODERATORS names
+ * nobody. A report that nobody can read is worse than no form.
+ */
+export function reportsState(): "open" | "no-keys" | "nobody" {
+  if (!turnstile()) return "no-keys";
+  return (process.env.MODERATORS ?? "").split(",").some((n) => n.trim()) ? "open" : "nobody";
+}
+
 /** "no": not a person, or an old answer. "away": Cloudflare couldn't be asked, so it isn't known. */
 export async function isPerson(token: string, ask: typeof fetch = fetch): Promise<"yes" | "no" | "away"> {
   const keys = turnstile();
