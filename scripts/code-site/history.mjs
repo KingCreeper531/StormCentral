@@ -39,8 +39,11 @@ export function files(root, ref) {
 /** Every change, the newest first, with its files: { sha, id, number, at, title, text, files: [{ path, add, del }] }. `add` is null for what isn't text. */
 export function changes(root, ref) {
   const out = git(root, "log", ref, "--first-parent", "-m", "--no-renames", "--numstat", "-z", "--format=%x01%H%x02%ct%x02%s%x02%b%x02");
-  return out.split("\x01").slice(1).map((row) => {
-    const [sha, at, subject, body, rest] = row.split("\x02");
+  // Only a \x01 before a checksum begins a change, and the files come after the last \x02: a text may have such signs in it.
+  return out.split(/\x01(?=[0-9a-f]{40}\x02)/).slice(1).map((row) => {
+    const [sha, at, subject, ...more] = row.split("\x02");
+    const rest = more.pop() ?? "";
+    const body = more.join(" ");
     const words = wordsOf(subject, body);
     const touched = rest.split("\0").map((l) => l.replace(/^\n+/, "")).filter(Boolean).map((l) => {
       const [add, del, path] = l.split("\t");

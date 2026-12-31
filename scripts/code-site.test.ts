@@ -11,7 +11,7 @@ import { index, wordsIn } from "./code-site/search-index.mjs";
 // @ts-expect-error the same
 import { esc, highlight, languageOf, markdown, opening } from "./code-site/text.mjs";
 // @ts-expect-error the same
-import { EXPLAINED, FOLDERS, NAMES_PEOPLE, PARTS, POINTS, PROGRAMS, RETOLD, TEXTS, TITLES } from "./code-site/words.mjs";
+import { EXPLAINED, FOLDERS, HELD_BACK, PARTS, POINTS, PROGRAMS, RETOLD, TEXTS, TITLES } from "./code-site/words.mjs";
 // @ts-expect-error the same
 import { WORKER, worker } from "./code-try.mjs";
 // @ts-expect-error the same
@@ -47,6 +47,10 @@ describe("our longer texts", () => {
     expect(html).not.toMatch(/<(?:script|img|b>|i>)/);
     expect(html).not.toContain("javascript:");
     expect(html).not.toMatch(/"onmouseover/);
+    // A link inside an address: put back there, its quotes would end the address and what follows would be the page's own.
+    const nested = markdown('<https://x.com/[a](https://y.com/autofocus/onfocus=alert(1)//)> [b](https://x.com/`c`d) ![e](https://x.com/[f](https://y.com/g))', { link: (to: string) => to }).html;
+    expect(nested).not.toMatch(/href="[^"]*</);
+    expect(nested.replace(/<a href="[^"<>]*">|<\/a>|<\/?(?:p|code)>/g, "")).not.toMatch(/[<>]/);
   });
   it("keeps lists in lists, tables and links in bold", () => {
     const { html, heads } = markdown("## Two\n\n- a\n  - **[b](https://example.com)**\n- c\n\n1. one\n2. two\n", { link });
@@ -70,9 +74,11 @@ describe("the words of a change", () => {
 
   it("shows no change line by line that is in a document or in a file that's gone", () => {
     const build = read("scripts/code-site/build.mjs");
-    expect(build).toContain("const GONE = (p) => !has.has(p) || /\\.md$/i.test(p) || NAMES_PEOPLE.has(p);");
+    expect(build).toContain("const GONE = (p) => !has.has(p) || /\\.md$/i.test(p);");
+    expect(build).toContain("TEXT.test(f.path) && !HELD_BACK.test(f.path) &&");
     expect(build).toContain("f.add !== null && !GONE(f.path) &&");
-    for (const f of NAMES_PEOPLE) expect(existsSync(path.join(ROOT, f)), f).toBe(true);
+    const held = ["src/lib/auth", "src/lib/server", "src/lib/automod"].flatMap((d) => readdirSync(path.join(ROOT, d)).map((f) => `${d}/${f}`)).filter((f) => HELD_BACK.test(f));
+    expect(held).toEqual(expect.arrayContaining(["src/lib/auth/session.ts", "src/lib/server/roles.test.ts", "src/lib/server/warngen-repo.test.ts", "src/lib/automod/examples.ts", "src/lib/automod/examples-unseen.ts"]));
   });
 });
 
@@ -101,6 +107,7 @@ describe("what we wrote about the files", () => {
 describe("the search in the code", () => {
   it("finds a word inside a longer name", () => {
     expect([...wordsIn("const tornadoWarning = NWS_LIST")]).toEqual(expect.arrayContaining(["tornadowarning", "tornado", "warning", "nws_list", "list"]));
+    expect([...wordsIn("Lluvia mañana, qué")]).toEqual(["lluvia", "manana", "que"]);
   });
   it("packs every word under the start of its name", () => {
     const { shards } = index(new Map([["a.ts", "tornado\nto top"], ["b.ts", "x\ntornado"]]));
@@ -153,7 +160,7 @@ describe("the website", () => {
 
 describe("while Cloudflare builds the website", () => {
   /** The script in a small repository of its own, with a stand-in for the generator. */
-  const build = (o: { node: string; live?: string; shallow?: boolean }) => {
+  const build = (o: { node: string; live?: string; shallow?: boolean; noGit?: boolean }) => {
     const dir = mkdtempSync(path.join(tmpdir(), "code-site-"));
     try {
       const run = (cmd: string, args: string[], cwd = dir, env: Record<string, string> = {}) => spawnSync(cmd, args, { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", ...env } });
@@ -173,6 +180,7 @@ describe("while Cloudflare builds the website", () => {
         at = path.join(dir, "copy");
         run("git", ["clone", "-q", "--depth", "1", `file://${repo}`, at]);
       }
+      if (o.noGit) rmSync(path.join(at, ".git"), { recursive: true });
       const live = path.join(dir, "live.txt");
       if (o.live !== undefined) writeFileSync(live, o.live === "same" ? `${site}\n` : o.live);
       const r = run("bash", ["../scripts/code-site/cloudflare.sh"], path.join(at, "website"), { CODE_REPO: `file://${repo}`, CODE_LIVE: `file://${live}`, CODE_LONGEST: "2" });
@@ -192,7 +200,7 @@ describe("while Cloudflare builds the website", () => {
   it("lets the website out without them when it has changed, or nobody can say what is up", () => {
     for (const live of ["0123456789abcdef", undefined]) {
       const r = build({ node: BAD, live });
-      expect(r).toMatchObject({ code: 0, half: null, mark: null });
+      expect(r).toMatchObject({ code: 0, half: null, mark: "none\n" });
       expect(r.index).toContain("will be back soon");
       expect(r.versions).toContain("releases/latest");
     }
@@ -201,6 +209,9 @@ describe("while Cloudflare builds the website", () => {
     expect(build({ node: BAD, live: "same" })).toMatchObject({ code: 1, index: null });
   });
   it("doesn't wait for one that never ends", () => {
-    expect(build({ node: "setInterval(() => {}, 1000)" })).toMatchObject({ code: 0, mark: null });
+    expect(build({ node: "setInterval(() => {}, 1000)" })).toMatchObject({ code: 0, mark: "none\n" });
+  });
+  it("lets the website out when git gives no answer: nothing known is never the same as nothing there", () => {
+    for (const live of [undefined, "", "same"]) expect(build({ node: BAD, live, noGit: true }), String(live)).toMatchObject({ code: 0, mark: "none\n" });
   });
 });

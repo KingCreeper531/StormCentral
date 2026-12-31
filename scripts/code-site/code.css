@@ -305,7 +305,7 @@
   font-size: clamp(2.35rem, 4.4vw + 0.8rem, 3.9rem);
   line-height: 1.04;
   letter-spacing: -0.035em;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
 }
 .hello p {
   color: var(--ink-2);
@@ -812,6 +812,19 @@
   padding: 13px var(--gutter);
   border-top: 1px solid var(--line);
   text-decoration: none;
+}
+.entries span,
+.changes span,
+.hello p,
+#found {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Large letters: the time stands above the title. */
+@media (max-width: 24rem) {
+  .entries a {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .entries time {
   color: var(--ink-3);

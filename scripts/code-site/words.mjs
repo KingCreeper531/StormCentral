@@ -64,7 +64,7 @@ export const FOLDERS = {
 export const POINTS = [
   [27.5, 11.3, "The words of a warning", "What to do first, in as few words as possible.", "src/lib/warning-advice.ts"],
   [16.5, 54.2, "When the storm reaches you", "From where the storm is, which way it moves and how fast.", "src/lib/storm-eta.ts"],
-  [53.2, 62, "Is this storm rotating?", "Looks at the wind inside the storm.", "src/lib/stormy/kernels/rotation.stormy"],
+  [53.2, 62, "Is this storm rotating?", "The radars' computers look for it. This decides when the app says so.", "src/lib/rotation-rule.ts"],
   [76.6, 85.4, "The next hour", "Moves the rain on the way it has been moving.", "src/lib/stormy/kernels/nowcast.stormy"],
 ];
 
@@ -127,8 +127,11 @@ export const RETOLD = {
   198: "Weather stories twice a day, plus a cleanup",
 };
 
-/** Files that name people who are trusted: what changes did to them isn't shown line by line. */
-export const NAMES_PEOPLE = new Set(["src/lib/auth/session.ts", "src/lib/server/roles.test.ts", "src/lib/server/warngen-repo.test.ts"]);
+/**
+ * Files these pages only name, with their changes: they name people who are trusted, or are the word filter's examples of insults
+ * and threats. Everything is open on GitHub, but it needn't be found by our search.
+ */
+export const HELD_BACK = /^src\/lib\/(?:auth\/session\.ts|server\/(?:roles|warngen-repo)\.test\.ts|automod\/examples[\w-]*\.ts)$/;
 
 /** The longer texts: [address, file, name, what it is]. */
 export const TEXTS = [

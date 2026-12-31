@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { changes, contents, dayOf, difference, files, monthOf, timeOf } from "./history.mjs";
 import { index } from "./search-index.mjs";
 import { esc, highlight, languageOf, markdown, opening, slug } from "./text.mjs";
-import { EXPLAINED, FOLDERS, HOW, NAMES_PEOPLE, PARTS, POINTS, PROGRAMS, TEXTS, TITLES } from "./words.mjs";
+import { EXPLAINED, FOLDERS, HELD_BACK, HOW, PARTS, POINTS, PROGRAMS, TEXTS, TITLES } from "./words.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
@@ -58,7 +58,7 @@ const all = files(REPO, REF);
 const log = changes(REPO, REF);
 /** Text we have a page for. Long lists of numbers are data: they are named in their folder, not shown. */
 const TEXT = /\.(?:tsx?|mjs|cjs|js|jsx|json|py|java|kt|css|sh|ya?ml|stormy|html|md|xml|gradle|txt|toml|properties|webmanifest)$|(?:^|\/)(?:LICENSE|Dockerfile|Caddyfile|_headers|_redirects|\.gitignore|\.env\.example)$/;
-const readable = all.filter((f) => TEXT.test(f.path) && f.size > 0 && f.size <= 400_000 && !(f.path.endsWith(".json") && f.size > 60_000));
+const readable = all.filter((f) => TEXT.test(f.path) && !HELD_BACK.test(f.path) && f.size > 0 && f.size <= 400_000 && !(f.path.endsWith(".json") && f.size > 60_000));
 const texts = await contents(REPO, [...new Set(readable.map((f) => f.sha))]);
 const textOf = new Map(readable.map((f) => [f.path, texts.get(f.sha).toString("utf8").replace(/\r\n/g, "\n")]));
 const has = new Set(textOf.keys());
@@ -93,6 +93,9 @@ const crumbs = (list) => `<nav class="crumbs" aria-label="Where you are"><ol>${l
 /** Browsers that can (Chrome, Edge) draw the next page while a link is pointed at or touched, so it's there at once. For others code.js fetches it. */
 const AHEAD = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/code/*" }, { not: { href_matches: "/code/*.xml" } }] }, eagerness: "moderate" }] });
 
+/** The pages people read, for search engines. The thousands of others (a file, a change) are for those who come from here: they say so. */
+const LISTED = new Set(["", "files/", "new/", "versions/", "how/", "stormy/", "stormy/language/", ...TEXTS.map(([to]) => `how/${to}/`)]);
+
 function page(at, { title, about: words, tab, body, cls = "", head = "", find = true }) {
   const link = ([name, to, id]) => `<a href="${to}"${id === tab ? ' class="on" aria-current="page"' : ""}>${name}</a>`;
   const address = `/code/${at}`.replace(/index\.html$/, "");
@@ -107,7 +110,7 @@ function page(at, { title, about: words, tab, body, cls = "", head = "", find = 
 <meta name="description" content="${esc(words)}">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<link rel="canonical" href="${HOME}${esc(address)}">
+${LISTED.has(at.replace(/index\.html$/, "")) ? "" : `<meta name="robots" content="noindex, follow">\n`}<link rel="canonical" href="${HOME}${esc(address)}">
 <link rel="icon" href="${asset("assets/icon.svg")}" type="image/svg+xml">
 <link rel="preload" href="/${FONT}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset("styles.css")}">
@@ -190,7 +193,7 @@ for (const [dir, { dirs, files: inside }] of folders) {
   const row = (to, name, text, kind) => `<li class="${kind}"><${to ? `a href="${to}"` : "div"}><b>${esc(name)}</b><span>${esc(text)}</span></${to ? "a" : "div"}></li>`;
   const list = [
     ...[...dirs].sort().map((d) => row(fileUrl(d), `${d.split("/").pop()}/`, partOf.get(d)?.text ?? FOLDERS[d] ?? "", "dir")),
-    ...inside.sort((a, b) => (a.path < b.path ? -1 : 1)).map((f) => (has.has(f.path) ? row(fileUrl(f.path), f.path.split("/").pop(), TITLES[f.path] ?? sentence(about.get(f.path) ?? ""), "file") : row(null, f.path.split("/").pop(), size(f.size), "data"))),
+    ...inside.sort((a, b) => (a.path < b.path ? -1 : 1)).map((f) => (has.has(f.path) ? row(fileUrl(f.path), f.path.split("/").pop(), TITLES[f.path] ?? sentence(about.get(f.path) ?? ""), "file") : row(null, f.path.split("/").pop(), HELD_BACK.test(f.path) ? "Not shown here. It is on GitHub." : size(f.size), "data"))),
   ];
   const intro = dir && has.has(readme) ? markdown(textOf.get(readme), { link: linkFrom(readme), level: 1 }).html : "";
   page(`files/${dir ? `${dir}/` : ""}index.html`, {
@@ -252,10 +255,10 @@ ${md ? `${md}<details class="past"><summary>The text as it is written</summary>$
 /** Made by a program or a long list: named with its size, not shown line by line. */
 const DULL = /^package-lock\.json$|\/data\/|\.json$|kernels\/\w+\.ts$|vendor\/|\.svg$|website\/lifeboat\.html$|website\/code-try\.js$/;
 /**
- * What a change did is shown only in files that are still there, and never in documents: what was taken out of the project (notes
+ * What a change did is shown only in files that have a page here, and never in documents: what was taken out of the project (notes
  * that weren't for everybody) isn't brought back by these pages. The documents as they are now have pages of their own.
  */
-const GONE = (p) => !has.has(p) || /\.md$/i.test(p) || NAMES_PEOPLE.has(p);
+const GONE = (p) => !has.has(p) || /\.md$/i.test(p);
 const details = new Map();
 for (const c of log) {
   const shown = c.files.filter((f) => f.add !== null && !GONE(f.path) && !DULL.test(f.path) && TEXT.test(f.path) && f.add + f.del > 0).sort((a, b) => /test\./.test(a.path) - /test\./.test(b.path) || b.add + b.del - a.add - a.del);
@@ -446,6 +449,6 @@ write(
 );
 
 /** The addresses for search engines: the pages people read, not every file. */
-write("sitemap.xml", `<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["", "files/", "new/", "versions/", "how/", "stormy/", "stormy/language/", ...TEXTS.map(([to]) => `how/${to}/`)].map((u) => `<url><loc>${HOME}/code/${u}</loc></url>`).join("")}</urlset>\n`);
+write("sitemap.xml", `<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...LISTED].map((u) => `<url><loc>${HOME}/code/${u}</loc></url>`).join("")}</urlset>\n`);
 if (made > MOST_FILES) throw new Error(`${made} files: too close to the 20,000 Cloudflare takes. Leave some out.`);
 console.log(`${made} files for ${count(log.length, "change")} and ${count(has.size, "file")} in ${((Date.now() - started) / 1000).toFixed(1)} s; newest version ${version}${latest ? "" : " (not asked or no answer: the buttons lead to the newest release)"}`);

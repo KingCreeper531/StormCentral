@@ -6,9 +6,12 @@
 const LARGE = 120_000;
 const MOST_FILES = 150;
 
+/** "mañana" is found by "manana" too, and the other way round: letters lose their signs on both sides (code.js does the same). */
+export const bare = (s) => s.replace(/[\u00c0-\u024f]/g, (c) => c.normalize("NFD")[0]);
+
 export function wordsIn(line) {
   const found = new Set();
-  for (const [w] of line.matchAll(/[A-Za-z][A-Za-z0-9_]{2,40}/g)) {
+  for (const [w] of bare(line).matchAll(/[A-Za-z][A-Za-z0-9_]{2,40}/g)) {
     found.add(w.toLowerCase());
     // "tornadoWarning" is found by "warning" too.
     const pieces = w.match(/[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])/g);

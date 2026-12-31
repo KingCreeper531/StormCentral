@@ -18,6 +18,10 @@ LONGEST=${CODE_LONGEST:-240}
 site=$(git rev-parse HEAD:website)
 
 pages() {
+  if [ -z "$site" ]; then
+    echo "Git gives no answer here, so the code pages can't be made."
+    return 1
+  fi
   # Cloudflare's copy may have only the newest change; the pages show all of them.
   if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
     for wait in 0 5 15; do
@@ -40,11 +44,13 @@ fi
 echo "THE CODE PAGES COULDN'T BE MADE. Why is written above."
 rm -rf "$OUT"
 live=$(curl -fsS -m 15 "$LIVE" 2>/dev/null | tr -cd '0-9a-f' | head -c 64)
-if [ "$live" = "$site" ]; then
+# Without a checksum of our own (git gave no answer) nothing is "the same": two empty answers would hold the website back.
+if [ -n "$site" ] && [ "$live" = "$site" ]; then
   echo "The website itself hasn't changed, so this build fails and everything of before stays up, the code pages too."
   exit 1
 fi
 echo "The website has changed (or what is up can't be told), so it goes out, with a plain page in place of the code pages."
 cp -R "$here/while-away" "$OUT"
-# Without website.txt the next build knows that this one is to be replaced.
+# Its own website.txt says "none", so the next build knows that this one is to be replaced. (A missing file wouldn't do: Cloudflare may
+# answer with the one of an earlier version for a week.)
 exit 0
