@@ -8,6 +8,7 @@ no build step. It's separate from the web app, which stays a Next.js project.
 |---|---|
 | `index.html` | The page |
 | `discoveries.html` | What our tests found about weather |
+| `roadmap.html` | What's being built and tried out. Take a plan off once it's in, and change the date at the top |
 | `one-photo.html`, `turn.js` | Three tornadoes to turn by hand, each made from one photo or one moment of a video. The 72 pictures of each are one file (`assets/one-photo/*.bin`), loaded only after a tap |
 | `lifeboat.html` | The page for when the app's server is down: official warnings for a place, asked for by the browser itself. Made from `src/lifeboat` with the app's own code (`npm run lifeboat`), with headers of its own in `_headers` |
 | `styles.css` | The page's own colors, layout and motion (black, one blue accent; the app's navy and yellow show in its pictures) |
