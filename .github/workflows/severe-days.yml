@@ -66,7 +66,10 @@ jobs:
           fi
       - name: Today's run, and those before once more
         if: ${{ !inputs.try }}
-        run: python study/research/severe-days/live/shadow.py day "$RUNNER_TEMP/data" || echo failed > "$RUNNER_TEMP/failed"
+        run: |
+          # The trial begins then. Its timer runs already, and a day before that isn't a mistake.
+          if [ "$(date -u +%F)" \< 2027-02-01 ]; then echo "It begins on February 1, 2027."; exit 0; fi
+          python study/research/severe-days/live/shadow.py day "$RUNNER_TEMP/data" || echo failed > "$RUNNER_TEMP/failed"
       - name: Keep
         if: ${{ !inputs.try }}
         working-directory: ${{ runner.temp }}/data
