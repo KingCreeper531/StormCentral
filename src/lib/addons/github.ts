@@ -88,6 +88,14 @@ export async function fetchAddon(input: string, signal?: AbortSignal): Promise<A
   } catch {
     throw new AddonError("stormcentral.json isn't valid JSON.");
   }
+  // "css": "theme.css" is a file beside the theme's own, on the same host.
+  const m = json as { css?: unknown } | null;
+  if (typeof m?.css === "string" && /^[\w./-]+\.css$/.test(m.css)) {
+    const file = new URL(m.css, src.raw);
+    const css = file.host === new URL(src.raw).host ? await fetch(file, { signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }).catch(() => null) : null;
+    if (!css?.ok) throw new AddonError("Couldn't get the theme's {file}.", { file: m.css.slice(0, 60) });
+    m.css = await css.text();
+  }
   return parseAddon(json, { id: src.raw, homepage: src.homepage });
 }
 

@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { parseAddon, themeVars, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
+import { LOOK_KEY } from "@/lib/addons/look-key";
+import { AddonError, parseAddon, themeLook, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import { changeWithNeeds, type Need } from "@/lib/needs";
 import { ADDONS } from "./late";
 import { arrived } from "./late-store";
@@ -25,8 +26,11 @@ export interface AddonsState {
   hydrated: boolean;
   themes: ThemeAddon[];
   activeTheme: string | null;
+  /** A theme someone is making (Settings → Add-ons, or lib/addons/theme-api): worn until the page is loaded again, and never saved. */
+  trial: ThemeAddon | null;
   plugins: InstalledPlugin[];
-  /** Add or update (same source URL) an add-on. A new theme is switched on. */
+  setTrial: (t: ThemeAddon | null) => void;
+  /** Add or update (same source URL) an add-on. A new theme is switched on. Throws AddonError when there's no room for it. */
   install: (a: Addon) => void;
   remove: (id: string) => void;
   setActiveTheme: (id: string | null) => void;
@@ -35,6 +39,11 @@ export interface AddonsState {
 }
 
 export const MAX_ADDONS = 20;
+/**
+ * All themes together, in characters. They travel between devices in one parcel with saved places and custom alerts
+ * (lib/sync/settings MAX_SETTINGS_CHARS), and a parcel that's too big isn't sent at all: no theme may keep those back.
+ */
+export const MAX_THEMES_CHARS = 48 * 1024;
 export const ADDONS_STORAGE_KEY = ADDONS.name;
 
 /** Re-validate stored add-ons: storage may hold an older or hand-edited shape. */
@@ -103,11 +112,15 @@ export const useAddonsStore = create<AddonsState>()(
       hydrated: false,
       themes: [],
       activeTheme: null,
+      trial: null,
       plugins: [],
+      setTrial: (trial) => set({ trial }),
       install: (a) => {
         if (a.type === "theme") {
-          const rest = get().themes.filter((t) => t.id !== a.id);
-          set({ themes: [...rest, a].slice(-MAX_ADDONS), activeTheme: a.id });
+          const themes = [...get().themes.filter((t) => t.id !== a.id), a].slice(-MAX_ADDONS);
+          // A theme of plain colours always fits.
+          if (JSON.stringify(a).length > 2048 && JSON.stringify(themes).length > MAX_THEMES_CHARS) throw new AddonError("Your themes are too big together. Remove one under Your themes first.");
+          set({ themes, activeTheme: a.id, trial: null });
         } else {
           const prev = get().plugins.find((p) => p.id === a.id);
           const rest = get().plugins.filter((p) => p.id !== a.id);
@@ -122,7 +135,7 @@ export const useAddonsStore = create<AddonsState>()(
           plugins: s.plugins.filter((p) => p.id !== id),
           activeTheme: s.activeTheme === id ? null : s.activeTheme,
         })),
-      setActiveTheme: (id) => set((s) => ({ activeTheme: id && s.themes.some((t) => t.id === id) ? id : null })),
+      setActiveTheme: (id) => set((s) => ({ activeTheme: id && s.themes.some((t) => t.id === id) ? id : null, trial: null })),
       setPlugin: (id, patch) => set((s) => ({ plugins: s.plugins.map((p) => (p.id === id ? changePlugin(p, patch) : p)) })),
       setLayerVisible: (id, layerId, visible) =>
         set((s) => ({
@@ -150,17 +163,52 @@ export const useAddonsStore = create<AddonsState>()(
         return { ...current, themes, plugins, activeTheme };
       },
       onRehydrateStorage: () => () => {
-        useAddonsStore.setState({ hydrated: true });
+        // The way out of a theme that can't be lived with: the app opened with "?theme=off".
+        const off = typeof location !== "undefined" && new URLSearchParams(location.search).get("theme") === "off";
+        useAddonsStore.setState({ hydrated: true, ...(off && { activeTheme: null }) });
         void updateBundled().catch(() => {});
       },
     }),
   ),
 );
 
-/** The custom theme in use, if any. */
-export const selectActiveTheme = (s: AddonsState): ThemeAddon | null => (s.activeTheme ? (s.themes.find((t) => t.id === s.activeTheme) ?? null) : null);
+/** The custom theme in use, if any: the one being made comes first. */
+export const selectActiveTheme = (s: AddonsState): ThemeAddon | null => s.trial ?? savedTheme(s);
+const savedTheme = (s: AddonsState): ThemeAddon | null => (s.activeTheme ? (s.themes.find((t) => t.id === s.activeTheme) ?? null) : null);
 
 /** What the page takes from here for its colors (app/providers). */
-const parts = { store: useAddonsStore, selectActiveTheme, themeVars };
+const parts = { store: useAddonsStore, selectActiveTheme, themeLook };
 export type AddonsParts = typeof parts;
 arrived(ADDONS.name, useAddonsStore, parts);
+
+/** Gradients and the like of the saved theme, ready for the next first paint (lib/theme-boot). Without any there's nothing to keep. */
+function keepLook(t: ThemeAddon | null) {
+  try {
+    const only = (theme: "light" | "dark") => {
+      const { vars, parts } = themeLook(t!, theme);
+      return { parts, vars: Object.fromEntries(Object.entries(vars).filter(([n]) => n.startsWith("--t-"))) };
+    };
+    const looks = t && { light: only("light"), dark: only("dark") };
+    if (looks && (looks.light.parts || looks.dark.parts)) localStorage.setItem(LOOK_KEY, JSON.stringify({ [t.id]: looks }));
+    else localStorage.removeItem(LOOK_KEY);
+  } catch {
+    /* a full or closed storage: the looks come a moment after the colours */
+  }
+}
+if (typeof window !== "undefined") {
+  let kept: ThemeAddon | null | undefined;
+  let css: string | undefined;
+  const look = (s: AddonsState) => {
+    const t = savedTheme(s);
+    if (s.hydrated && t !== kept) keepLook((kept = t));
+    const next = selectActiveTheme(s)?.css;
+    if (next === css) return;
+    css = next;
+    // The newest when it's there, whichever was asked for first.
+    void import("@/lib/addons/own-css").then((m) => m.wearCss(css), () => {});
+  };
+  look(useAddonsStore.getState());
+  useAddonsStore.subscribe(look);
+  // For scripts, a moment after the page.
+  setTimeout(() => void import("@/lib/addons/theme-api").then((m) => m.offerThemeApi(useAddonsStore), () => {}), 1000);
+}

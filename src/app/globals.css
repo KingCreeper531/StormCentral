@@ -649,8 +649,8 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   text-wrap: pretty;
 }
 
-/* `vivid:bg-transparent` applies only with the live sky behind the page. */
-@custom-variant vivid (&:where([data-sky="vivid"] *));
+/* `vivid:bg-transparent` applies only with the live sky behind the page, or a page background of a theme's own. */
+@custom-variant vivid (&:where(:is([data-sky="vivid"], [data-parts~="page"]) *));
 
 /*
  * The low slab of a warning on a phone held sideways, on the wide page (the largest phones are 440 px high then): what to do has a line of its own, at least 18 px
@@ -942,6 +942,122 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
 :root[data-corners="pill"] :is(button, a, select, input:not([type="checkbox"], [type="radio"]), [role="radiogroup"], [role="tablist"])[class*="radius-control"],
 :root[data-corners="pill"] [role="radiogroup"] > button {
   border-radius: 9999px;
+}
+
+/* Corners of a theme's own ("corners": { "panel": 14, "control": 8 }). */
+:root[data-parts~="corners"] {
+  --radius-panel: var(--t-corner-panel, 10px);
+  --radius-sheet: calc(var(--t-corner-panel, 10px) + 4px);
+  --radius-control: var(--t-corner-control, 6px);
+}
+/* "font": "humanist": the sans with open, friendly letters that the device has. Nothing is downloaded. */
+:root[data-font="humanist"] .font-sans {
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Frutiger Next", "Myriad Pro", "Noto Sans", "Open Sans", var(--font-sans);
+  --letter: 0.54; /* for fitLabel (shell/fit.ts) */
+}
+
+/* ── Looks of a theme add-on (lib/addons/look.ts) ─────────────────────────
+   `data-parts` names the parts that have one, the `--t-…` properties say how
+   they look. Sections are cards on the page's own ground, as on the live sky.
+   Menus, warnings and the quiet-day column have colours of their own inside,
+   so no panel or button in them takes a look; on paper there's none. */
+@media screen {
+  :root[data-parts~="page"] {
+    background: var(--t-page);
+    background-attachment: fixed;
+  }
+  :root[data-parts~="page"] body {
+    background: transparent;
+  }
+  :root[data-parts~="page"] .page-row {
+    gap: 16px;
+    border-top: 0;
+    margin-bottom: 16px;
+  }
+  :root[data-parts~="page"] .page-row > * + * {
+    border-top: 0;
+  }
+  :root[data-parts~="page"] .page-section {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface-1);
+    padding: 16px;
+  }
+  :root[data-parts~="page"] .page-head {
+    align-self: start;
+    margin-bottom: 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface-1);
+    padding: 12px 16px;
+  }
+  :root[data-parts~="panel"] :is(.surface, .page-section, .page-head, .vivid\:bg-surface-1):not(:is(.on-frame, .on-frame-2, .on-sky, .on-warn, .on-urgent, .on-practice) *) {
+    border-color: var(--t-panel-border, var(--color-line));
+    background: var(--t-panel-fill);
+    box-shadow: var(--t-panel-shadow, none);
+  }
+  :root[data-parts~="overlay"] .overlay:not(:is(.on-frame, .on-frame-2, .on-sky, .on-warn, .on-urgent, .on-practice) *) {
+    border-color: var(--t-overlay-border, var(--color-line));
+    background: var(--t-overlay-fill);
+    box-shadow: var(--t-overlay-shadow, none);
+    -webkit-backdrop-filter: var(--t-overlay-blur, blur(8px));
+    backdrop-filter: var(--t-overlay-blur, blur(8px));
+  }
+  :root[data-parts~="bar"] .on-frame[data-chrome] {
+    --color-ink-2: var(--t-bar-quiet);
+    --color-ink-3: var(--t-bar-quiet);
+    border-color: var(--t-bar-border, var(--color-line));
+    background: var(--t-bar-fill);
+    box-shadow: var(--t-bar-shadow, none);
+  }
+  /* The glass is a layer of its own: on the bar itself it would hold what opens out of it. */
+  :root[data-parts~="bar"] .on-frame[data-chrome]:is(.fixed, .sticky, .absolute, .relative)::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--t-bar-blur, none);
+    backdrop-filter: var(--t-bar-blur, none);
+  }
+  /* What is picked keeps its own look, or it couldn't be told from the rest. */
+  :root[data-parts~="button"]
+    :is(button, a).bg-surface-2[class*="radius-control"]:not([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current], :is(.on-frame, .on-frame-2, .on-sky, .on-warn, .on-urgent, .on-practice) *) {
+    --color-ink: var(--t-button-text);
+    --color-ink-2: var(--t-button-text);
+    --color-ink-3: var(--t-button-text);
+    --color-accent: var(--t-button-text);
+    border-color: var(--t-button-border, var(--color-line-strong));
+    background: var(--t-button-fill);
+    box-shadow: var(--t-button-shadow, none);
+    color: var(--t-button-text);
+  }
+  :root[data-parts~="primary"] :is(button, a).bg-ink:not(:is(.on-frame, .on-frame-2, .on-sky, .on-warn, .on-urgent, .on-practice) *) {
+    --color-canvas: var(--t-primary-text);
+    border-color: var(--t-primary-border, transparent);
+    background: var(--t-primary-fill);
+    box-shadow: var(--t-primary-shadow, none);
+    color: var(--t-primary-text);
+  }
+  :root[data-parts~="field"]
+    :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):is(.bg-surface-1, .bg-surface-2):not(:is(.on-frame, .on-frame-2, .on-sky, .on-warn, .on-urgent, .on-practice) *) {
+    border-color: var(--t-field-border, var(--color-line-strong));
+    background: var(--t-field-fill);
+    box-shadow: var(--t-field-shadow, none);
+  }
+}
+@media screen and (hover: hover) {
+  :root[data-parts~="button"] :is(button, a).bg-surface-2[class*="radius-control"]:hover,
+  :root[data-parts~="primary"] :is(button, a).bg-ink:hover {
+    filter: brightness(1.05);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-parts] .overlay,
+  :root[data-parts] .on-frame[data-chrome]::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* The sun disc's slow glow. */

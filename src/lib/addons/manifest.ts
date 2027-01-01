@@ -1,12 +1,16 @@
 /**
  * Add-ons are plain JSON files (`stormcentral.json`) hosted on GitHub. They
- * are data, never code: a theme is a set of colours, a plugin is a list of map
+ * are data, never code: a theme is a set of colours and looks (./look), a plugin is a list of map
  * layers (tile services or GeoJSON). Everything is validated here before it
  * reaches the store, the DOM or the map.
  */
 
 import { fill, type Vars } from "@/lib/i18n/core";
 import type { Theme } from "@/lib/theme";
+import { colorReader, isHexColor, looksOf, lookVars, type Looks, type Note, type ReadColor } from "./look";
+import { CSS_MAX } from "./look-key";
+
+export { isHexColor };
 
 /** Theme colour slots, each mapped to the `--color-<slot>` token. */
 export const THEME_SLOTS = [
@@ -41,7 +45,17 @@ export interface AddonMeta {
   version: string | null;
 }
 
-export interface ThemeAddon extends AddonMeta {
+/** Corners in pixels: of cards, and of buttons and fields. */
+export interface Corners {
+  panel?: number;
+  control?: number;
+}
+/** What a theme is at night, whole: what its "night" leaves out is as by day. */
+export interface NightLooks extends Looks {
+  colors: Partial<Record<ThemeSlot, string>>;
+}
+
+export interface ThemeAddon extends AddonMeta, Looks {
   type: "theme";
   /** Light or dark base: picks the basemap and fills in any colour left out. */
   base: Theme;
@@ -50,12 +64,19 @@ export interface ThemeAddon extends AddonMeta {
   sky?: "vivid";
   /** Light by day, dark at night at the selected location ("base": "auto" in the manifest). */
   followSun?: boolean;
-  /** "dot": big readouts and headers in a dot-matrix font, small labels in the mono (built-in font, no download from elsewhere). */
-  font?: "dot";
+  /** CSS of its own, as its author wrote it: only what lib/addons/own-css lets through reaches the page. */
+  css?: string;
+  /** With `followSun`: how it looks at night. */
+  night?: NightLooks;
+  /**
+   * "dot": big readouts and headers in a dot-matrix font, small labels in the mono (built-in font, no download from elsewhere).
+   * "humanist": the friendly sans the device has (Segoe UI, Myriad, Noto Sans).
+   */
+  font?: "dot" | "humanist";
   /** "dot": flat dot-grid weather icons in the text colour instead of the colour artwork (built in). */
   icons?: "dot";
-  /** "pill": fully rounded buttons, fields and switches, and 16 px cards. */
-  corners?: "pill";
+  /** "pill": fully rounded buttons, fields and switches, and 16 px cards. Or sizes of its own. */
+  corners?: "pill" | Corners;
 }
 
 export interface RasterLayer {
@@ -104,9 +125,6 @@ export class AddonError extends Error {
     super(fill(text, vars));
   }
 }
-
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-export const isHexColor = (v: unknown): v is string => typeof v === "string" && HEX.test(v);
 
 const MAX_LAYERS = 8;
 
@@ -166,8 +184,48 @@ function parseLayer(raw: unknown, i: number): PluginLayer {
   throw new AddonError('"{name}" has an unknown type; use "raster" or "geojson".', { name });
 }
 
-/** Validate a parsed `stormcentral.json`. Throws `AddonError` with a readable reason. */
-export function parseAddon(raw: unknown, source: { id: string; homepage: string | null }): Addon {
+type Tell = (text: string, vars?: Vars) => void;
+const record = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+function colorsOf(raw: unknown, read: ReadColor, tell: Tell): ThemeAddon["colors"] {
+  const given = record(raw);
+  const colors: ThemeAddon["colors"] = {};
+  for (const name of Object.keys(given)) {
+    if (!(THEME_SLOTS as readonly string[]).includes(name)) {
+      tell('There is no color called "{what}". The add-on guide lists them all.', { what: name.slice(0, 40) });
+      continue;
+    }
+    const c = read(given[name]);
+    if (c) colors[name as ThemeSlot] = c;
+    else tell('"{value}" isn\'t a color ("{what}").', { value: String(given[name]).slice(0, 60), what: name });
+  }
+  return colors;
+}
+
+/** One text, or a list of lines: JSON has no line breaks. */
+function cssOf(raw: unknown, tell: Tell): string | undefined {
+  if (raw === undefined) return undefined;
+  const css = (Array.isArray(raw) && raw.every((l) => typeof l === "string") ? raw.join("\n") : typeof raw === "string" ? raw : "").replaceAll("\0", "");
+  if (css.length > CSS_MAX) tell("The CSS was left out: it's longer than {n} KB.", { n: CSS_MAX / 1024 });
+  else if (css.trim()) return css;
+  else tell('"css" has to be text, or a list of lines.');
+  return undefined;
+}
+
+function cornersOf(raw: unknown): ThemeAddon["corners"] {
+  if (raw === "pill") return raw;
+  const { panel, control } = record(raw);
+  const own: Corners = {};
+  if (typeof panel === "number") own.panel = num(panel, 0, 28, 10);
+  if (typeof control === "number") own.control = num(control, 0, 20, 6);
+  return Object.keys(own).length ? own : undefined;
+}
+
+/**
+ * Validate a parsed `stormcentral.json`. Throws `AddonError` with a readable reason. What is only left out of a theme goes
+ * to `notes`, for its author.
+ */
+export function parseAddon(raw: unknown, source: { id: string; homepage: string | null }, notes?: Note[]): Addon {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new AddonError("That file isn't a Storm Central add-on.");
   const m = raw as Record<string, unknown>;
   const name = text(m.name, 60);
@@ -181,23 +239,39 @@ export function parseAddon(raw: unknown, source: { id: string; homepage: string 
     version: text(m.version, 20),
   };
   if (m.type === "theme") {
-    const colors: Partial<Record<ThemeSlot, string>> = {};
-    const given = m.colors && typeof m.colors === "object" ? (m.colors as Record<string, unknown>) : {};
-    for (const slot of THEME_SLOTS) if (isHexColor(given[slot])) colors[slot] = given[slot] as string;
+    const tell: Tell = (words, vars) => void notes?.push({ text: words, vars });
+    const read = colorReader(m.palette);
+    const colors = colorsOf(m.colors, read, tell);
     const vivid = m.sky === "vivid";
-    // A vivid-sky theme may use the built-in colours as they are.
-    if (!Object.keys(colors).length && !vivid) throw new AddonError('The theme has no valid "colors" (hex values like "#2e3440").');
     const followSun = m.base === "auto" || m.followSun === true;
+    const base: Theme = m.base === "light" ? "light" : "dark";
+    const css = cssOf(m.css, tell);
+    const looks = looksOf(m, { read, colors, theme: followSun ? "light" : base, file: source.id, tell });
+    // A vivid-sky theme may use the built-in colours as they are, and so may one with looks of its own.
+    if (!Object.keys(colors).length && !vivid && !looks.page && !looks.parts && !css) throw new AddonError('The theme has no valid "colors" (hex values like "#2e3440").');
+    let night: NightLooks | undefined;
+    if (followSun && (m.night !== undefined || looks.page || looks.parts)) {
+      const n = record(m.night);
+      const own = { ...colors, ...colorsOf(n.colors, read, tell) };
+      const all = { page: { ...record(m.page), ...record(n.page) }, parts: { ...record(m.parts), ...record(n.parts) } };
+      // What's wrong by day was told already.
+      const told = new Set(notes?.map((x) => JSON.stringify(x)));
+      night = { colors: own, ...looksOf(all, { read, colors: own, theme: "dark", file: source.id, tell: (words, vars) => void (told.has(JSON.stringify({ text: words, vars })) || tell(words, vars)) }) };
+    } else if (m.night !== undefined) tell('"night" is used only with "base": "auto".');
+    const corners = cornersOf(m.corners);
     return {
       ...meta,
       type: "theme",
-      base: m.base === "light" ? "light" : "dark",
+      base,
       colors,
+      ...looks,
+      ...(css ? { css } : {}),
+      ...(night ? { night } : {}),
       ...(vivid ? { sky: "vivid" as const } : {}),
       ...(followSun ? { followSun: true } : {}),
-      ...(m.font === "dot" ? { font: "dot" as const } : {}),
+      ...(m.font === "dot" || m.font === "humanist" ? { font: m.font } : {}),
       ...(m.icons === "dot" ? { icons: "dot" as const } : {}),
-      ...(m.corners === "pill" ? { corners: "pill" as const } : {}),
+      ...(corners ? { corners } : {}),
     };
   }
   if (m.type === "plugin") {
@@ -213,14 +287,24 @@ export function parseAddon(raw: unknown, source: { id: string; homepage: string 
   throw new AddonError('Set "type" to "theme" or "plugin".');
 }
 
-/** CSS custom properties for a theme (only validated hex values ever get here). */
-export function themeVars(t: Pick<ThemeAddon, "colors">): Record<string, string> {
+/** What a theme puts on the page while it's light or dark: CSS custom properties (only checked values ever get here), and the parts that have a look. */
+export function themeLook(t: Pick<ThemeAddon, "colors" | "page" | "parts" | "night" | "corners">, theme: Theme): { vars: Record<string, string>; parts: string } {
+  const now = theme === "dark" && t.night ? t.night : t;
   const vars: Record<string, string> = {};
   for (const slot of THEME_SLOTS) {
-    const c = t.colors[slot];
+    const c = now.colors[slot];
     if (c && isHexColor(c)) vars[`--color-${slot}`] = c;
   }
-  const panel = t.colors["surface-1"];
+  const panel = now.colors["surface-1"];
   if (panel && isHexColor(panel)) vars["--overlay-bg"] = `color-mix(in srgb, ${panel} 93%, transparent)`;
-  return vars;
+  const look = lookVars(now, now.colors, theme);
+  const parts = [...look.parts];
+  if (typeof t.corners === "object") {
+    parts.push("corners");
+    if (t.corners.panel != null) look.vars["--t-corner-panel"] = `${t.corners.panel}px`;
+    if (t.corners.control != null) look.vars["--t-corner-control"] = `${t.corners.control}px`;
+  }
+  return { vars: { ...vars, ...look.vars }, parts: parts.join(" ") };
 }
+/** Its colours alone. */
+export const themeVars = (t: Pick<ThemeAddon, "colors">): Record<string, string> => themeLook({ colors: t.colors }, "dark").vars;

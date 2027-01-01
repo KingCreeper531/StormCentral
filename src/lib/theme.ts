@@ -17,6 +17,9 @@ export function resolveTheme(pref: ThemePref | undefined): Theme {
  */
 export type Palette = "dark" | "light" | "soft";
 
+/** The theme that's on the page now. */
+export const shownTheme = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
 /** From 0 (black) to 2550 (white), for the hex forms that lib/addons/manifest lets through. */
 function shade(hex: string): number {
   const n = parseInt((hex.length < 6 ? hex.slice(1).replace(/./g, "$&$&") : hex.slice(1)).slice(0, 6), 16);
@@ -113,11 +116,14 @@ const customProps = new Set<string>();
  * Inline token overrides from a custom theme (see lib/addons). Inline styles on
  * <html> beat the `:root[data-theme]` blocks, so `null` falls back cleanly.
  */
-export function applyCustomVars(vars: Record<string, string> | null) {
+export function applyCustomVars(vars: Record<string, string> | null, parts = "") {
   const root = document.documentElement;
+  // The parts of the app that have a look of the theme's (globals.css).
+  if (parts) root.dataset.parts = parts;
+  else delete root.dataset.parts;
   const style = root.style;
   // Also clear what the boot script set before React took over.
-  for (const name of [...customProps, ...Array.from(style).filter((n) => n.startsWith("--color-") || n === "--overlay-bg")]) style.removeProperty(name);
+  for (const name of [...customProps, ...Array.from(style).filter((n) => /^--(?:color-|t-|overlay-bg$)/.test(n))]) style.removeProperty(name);
   customProps.clear();
   for (const [name, value] of Object.entries(vars ?? {})) {
     style.setProperty(name, value);
