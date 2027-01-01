@@ -1,6 +1,115 @@
 {
- "updated": "2027-01-01T11:27:05.009Z",
+ "updated": "2027-01-01T22:27:13.443Z",
  "stories": [
+  {
+   "headline": "Heavy snow buries the Sierra Nevada as Winter Storm Warnings stay in effect",
+   "dek": "Preliminary storm total snowfall reached 50.0 inches at Tuolumne Meadows, and more snow and strong winds are forecast.",
+   "topic": "winter",
+   "region": "the Sierra Nevada",
+   "importance": 4,
+   "paragraphs": [
+    "Heavy snow accumulations of 1 to 3 feet, with locally higher amounts of around 4 feet, have been reported in the Sierra Nevada over the past 72 hours, the Weather Prediction Center said.",
+    "Preliminary storm total snowfall from Tuesday morning through Friday morning includes 44.5 inches at the Sierra Snow Lab, 40.0 inches at Mammoth Mountain and 30.0 inches at Diamond Peak Ski Base in Nevada.",
+    "Winter Storm Warnings are in effect for the Sierra Nevada, much of Nevada, higher elevations of the Transverse Ranges and much of the Mogollon Rim in Arizona. The center said an additional 1 to 3 feet of snow is possible, with strong winds above 60 mph supporting blizzard conditions over high terrain. Conditions are forecast to begin improving across the Sierra Nevada late Saturday morning."
+   ],
+   "id": "2027-01-01-heavy-snow-buries-the-sierra-nevada-as-winter-storm-warnings-stay-in-e",
+   "published": "2027-01-01T22:25:39.355Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "winter-298012a4e1e6",
+     "width": 1200,
+     "height": 800,
+     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
+     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
+     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
+     "vars": {
+      "time": "2027-01-01T18:00:00.000Z",
+      "end": "2027-01-02T18:00:00.000Z",
+      "risk": "Major impacts"
+     }
+    },
+    {
+     "file": "radar-80bc50910a44",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-126.17,34.48,-107.88,42.53&ts=202701012220&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2027-01-01T22:20:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Damaging winds reach 77 mph on the Southern California coast",
+   "dek": "Preliminary local storm reports logged 19 wind reports and no tornado reports nationwide in the past 24 hours.",
+   "topic": "severe",
+   "region": "coastal Southern California",
+   "importance": 3,
+   "paragraphs": [
+    "A line of strong storms moving through coastal Southern California produced damaging winds of up to 77 mph west of Santa Barbara, the Weather Prediction Center said. The preliminary strongest gust was recorded at Gaviota, California.",
+    "The Storm Prediction Center has a Slight Risk (level 2 of 5) for severe weather in coastal Southern California from Santa Barbara to San Diego, where damaging winds and an isolated tornado or two are possible.",
+    "High Wind Warnings are in effect for portions of San Luis Obispo and Santa Barbara counties, and the Sierra Madre and San Gabriel ranges. A preliminary gust of 184 mph was reported at Alpine Meadows Ridgetop on Wednesday."
+   ],
+   "id": "2027-01-01-damaging-winds-reach-77-mph-on-the-southern-california-coast",
+   "published": "2027-01-01T22:25:39.355Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Aspen Acres Fire in Colorado is 96 percent contained at 102,004 acres",
+   "dek": "The National Interagency Fire Center lists the fire at 102,004 acres.",
+   "topic": "fire",
+   "region": "Colorado",
+   "importance": 2,
+   "paragraphs": [
+    "The Aspen Acres Fire in Colorado has burned 102,004 acres and is 96 percent contained, according to the National Interagency Fire Center."
+   ],
+   "id": "2027-01-01-aspen-acres-fire-in-colorado-is-96-percent-contained-at-102-004-acres",
+   "published": "2027-01-01T22:25:39.355Z",
+   "sourceLinks": [
+    {
+     "name": "National Interagency Fire Center",
+     "url": "https://www.nifc.gov/fire-information"
+    }
+   ],
+   "events": [
+    "fire:Aspen Acres Fire:Colorado"
+   ]
+  },
   {
    "headline": "Flooding and landslides hit Southern California as an atmospheric river peaks",
    "dek": "Storm totals have reached 10 to 12 inches, and the Weather Prediction Center has a rare High Risk of excessive rainfall in place.",
@@ -1120,128 +1229,141 @@
    "events": [
     "fire:Aspen Acres Fire:Colorado"
    ]
-  },
-  {
-   "headline": "Heavy rain and high-elevation snow expected in the West this weekend",
-   "dek": "Forecasters say locally an additional 1 to 2 feet of snow is possible in the mountains.",
-   "topic": "flood",
-   "region": "the West",
-   "importance": 4,
-   "paragraphs": [
-    "Unsettled weather will bring heavy rain to the coastal ranges and heavy snow to higher elevations of the Cascades, Sierra Nevada and Northern Intermountain Region this weekend, according to the Weather Prediction Center.",
-    "The center said some rainfall may be excessive, especially across northern California and near the Bay Area on Saturday, where stronger atmospheric river activity and Pacific moisture transport will arrive.",
-    "Coastal Flood Warnings were in effect in California and Washington on Friday, and Winter Weather Advisories were in effect in Washington, Idaho, Oregon and Montana, according to National Weather Service active alerts. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-25-heavy-rain-and-high-elevation-snow-expected-in-the-west-this-weekend",
-   "published": "2026-12-25T22:25:39.209Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "rain-5d5c15c65b6f",
-     "width": 1200,
-     "height": 675,
-     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
-     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
-     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
-     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:2E::cat:categorical::t:state::csector:conus::valid:2026-12-25%202225::_r:t::dpi:100.png",
-     "vars": {
-      "date": "2026-12-26",
-      "risk": "Marginal (1 of 4)"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Flood warnings in effect across the Northeast and Southeast",
-   "dek": "Twenty-one flood warnings were in effect Friday, with seven more set to begin later.",
-   "topic": "flood",
-   "region": "the Northeast and Southeast",
-   "importance": 3,
-   "paragraphs": [
-    "Flood Warnings were in effect Friday in states including Vermont, New York, North Carolina, Florida and Alabama, according to National Weather Service active alerts.",
-    "The warnings stretch from Maine and New Hampshire through Massachusetts, Rhode Island and Connecticut to North Carolina, Florida and Alabama. Seven additional Flood Warnings were issued and begin later.",
-    "The briefing does not describe the rainfall or river levels behind the warnings. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-25-flood-warnings-in-effect-across-the-northeast-and-southeast",
-   "published": "2026-12-25T22:25:39.209Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "warnings-c2d4cf3519d4",
-     "width": 800,
-     "height": 500,
-     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
-     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
-     "credit": "National Weather Service",
-     "creditUrl": "https://www.weather.gov/",
-     "vars": {
-      "time": "2026-12-25T22:25:39.209Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Snowfall tops 51 inches in West Virginia, preliminary reports show",
-   "dek": "Preliminary reports list 36 places with a foot or more of snow.",
-   "topic": "winter",
-   "region": "West Virginia, Wisconsin and Minnesota",
-   "importance": 3,
-   "paragraphs": [
-    "The largest snowfall total in the 24 hours through Friday was 51 inches at Streby, West Virginia, according to preliminary local storm reports from the Iowa Environmental Mesonet.",
-    "Brule, Wisconsin, reported 27.6 inches, Washburn, Wisconsin, reported 23.8 inches, Maple, Wisconsin, reported 19.9 inches, and Ely, Minnesota, reported 19.1 inches.",
-    "Preliminary reports included 401 places with at least an inch of snow and 168 places with six inches or more."
-   ],
-   "id": "2026-12-25-snowfall-tops-51-inches-in-west-virginia-preliminary-reports-show",
-   "published": "2026-12-25T22:25:39.209Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
-  },
-  {
-   "headline": "Wind gust of 76 mph reported in Colorado",
-   "dek": "Wyoming and Colorado had the most of the 12 preliminary wind reports, with no tornadoes or hail reported.",
-   "topic": "wind",
-   "region": "Colorado and Wyoming",
-   "importance": 2,
-   "paragraphs": [
-    "The strongest wind gust in the 24 hours through Friday was 76 mph at White Ranch Open S, Colorado, according to preliminary local storm reports.",
-    "Wyoming and Colorado had the most of the 12 wind reports, the storm reports showed. No tornadoes or hail were reported.",
-    "The Storm Prediction Center said severe thunderstorms were unlikely Friday and Friday night, and its outlooks for the next two days call for general thunderstorms only."
-   ],
-   "id": "2026-12-25-wind-gust-of-76-mph-reported-in-colorado",
-   "published": "2026-12-25T22:25:39.209Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    }
-   ]
   }
  ],
  "offices": [
   {
-   "id": "nws-rev-a985c84b8152",
+   "id": "nws-sgx-03f113bbe191",
+   "office": "SGX",
+   "publisher": "NWS San Diego, CA",
+   "title": "San Diego, CA: Peak Gusts Today through Saturday",
+   "paragraphs": [
+    "The highest wind gust values will be observed along the desert slopes, potentially reaching up to 70+ mph in localized areas. Widespread gusts will stay around 30-40 mph through Saturday morning and begin to subside by Saturday night."
+   ],
+   "published": "2027-01-01T21:10:39.000Z",
+   "ends": "2027-01-03T06:00:00.000Z",
+   "url": "https://www.weather.gov/sgx",
+   "picture": {
+    "file": "nws-sgx-03f113bbe191",
+    "width": 960,
+    "height": 720,
+    "alt": "This image is depicting the peak wind gusts. The highest wind gust values will be observed along the desert slopes, potentially reaching up to 70+ mph in localized areas. Widespread gusts will stay around 30-40 mph through Saturday morning and begin to subside by Saturday night.",
+    "caption": null,
+    "credit": "National Weather Service, San Diego, CA",
+    "creditUrl": "https://www.weather.gov/sgx"
+   }
+  },
+  {
+   "id": "nws-maf-8cb4bc7a4973",
+   "office": "MAF",
+   "publisher": "NWS Midland/Odessa",
+   "title": "Midland/Odessa: Wind Hazards This Weekend",
+   "paragraphs": [
+    "An approaching system and cold front will bring strong winds to the Guadalupe, Delaware, and Davis Mountains, and the adjacent plains of Eddy County, Davis Foothills, and Marfa Plateau Saturday. High winds will likely continue into Sunday over the Guadalupe and Delaware Mountains. Strong winds and areas of blowing dust will make travel difficult, so please drive with caution. Secure loose objects."
+   ],
+   "published": "2027-01-01T21:01:58.000Z",
+   "ends": "2027-01-03T21:01:58.000Z",
+   "url": "https://www.weather.gov/maf",
+   "picture": {
+    "file": "nws-maf-8cb4bc7a4973",
+    "width": 1200,
+    "height": 675,
+    "alt": "An approaching system and cold front will bring strong winds to the Guadalupe, Delaware, and Davis Mountains, and the adjacent plains of Eddy County, Davis Foothills, and Marfa Plateau Saturday. High winds will likely continue into Sunday over the Guadalupe and Delaware Mountains. Strong winds and areas of blowing dust will make travel difficult, so please drive with caution. Secure loose objects.",
+    "caption": null,
+    "credit": "National Weather Service, Midland/Odessa",
+    "creditUrl": "https://www.weather.gov/maf"
+   }
+  },
+  {
+   "id": "nws-twc-8edb5b6df467",
+   "office": "TWC",
+   "publisher": "NWS Tucson Arizona",
+   "title": "Tucson Arizona: Cold Front Timing",
+   "paragraphs": [
+    "When can you expect the cold front that will bring strong winds, valley rain, & mountain snow?",
+    "Western Pima: 10 pm Friday to 1 am Saturday",
+    "T.O Nation: 11 pm Saturday to 3 am Saturday",
+    "Tucson Metro: 12 am Saturday to 6 am Saturday",
+    "Cochise, Graham, & Greenlee Co: 2 am Saturday to 8 am Saturday"
+   ],
+   "published": "2027-01-01T20:50:13.000Z",
+   "ends": "2027-01-02T15:00:00.000Z",
+   "url": "https://www.weather.gov/twc",
+   "picture": {
+    "file": "nws-twc-8edb5b6df467",
+    "width": 1200,
+    "height": 675,
+    "alt": "A Cold Front Timing map of southeastern Arizona. A cold front moves west to east late Friday (1/1) into Sunday (1/2), bringing strong winds, valley rain, and mountain snow. Four zones show arrival times: Zone 1 (Ajo) 10 pm Friday-1 am Saturday; Zone 2 (Eloy, Sells) 11 pm - 3 am Saturday; Zone 3 (Tucson, Globe, Nogales) 12-6 am Saturday; Zone 4 (Safford, Sierra Vista, Douglas) 2-8 am Saturday.",
+    "caption": null,
+    "credit": "National Weather Service, Tucson Arizona",
+    "creditUrl": "https://www.weather.gov/twc"
+   }
+  },
+  {
+   "id": "nws-abq-0a52f5a3c730",
+   "office": "ABQ",
+   "publisher": "NWS Albuquerque, NM",
+   "title": "Albuquerque, NM: Winter Storm Warnings & Advisories",
+   "paragraphs": [
+    "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning. Winter storm warnings and winter weather advisories are in effect for several mountain zones."
+   ],
+   "published": "2027-01-01T19:56:21.000Z",
+   "ends": "2027-01-03T15:00:00.000Z",
+   "url": "https://www.weather.gov/abq",
+   "picture": {
+    "file": "nws-abq-0a52f5a3c730",
+    "width": 1200,
+    "height": 675,
+    "alt": "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning. Winter storm warnings and winter weather advisories are in effect for several mountain zones.",
+    "caption": null,
+    "credit": "National Weather Service, Albuquerque, NM",
+    "creditUrl": "https://www.weather.gov/abq"
+   }
+  },
+  {
+   "id": "nws-epz-d51a8d050107",
+   "office": "EPZ",
+   "publisher": "NWS El Paso, TX",
+   "title": "El Paso, TX: Wind Headlines",
+   "paragraphs": [
+    "A High Wind Warnings and Wind Advisories are in effect for Saturday with the High Wind Warning for the Sacramento Mountains continuing into Sunday. The Warning area will see wind gusts up to 60 MPH with 55 MPH in the Advisory area."
+   ],
+   "published": "2027-01-01T19:35:13.000Z",
+   "ends": "2027-01-03T03:00:00.000Z",
+   "url": "https://www.weather.gov/epz",
+   "picture": {
+    "file": "nws-epz-d51a8d050107",
+    "width": 1200,
+    "height": 675,
+    "alt": "A High Wind Warning is in effect for the Sacramento Mountains and East Slope areas for gusts up to 60 MPH. Wind Advisories are in effect for East El Paso and the Gila Wilderness for gusts to 55 MPH. The products are valid for Saturday except for the Sacramento Mountains, which is valid until Sunday.",
+    "caption": null,
+    "credit": "National Weather Service, El Paso, TX",
+    "creditUrl": "https://www.weather.gov/epz"
+   }
+  },
+  {
+   "id": "nws-vef-c056751b9d78",
+   "office": "VEF",
+   "publisher": "NWS Las Vegas, NV",
+   "title": "Las Vegas, NV: Winter Storm Warning",
+   "paragraphs": [
+    "Blizzard Warning for the eastern Sierra has been cancelled due to the reduction of wind speeds. A Winter Storm Warning has taken its place. No additional changes to winter headlines."
+   ],
+   "published": "2027-01-01T13:40:15.000Z",
+   "ends": "2027-01-02T15:00:00.000Z",
+   "url": "https://www.weather.gov/vef",
+   "picture": {
+    "file": "nws-vef-c056751b9d78",
+    "width": 1200,
+    "height": 675,
+    "alt": "Winter Storm Warnings. Eastern Sierra Slopes through 4 AM Saturday. 3 to 6 feet above 8000 feet. 18 to 36 inches above 7000 feet. 6 to 12 inches above 5000 feet. Spring Mountains and Sheep Range through 4 PM Saturday. 2 feet above 9500 feet. 12 to 24 inches above 8000 feet. 6 to 10 inches above 7000 feet. White Mountains through 4 AM Saturday. 2 to 4 feet above 8000 feet. 12 to 24 inches above 6000 feet. Esmeralda County and central Nye County through 4 AM Saturday. 1 foot above 7500 feet. 6 to 10 inches above 7000 feet. 3 to 6 inches above 6000 feet. Wind gusts to 40 mph.",
+    "caption": null,
+    "credit": "National Weather Service, Las Vegas, NV",
+    "creditUrl": "https://www.weather.gov/vef"
+   }
+  },
+  {
+   "id": "nws-rev-7545ee6a7c5a",
    "office": "REV",
    "publisher": "NWS Reno, NV",
    "title": "Reno, NV: Winter Storm Warning Today - Early Saturday",
@@ -1252,27 +1374,6 @@
    "ends": "2027-01-02T12:00:00.000Z",
    "url": "https://www.weather.gov/rev",
    "picture": null
-  },
-  {
-   "id": "nws-abq-0ebb0e2d6df3",
-   "office": "ABQ",
-   "publisher": "NWS Albuquerque, NM",
-   "title": "Albuquerque, NM: Winter Storm Warning",
-   "paragraphs": [
-    "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning."
-   ],
-   "published": "2027-01-01T09:26:23.000Z",
-   "ends": "2027-01-02T01:00:00.000Z",
-   "url": "https://www.weather.gov/abq",
-   "picture": {
-    "file": "nws-abq-0ebb0e2d6df3",
-    "width": 1200,
-    "height": 675,
-    "alt": "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning.",
-    "caption": null,
-    "credit": "National Weather Service, Albuquerque, NM",
-    "creditUrl": "https://www.weather.gov/abq"
-   }
   },
   {
    "id": "nws-pub-4b0c58b8bfd7",
@@ -1286,6 +1387,27 @@
    "ends": "2027-01-02T09:08:00.000Z",
    "url": "https://www.weather.gov/pub",
    "picture": null
+  },
+  {
+   "id": "nws-afg-2b8ff189c35c",
+   "office": "AFG",
+   "publisher": "NWS Fairbanks, AK",
+   "title": "Fairbanks, AK: Western Alaska Winter Storm",
+   "paragraphs": [
+    "A Bering Sea low is expected to move towards Western Alaska and bring snow, strong northerly winds, and some areas of blowing snow. Difficult travel is possible along with reduced visibility as low as 1/2 mile or less."
+   ],
+   "published": "2027-01-01T00:08:14.000Z",
+   "ends": "2027-01-02T08:59:00.000Z",
+   "url": "https://www.weather.gov/afg",
+   "picture": {
+    "file": "nws-afg-2b8ff189c35c",
+    "width": 1200,
+    "height": 675,
+    "alt": "A Bering Sea low is expected to move towards Western Alaska and bring snow, strong northerly winds, and some areas of blowing snow. Difficult travel is possible along with reduced visibility as low as 1/2 mile or less.",
+    "caption": null,
+    "credit": "National Weather Service, Fairbanks, AK",
+    "creditUrl": "https://www.weather.gov/afg"
+   }
   },
   {
    "id": "nws-lox-23ef95267f29",
@@ -1343,27 +1465,6 @@
    }
   },
   {
-   "id": "nws-sgx-b8c106144467",
-   "office": "SGX",
-   "publisher": "NWS San Diego, CA",
-   "title": "San Diego, CA: Excessive Rainfall Outlook for Friday",
-   "paragraphs": [
-    "There is a widespread risk for flooding on Friday, with a high risk, greater than 70% chance, of excessive rainfall. Any areas within the domain not under a high risk are still under a moderate risk of flash flooding with at least a 40% chance of excessive rainfall. Portions of Coachella Valley and the San Diego desert are under a slight risk with at least a 15% chance of excessive rainfall."
-   ],
-   "published": "2026-12-31T21:58:08.000Z",
-   "ends": "2027-01-02T21:58:08.000Z",
-   "url": "https://www.weather.gov/sgx",
-   "picture": {
-    "file": "nws-sgx-b8c106144467",
-    "width": 960,
-    "height": 720,
-    "alt": "This map depicts the excessive rainfall outlook for Friday. There is a widespread risk for flooding, with a high risk, greater than 70% chance, of excessive rainfall. Any areas within our domain not under a high risk are still under a moderate risk of flash flooding with at least a 40% chance of excessive rainfall. Portions of Coachella Valley and the San Diego desert are under a slight risk with at least a 15% chance of excessive rainfall.",
-    "caption": null,
-    "credit": "National Weather Service, San Diego, CA",
-    "creditUrl": "https://www.weather.gov/sgx"
-   }
-  },
-  {
    "id": "nws-slc-ab476e30c35c",
    "office": "SLC",
    "publisher": "NWS Salt Lake City, UT",
@@ -1385,61 +1486,6 @@
    }
   },
   {
-   "id": "nws-fgz-c9061c6ea18e",
-   "office": "FGZ",
-   "publisher": "NWS Flagstaff, AZ",
-   "title": "Flagstaff, AZ: Winter Storm Warning",
-   "paragraphs": [
-    "A Winter Storm Warning is in effect from Friday night through Sunday morning for portions of northern Arizona. Heavy snow of 6 to 18+ inches is expected above 6,000 feet, along with gusty southwest winds causing blowing and drifting snow. Expect dangerous travel conditions, especially along I-40, I-17, and SR 260. Monitor road conditions at AZ511.com."
-   ],
-   "published": "2026-12-31T21:10:09.000Z",
-   "ends": "2027-01-01T21:09:00.000Z",
-   "url": "https://www.weather.gov/fgz",
-   "picture": null
-  },
-  {
-   "id": "nws-maf-4517a178503c",
-   "office": "MAF",
-   "publisher": "NWS Midland/Odessa",
-   "title": "Midland/Odessa: High Wind Watch",
-   "paragraphs": [
-    "A High Wind Watch is in effect from Saturday morning through Monday morning for the Guadalupe and Delaware Mountains, as well as Carlsbad Caverns National Park. A High Wind Watch is in effect from Saturday morning through late Saturday night for the Davis Mountains and eastern Culberson County. Additional wind hazard products will likely be needed as this event approaches."
-   ],
-   "published": "2026-12-31T19:03:30.000Z",
-   "ends": "2027-01-02T19:03:30.000Z",
-   "url": "https://www.weather.gov/maf",
-   "picture": {
-    "file": "nws-maf-4517a178503c",
-    "width": 1200,
-    "height": 675,
-    "alt": "A High Wind Watch is in effect from Saturday morning through Monday morning for the Guadalupe and Delaware Mountains, as well as Carlsbad Caverns National Park. A High Wind Watch is in effect from Saturday morning through late Saturday night for the Davis Mountains and eastern Culberson County. Additional wind hazard products will likely be needed as this event approaches.",
-    "caption": null,
-    "credit": "National Weather Service, Midland/Odessa",
-    "creditUrl": "https://www.weather.gov/maf"
-   }
-  },
-  {
-   "id": "nws-sto-b763736a4633",
-   "office": "STO",
-   "publisher": "NWS Sacramento, CA",
-   "title": "Sacramento, CA: Storm Timeline",
-   "paragraphs": [
-    "A series of storms will bring periods of heavy rain, significant mountain snow, strong, damaging winds, and isolated thunderstorm chances throughout the week ahead with minimal downtime expected between storms."
-   ],
-   "published": "2026-12-31T17:54:27.000Z",
-   "ends": "2027-01-01T17:52:00.000Z",
-   "url": "https://www.weather.gov/sto",
-   "picture": {
-    "file": "nws-sto-b763736a4633",
-    "width": 1200,
-    "height": 675,
-    "alt": "A series of storms will bring periods of heavy rain, significant mountain snow, strong, damaging winds, and isolated thunderstorm chances throughout the week ahead with minimal downtime expected between storms. Plan travel accordingly and prepare for very difficult to impossible travel conditions. Mountain travel is HIGHLY discouraged around the middle of the week.",
-    "caption": null,
-    "credit": "National Weather Service, Sacramento, CA",
-    "creditUrl": "https://www.weather.gov/sto"
-   }
-  },
-  {
    "id": "nws-eka-8afbb5233565",
    "office": "EKA",
    "publisher": "NWS Eureka, CA",
@@ -1451,69 +1497,6 @@
    "ends": "2027-01-02T16:05:00.000Z",
    "url": "https://www.weather.gov/eka",
    "picture": null
-  },
-  {
-   "id": "nws-afc-735ef929a8e3",
-   "office": "AFC",
-   "publisher": "NWS Anchorage, AK",
-   "title": "Anchorage, AK: Cold Weather Advisory - Expanded",
-   "paragraphs": [
-    "Very cold wind chills as low as -30 to -40 and winds gusting up to 30 mph through late tomorrow morning across the Kuskokwim Delta could cause frostbite on exposed skin in as little as 10 minutes."
-   ],
-   "published": "2026-12-31T16:48:15.000Z",
-   "ends": "2027-01-01T18:05:00.000Z",
-   "url": "https://www.weather.gov/afc",
-   "picture": {
-    "file": "nws-afc-735ef929a8e3",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic of map outlining areas where the cold weather weather advisory is in effect for in Southwest Alaska.",
-    "caption": null,
-    "credit": "National Weather Service, Anchorage, AK",
-    "creditUrl": "https://www.weather.gov/afc"
-   }
-  },
-  {
-   "id": "nws-twc-ea55e4bf75b9",
-   "office": "TWC",
-   "publisher": "NWS Tucson Arizona",
-   "title": "Tucson Arizona: Wind Advisory Fri eve to Sat am",
-   "paragraphs": [
-    "Strong gusty south to southwest winds of 25 to 35 mph with gusts of 45 to 60 mph are expected Friday into Saturday morning out ahead of a strong cold front which will bringing widespread rain and mountain snow to southeast Arizona."
-   ],
-   "published": "2026-12-31T16:38:05.000Z",
-   "ends": "2027-01-02T16:00:00.000Z",
-   "url": "https://www.weather.gov/twc",
-   "picture": {
-    "file": "nws-twc-ea55e4bf75b9",
-    "width": 1200,
-    "height": 675,
-    "alt": "A light-blue National Weather Service Tucson graphic titled \"WIND ADVISORY\" in bold blue lettering, featuring a satellite terrain map of southern and central Arizona on the left and advisory details on the right. The bottom right displays the NOAA logo, \"NATIONAL WEATHER SERVICE / NATIONAL OCEANIC AND ATMOSPHERIC ADMINISTRATION / WEATHER.GOV/TUCSON,\" and a blue banner reading \"Issued at 4 am Thursday, December 31, 2026.\"",
-    "caption": null,
-    "credit": "National Weather Service, Tucson Arizona",
-    "creditUrl": "https://www.weather.gov/twc"
-   }
-  },
-  {
-   "id": "nws-vef-2b5b3e752670",
-   "office": "VEF",
-   "publisher": "NWS Las Vegas, NV",
-   "title": "Las Vegas, NV: Flood Watch",
-   "paragraphs": [
-    "The flood watch has been expanded to encompass the entire region through Saturday morning. Beware of flooded roadways and elevated flows in washes and drainages."
-   ],
-   "published": "2026-12-31T13:24:08.000Z",
-   "ends": "2027-01-02T06:00:00.000Z",
-   "url": "https://www.weather.gov/vef",
-   "picture": {
-    "file": "nws-vef-2b5b3e752670",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic of Flood Watch which covers entire region.",
-    "caption": null,
-    "credit": "National Weather Service, Las Vegas, NV",
-    "creditUrl": "https://www.weather.gov/vef"
-   }
   }
  ]
 }
