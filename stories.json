@@ -1,6 +1,115 @@
 {
- "updated": "2026-12-31T22:27:01.233Z",
+ "updated": "2027-01-01T11:27:05.009Z",
  "stories": [
+  {
+   "headline": "Flooding and landslides hit Southern California as an atmospheric river peaks",
+   "dek": "Storm totals have reached 10 to 12 inches, and the Weather Prediction Center has a rare High Risk of excessive rainfall in place.",
+   "topic": "flood",
+   "region": "Southern California",
+   "importance": 5,
+   "paragraphs": [
+    "Heavy rain and flooding are expected across southern California tonight, according to the NOAA Weather Prediction Center, as an atmospheric river brings repeated rounds of locally heavy rain onshore. Storm total rainfall has reached 10 to 12 inches, according to the National Weather Service storm summary. The Weather Prediction Center has a High Risk of excessive rainfall for parts of the Transverse Ranges outside Los Angeles, as well as the greater Los Angeles and San Diego metros.",
+    "More flooding has been reported across portions of the Central Valley, much of San Luis Obispo and the Los Angeles Metro. Multiple rock falls and landslides have been reported across flood-affected areas. Flood Warnings are in effect for portions of Sacramento and San Joaquin counties and central Sonoma County, and eight Flood Advisories are in effect across California.",
+    "The Weather Prediction Center said an additional 4 to 8 inches of rain is likely during the day across the coastal range and valleys, and 8 to 12 inches is possible in the Transverse Ranges. Burn scars are susceptible to debris flows, and mudslides are possible. Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2027-01-01-flooding-and-landslides-hit-southern-california-as-an-atmospheric-rive",
+   "published": "2027-01-01T11:25:34.704Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center storm summary",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=nfdscc1"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "rain-c9d5f4a13c1a",
+     "width": 1200,
+     "height": 675,
+     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
+     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
+     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:1E::cat:categorical::t:state::csector:conus::valid:2027-01-01%201125::_r:t::dpi:100.png",
+     "vars": {
+      "date": "2027-01-01",
+      "risk": "High (4 of 4)"
+     }
+    },
+    {
+     "file": "radar-0a327169a40e",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-131.44,31.82,-107.10,42.72&ts=202701011120&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2027-01-01T11:20:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Slight risk of severe storms and a tornado threat in coastal Southern California",
+   "dek": "The Storm Prediction Center has a Slight Risk for today, and a tornado warning is in effect in California.",
+   "topic": "severe",
+   "region": "Southern California",
+   "importance": 3,
+   "paragraphs": [
+    "The Storm Prediction Center has issued a Slight Risk of severe weather for today, with thunderstorms capable of severe wind gusts and a risk of tornadoes from near Santa Barbara southeastward into the Los Angeles metropolitan area. The center put the chance of tornadoes at 5 percent, damaging wind at 15 percent and hail at 5 percent.",
+    "Preliminary local storm reports for the 24 hours ending Friday morning include one tornado and one wind report, both in California. The strongest gust reported was 60 mph at Camarillo, California. Storm reports are preliminary. A Tornado Warning, a Tornado Watch and a Severe Thunderstorm Warning are in effect in California, according to National Weather Service alerts."
+   ],
+   "id": "2027-01-01-slight-risk-of-severe-storms-and-a-tornado-threat-in-coastal-southern-",
+   "published": "2027-01-01T11:25:34.704Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Storm Prediction Center",
+     "url": "https://www.spc.noaa.gov/products/outlook/"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "severe-42045230e73f",
+     "width": 1200,
+     "height": 817,
+     "caption": "Where severe storms were forecast for {date}. The darker and redder the area, the higher the risk.",
+     "alt": "Map of the United States with the Storm Prediction Center's severe storm outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "NOAA/NWS Storm Prediction Center",
+     "creditUrl": "https://www.spc.noaa.gov/products/outlook/archive/2027/day1otlk_20270101_1200.html",
+     "vars": {
+      "date": "2027-01-01",
+      "risk": "Slight (2 of 5)"
+     }
+    },
+    {
+     "file": "radar-0a327169a40e",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-131.44,31.82,-107.10,42.72&ts=202701011120&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2027-01-01T11:20:00.000Z"
+     }
+    }
+   ]
+  },
   {
    "headline": "Heavy rain and flooding threaten southern California through New Year's Day",
    "dek": "A rare High Risk for excessive rainfall covers coastal southern California, after storm totals of 8 to 10 inches already across the state.",
@@ -1128,99 +1237,111 @@
      "url": "https://www.spc.noaa.gov/products/outlook/"
     }
    ]
-  },
-  {
-   "headline": "Freeze warnings and watches spread across the Southeast and Gulf Coast",
-   "dek": "Subfreezing overnight lows are expected after a cold front pushes through, with some Florida highs as much as 20 to 25 degrees below normal.",
-   "topic": "winter",
-   "region": "the Southeast and Gulf Coast",
-   "importance": 4,
-   "paragraphs": [
-    "Five Freeze Warnings were in effect Friday in Texas, California and Louisiana, and four Freeze Watches were in effect in Florida, Texas, Alabama and Georgia, with two more Freeze Watches set to start later, according to National Weather Service active alerts.",
-    "The Weather Prediction Center said a potent cold front behind an anomalously deep cyclone over Hudson Bay is bringing a cold air mass across the eastern U.S. Temperatures across the Mid-Atlantic and especially the Southeast will turn well below normal, and some high temperatures across central and northern Florida will be as much as 20 to 25 degrees below normal.",
-    "The center said subfreezing overnight lows are expected across areas of the Southeast and Gulf Coast region. The same front is ending showers and thunderstorms in Florida as temperatures fall."
-   ],
-   "id": "2026-12-25-freeze-warnings-and-watches-spread-across-the-southeast-and-gulf-coast",
-   "published": "2026-12-25T11:25:37.767Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ],
-   "pictures": [
-    {
-     "file": "warnings-5f0dcc5aa292",
-     "width": 800,
-     "height": 500,
-     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
-     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
-     "credit": "National Weather Service",
-     "creditUrl": "https://www.weather.gov/",
-     "vars": {
-      "time": "2026-12-25T11:25:37.767Z"
-     }
-    }
-   ]
-  },
-  {
-   "headline": "Wind gusts reach 76 mph in Colorado as cold front sweeps the East",
-   "dek": "The strongest preliminary gust in the past day was measured at White Ranch Open S, Colorado, while the Weather Prediction Center expects gusty winds across the eastern U.S. today.",
-   "topic": "wind",
-   "region": "Colorado and the eastern U.S.",
-   "importance": 3,
-   "paragraphs": [
-    "Local storm reports for the 24 hours ending Friday morning included a strongest gust of 76 mph at White Ranch Open S, Colorado. Those reports are preliminary. There were 13 wind reports in all, with the most in Wyoming, New York and Colorado.",
-    "The Weather Prediction Center said very strong and gusty southerly winds are ahead of a potent cold front in New England, and an expansive cold air mass will bring gusty winds to the entire eastern U.S. today.",
-    "The National Weather Service listed one High Wind Warning in effect in California on Friday."
-   ],
-   "id": "2026-12-25-wind-gusts-reach-76-mph-in-colorado-as-cold-front-sweeps-the-east",
-   "published": "2026-12-25T11:25:37.767Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Snowfall reports reach 23 inches in northern Wisconsin",
-   "dek": "Preliminary reports from the past day show 28 places with a foot of snow or more, led by Brule and Oulu, Wisconsin, at 23 inches each.",
-   "topic": "winter",
-   "region": "Wisconsin, Minnesota and western New York",
-   "importance": 3,
-   "paragraphs": [
-    "Preliminary local storm reports for the 24 hours ending Friday morning show 585 places with at least an inch of snow, 321 places with six inches or more, and 28 places with a foot or more.",
-    "The largest totals were 23 inches at Brule, Wisconsin, and 23 inches at Oulu, Wisconsin. Cornucopia, Wisconsin, reported 17 inches, Ely, Minnesota, 16.9 inches, and Maple, Wisconsin, 16 inches.",
-    "The Weather Prediction Center said lake-effect snowbands forming off Lake Erie and Ontario should bring at least several inches of snow to western New York, and some areas may see 6+ inches of new snowfall by tonight."
-   ],
-   "id": "2026-12-25-snowfall-reports-reach-23-inches-in-northern-wisconsin",
-   "published": "2026-12-25T11:25:37.767Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-rev-a985c84b8152",
+   "office": "REV",
+   "publisher": "NWS Reno, NV",
+   "title": "Reno, NV: Winter Storm Warning Today - Early Saturday",
+   "paragraphs": [
+    "Winter Storm Warnings for the Reno-Carson City-Minden area until 4 PM Friday. and for the Greater Lake Tahoe Area and Mono County until 4 AM Saturday. For Reno/Carson, expect an additional 1-4\" of snow below 5500 ft. with 4-10\" above 5500 ft. For Tahoe, expect an additional 2-6” of snow below 7000 ft. with 6-10” above 7000 ft. For Mono County, expect an additional 8-12\" of snow above 6000 ft, with 1 to 2 feet above 8000 ft."
+   ],
+   "published": "2027-01-01T09:41:04.000Z",
+   "ends": "2027-01-02T12:00:00.000Z",
+   "url": "https://www.weather.gov/rev",
+   "picture": null
+  },
+  {
+   "id": "nws-abq-0ebb0e2d6df3",
+   "office": "ABQ",
+   "publisher": "NWS Albuquerque, NM",
+   "title": "Albuquerque, NM: Winter Storm Warning",
+   "paragraphs": [
+    "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning."
+   ],
+   "published": "2027-01-01T09:26:23.000Z",
+   "ends": "2027-01-02T01:00:00.000Z",
+   "url": "https://www.weather.gov/abq",
+   "picture": {
+    "file": "nws-abq-0ebb0e2d6df3",
+    "width": 1200,
+    "height": 675,
+    "alt": "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning.",
+    "caption": null,
+    "credit": "National Weather Service, Albuquerque, NM",
+    "creditUrl": "https://www.weather.gov/abq"
+   }
+  },
+  {
+   "id": "nws-pub-4b0c58b8bfd7",
+   "office": "PUB",
+   "publisher": "NWS Pueblo, CO",
+   "title": "Pueblo, CO: Incoming Winter Storm",
+   "paragraphs": [
+    "The new year starts off with busy weather, with a storm system bringing heavy snow this weekend to the mountains. The heaviest snow is expected across the San Juan Mountains. If traveling across the higher terrain, be prepared for wintery conditions."
+   ],
+   "published": "2027-01-01T09:10:55.000Z",
+   "ends": "2027-01-02T09:08:00.000Z",
+   "url": "https://www.weather.gov/pub",
+   "picture": null
+  },
+  {
+   "id": "nws-lox-23ef95267f29",
+   "office": "LOX",
+   "publisher": "NWS Los Angeles, CA",
+   "title": "Los Angeles, CA: High Flood Risk",
+   "paragraphs": [
+    "HIGH RISK FOR SIGNIFICANT FLOODING",
+    "Highest Concerns: Friday 2am-6pm, over LA & Ventura County, including the deserts.",
+    "Key Impacts:",
+    "Significant road flooding & closures",
+    "Mainstem river & small creek flooding",
+    "Localized flooding of neighborhoods",
+    "Risk for damaging debris flows",
+    "Mudslides and canyon rockslides",
+    "Additional Totals:",
+    "SLO & SB Co: 2-4 in, 4-8 in hills.",
+    "LA & Ventura Co: 4-8 in, 6-12 in hills.",
+    "Peak Rates: 0.5-1.0 in/hr common",
+    "Local 1.0-2.0 in/hr mtns & t-storms",
+    "High 2-3 hr rates"
+   ],
+   "published": "2026-12-31T22:19:17.000Z",
+   "ends": "2027-01-02T06:00:00.000Z",
+   "url": "https://www.weather.gov/lox",
+   "picture": {
+    "file": "nws-lox-23ef95267f29",
+    "width": 1200,
+    "height": 675,
+    "alt": "HIGH RISK FOR SIGNIFICANT FLOODING Highest Concerns: Friday 2am-6pm, over LA & Ventura County, including the deserts. Key Impacts: - Significant road flooding & closures - Mainstem river & small creek flooding - Localized flooding of neighborhoods - Risk for damaging debris flows - Mudslides and canyon rockslides Additional Totals: - SLO & SB Co: 2-4 in, 4-8 in hills. - LA & Ventura Co: 4-8 in, 6-12 in hills. Peak Rates: 0.5-1.0 in/hr common - Local 1.0-2.0 in/hr mtns & t-storms - High 2-3 hr rates",
+    "caption": null,
+    "credit": "National Weather Service, Los Angeles, CA",
+    "creditUrl": "https://www.weather.gov/lox"
+   }
+  },
+  {
+   "id": "nws-hnx-60ae495f7a21",
+   "office": "HNX",
+   "publisher": "NWS San Joaquin Valley, CA",
+   "title": "San Joaquin Valley, CA: Friday Excessive Rainfall Outlook",
+   "paragraphs": [
+    "Additional rain on New Year's Day will continue the risk for flooding. With the heaviest rain expected to move southward, the Kern County desert and mountains have a 40% probability (Moderate Risk) of excessive rainfall leading to flash flooding. Continue to monitor the latest forecast for potential impacts."
+   ],
+   "published": "2026-12-31T22:14:28.000Z",
+   "ends": "2027-01-02T12:00:00.000Z",
+   "url": "https://www.weather.gov/hnx",
+   "picture": {
+    "file": "nws-hnx-60ae495f7a21",
+    "width": 1200,
+    "height": 675,
+    "alt": "Excessive Rainfall Outlooks from the Weather Prediction Center use the color red to describe a Moderate Risk of excessive rainfall leading to flash flooding. These areas in red, including the Kern County desert and mountains, are under at least a 40% probability of excessive rainfall leading to flash flooding on New Year's Day. All other parts of the forecast area have a slight risk (15% probability) of excessive rainfall leading to flash flooding.",
+    "caption": null,
+    "credit": "National Weather Service, San Joaquin Valley, CA",
+    "creditUrl": "https://www.weather.gov/hnx"
+   }
+  },
   {
    "id": "nws-sgx-b8c106144467",
    "office": "SGX",
@@ -1243,25 +1364,38 @@
    }
   },
   {
-   "id": "nws-fgz-e825b60e2f70",
-   "office": "FGZ",
-   "publisher": "NWS Flagstaff, AZ",
-   "title": "Flagstaff, AZ: Incoming Winter Storm",
+   "id": "nws-slc-ab476e30c35c",
+   "office": "SLC",
+   "publisher": "NWS Salt Lake City, UT",
+   "title": "Salt Lake City, UT: High Winds",
    "paragraphs": [
-    "Here is a preliminary forecast of total snowfall accumulations for our upcoming storm. Expect significant travel impacts across the high country on Saturday. Please note that some minor snow accumulations are still possible down to 5000 feet (including Prescott, Payson)."
+    "A winter storm moving into the area will result in a period of high winds starting at 11am Friday and lasting through 11pm the same day. Southerly winds will be sustained around 20 to 35 mph with gusts up to 50mph possible"
    ],
-   "published": "2026-12-31T21:16:34.000Z",
-   "ends": "2027-01-01T14:00:00.000Z",
-   "url": "https://www.weather.gov/fgz",
+   "published": "2026-12-31T21:30:25.000Z",
+   "ends": "2027-01-02T01:00:00.000Z",
+   "url": "https://www.weather.gov/slc",
    "picture": {
-    "file": "nws-fgz-e825b60e2f70",
+    "file": "nws-slc-ab476e30c35c",
     "width": 1200,
     "height": 675,
-    "alt": "Here is a preliminary forecast for total snowfall accumulations for our upcoming storm. Expect significant travel impacts across the high country on Saturday. Please note that some minor snow accumulations are still possible down to 5000 feet (including Prescott, Payson).",
+    "alt": "NWS Salt Lake City graphic showing a Wind Advisory for Southwest Utah, including Cedar City, in effect Friday (1/1) from 11 AM to 11 PM. Southerly winds of 20 to 35 mph with gusts up to 50 mph are expected from Friday afternoon through Friday night, posing risks of downed tree branches, power outages, and difficult travel for high-profile vehicles.",
     "caption": null,
-    "credit": "National Weather Service, Flagstaff, AZ",
-    "creditUrl": "https://www.weather.gov/fgz"
+    "credit": "National Weather Service, Salt Lake City, UT",
+    "creditUrl": "https://www.weather.gov/slc"
    }
+  },
+  {
+   "id": "nws-fgz-c9061c6ea18e",
+   "office": "FGZ",
+   "publisher": "NWS Flagstaff, AZ",
+   "title": "Flagstaff, AZ: Winter Storm Warning",
+   "paragraphs": [
+    "A Winter Storm Warning is in effect from Friday night through Sunday morning for portions of northern Arizona. Heavy snow of 6 to 18+ inches is expected above 6,000 feet, along with gusty southwest winds causing blowing and drifting snow. Expect dangerous travel conditions, especially along I-40, I-17, and SR 260. Monitor road conditions at AZ511.com."
+   ],
+   "published": "2026-12-31T21:10:09.000Z",
+   "ends": "2027-01-01T21:09:00.000Z",
+   "url": "https://www.weather.gov/fgz",
+   "picture": null
   },
   {
    "id": "nws-maf-4517a178503c",
@@ -1361,80 +1495,24 @@
    }
   },
   {
-   "id": "nws-abq-e0494b32a4e4",
-   "office": "ABQ",
-   "publisher": "NWS Albuquerque, NM",
-   "title": "Albuquerque, NM: Sat.-Sun. Morning Winter Storm Severity",
+   "id": "nws-vef-2b5b3e752670",
+   "office": "VEF",
+   "publisher": "NWS Las Vegas, NV",
+   "title": "Las Vegas, NV: Flood Watch",
    "paragraphs": [
-    "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning, resulting in minor winter impacts. Moderate impacts look to be rather limited."
+    "The flood watch has been expanded to encompass the entire region through Saturday morning. Beware of flooded roadways and elevated flows in washes and drainages."
    ],
-   "published": "2026-12-31T09:31:16.000Z",
-   "ends": "2027-01-01T01:00:00.000Z",
-   "url": "https://www.weather.gov/abq",
+   "published": "2026-12-31T13:24:08.000Z",
+   "ends": "2027-01-02T06:00:00.000Z",
+   "url": "https://www.weather.gov/vef",
    "picture": {
-    "file": "nws-abq-e0494b32a4e4",
+    "file": "nws-vef-2b5b3e752670",
     "width": 1200,
     "height": 675,
-    "alt": "A potent but fast moving winter storm system favors bringing a burst of snow and blowing snow across the middle to higher elevations of western and northern New Mexico Saturday morning through Sunday morning, resulting in minor winter impacts. Moderate impacts look to be rather limited.",
+    "alt": "Graphic of Flood Watch which covers entire region.",
     "caption": null,
-    "credit": "National Weather Service, Albuquerque, NM",
-    "creditUrl": "https://www.weather.gov/abq"
-   }
-  },
-  {
-   "id": "nws-akq-873e9d62f8e0",
-   "office": "AKQ",
-   "publisher": "NWS Wakefield, VA",
-   "title": "Wakefield, VA: Today's Coastal Waters Forecast",
-   "paragraphs": [
-    "Northwest winds continue today with benign conditions through Friday night. A quick-moving cold front moves through the waters later Saturday, with elevated winds and seas returning Saturday night through Sunday."
-   ],
-   "published": "2026-12-31T09:06:24.000Z",
-   "ends": "2027-01-01T13:44:00.000Z",
-   "url": "https://www.weather.gov/akq",
-   "picture": {
-    "file": "nws-akq-873e9d62f8e0",
-    "width": 1200,
-    "height": 675,
-    "alt": "Northwest winds continue today with benign conditions through Friday night. A quick-moving cold front moves through the waters later Saturday, with elevated winds and seas returning Saturday night through Sunday.",
-    "caption": null,
-    "credit": "National Weather Service, Wakefield, VA",
-    "creditUrl": "https://www.weather.gov/akq"
-   }
-  },
-  {
-   "id": "nws-lox-9dd9f7bc9c73",
-   "office": "LOX",
-   "publisher": "NWS Los Angeles, CA",
-   "title": "Los Angeles, CA: Thunderstorms/Severe Weather",
-   "paragraphs": [
-    "From Thursday Night through Friday, there is an enhanced risk for thunderstorms and severe storms. Storms and stronger showers that develop will be capable of producing heavy rain, damaging winds, hail and tornadoes. If winds become strong or a Severe Thunderstorm or Tornado Warning is issued: get into an interior room, hallway, closet, or bathroom.",
-    "Stay away from windows and glass doors."
-   ],
-   "published": "2026-12-31T00:17:01.000Z",
-   "ends": "2027-01-02T00:17:01.000Z",
-   "url": "https://www.weather.gov/lox",
-   "picture": null
-  },
-  {
-   "id": "nws-psr-8ac31e11e82f",
-   "office": "PSR",
-   "publisher": "NWS Phoenix",
-   "title": "Phoenix: Excessive Rainfall Outlook",
-   "paragraphs": [
-    "Southwest AZ and much of southeastern CA falls under the Slight Risk category for excessive rainfall Friday into early Saturday morning, with Yuma, El Centro, and Globe under a Marginal Risk. Forecast rainfall totals range between 0.25-1.00\" for the lower deserts and 1.00-2.00\" for the foothills and higher terrain of AZ, with potentially higher amounts due to isolated thunderstorms. Urban and flash flooding will be possible with this event."
-   ],
-   "published": "2026-12-30T21:20:21.000Z",
-   "ends": "2027-01-01T06:00:00.000Z",
-   "url": "https://www.weather.gov/psr",
-   "picture": {
-    "file": "nws-psr-8ac31e11e82f",
-    "width": 1200,
-    "height": 675,
-    "alt": "A graphic displaying the Day 3 Excessive Rainfall Outlook for AZ and southeastern CA. On the right, more specifics on the timing and forecast rainfall totals are given. On the left, impacts of excessive rain such as flooding are shown, as well as tips on staying weather aware.",
-    "caption": null,
-    "credit": "National Weather Service, Phoenix",
-    "creditUrl": "https://www.weather.gov/psr"
+    "credit": "National Weather Service, Las Vegas, NV",
+    "creditUrl": "https://www.weather.gov/vef"
    }
   }
  ]
