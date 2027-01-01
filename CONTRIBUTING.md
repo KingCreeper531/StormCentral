@@ -31,4 +31,4 @@ Themes and plugins don't need a change to the app: see [examples/addons](example
 
 ## Bugs and ideas
 
-Open an [issue](https://github.com/KingCreeper531/StormCentral/issues) with the place, the time, your device and a screenshot. Report security problems privately instead: see [SECURITY.md](SECURITY.md).
+Write a [report](https://www.stormcentralwx.com/code/reports/new/) with the place, the time and your device. It needs no account. Report security problems privately instead: see [SECURITY.md](SECURITY.md).
