@@ -145,7 +145,7 @@ export function GooglePanel({ ways }: { ways: Ways }) {
             )}
           </>
         ) : app ? (
-          <p className="note">{t("Signing in with Google works in your browser, not in the app yet.")}</p>
+          <p className="note">{t("Connect Google in your browser, in the same place in Settings. Then it signs you in here too.")}</p>
         ) : (
           <form
             className="space-y-3"

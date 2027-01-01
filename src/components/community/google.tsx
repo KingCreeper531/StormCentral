@@ -9,15 +9,18 @@ import { desktopBridge } from "@/lib/native/desktop";
 import { isNativeApp } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
-/** Google lets nobody sign in inside an app's own window, so there it's only said where it works. */
+/** Google lets nobody sign in inside an app's own window: from there it opens in the device's browser, which then shows six digits for the app. */
 export const inOurApp = () => !!desktopBridge() || isNativeApp();
 
-/** Goes to Google. Returns only when that didn't work, with what the server says. */
-export async function goToGoogle(body: { why: "in" | "join" | "again"; next: string; password?: string }): Promise<{ error: string; again?: boolean }> {
-  const res = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang: currentLang() }) });
+/** Goes to Google. Returns only when that didn't work, with what the server says, or in our apps (`waits`), where the browser opens beside them. */
+export async function goToGoogle(body: { why: "in" | "join" | "again"; next: string; password?: string }): Promise<{ error: string; again?: boolean; waits?: boolean }> {
+  const app = body.why === "in" && inOurApp();
+  const res = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...(app && { app }), lang: currentLang() }) });
   const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string; again?: boolean };
   if (!res.ok || !data.url) return { error: data.error ?? "Something went wrong. Try again.", again: data.again };
   window.location.assign(data.url);
+  // The app's window stays where it is: it gives other sites' addresses to the browser, and needs a moment for it.
+  if (app) return new Promise((done) => setTimeout(() => done({ error: "", waits: true }), 300));
   return new Promise(() => {}); // the page is on its way out
 }
 

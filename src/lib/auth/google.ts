@@ -57,11 +57,13 @@ export const tripSchema = z.object({
   user: z.string().optional(),
   /** The language of the page it began on, for the mail about it. */
   lang: z.enum(["en", "es"]).catch("en"),
+  /** Begun in one of our apps: Google is in the device's browser, and the app waits for six digits (lib/auth/app-trip.ts). */
+  app: z.string().min(20).optional(),
 });
 export type Trip = z.infer<typeof tripSchema>;
 
-export function startTrip(config: GoogleConfig, to: Pick<Trip, "next" | "why" | "user" | "lang">): { trip: Trip; url: string } {
-  const trip: Trip = { state: random(), nonce: random(), verifier: random(), ...to };
+export function startTrip(config: GoogleConfig, to: Pick<Trip, "next" | "why" | "user" | "lang">, made?: Pick<Trip, "state" | "nonce" | "verifier" | "app">): { trip: Trip; url: string } {
+  const trip: Trip = { state: random(), nonce: random(), verifier: random(), ...made, ...to };
   const url = new URL(authorizeUrl());
   url.search = new URLSearchParams({
     response_type: "code",
@@ -128,7 +130,7 @@ export function readIdToken(token: string, { id, nonce, now = Date.now() }: { id
 }
 
 /** Turns the code Google sent the browser back with into who it is. */
-export async function askGoogle(config: GoogleConfig, code: string, trip: Trip): Promise<GooglePerson> {
+export async function askGoogle(config: GoogleConfig, code: string, trip: Pick<Trip, "nonce" | "verifier">): Promise<GooglePerson> {
   let res: Response;
   try {
     res = await fetchStraight(tokenUrl(), {

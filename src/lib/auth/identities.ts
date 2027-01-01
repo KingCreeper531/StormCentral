@@ -110,12 +110,11 @@ export interface Pending extends Person {
 }
 
 /** Remembers who a provider said it is. What comes back is for that browser alone. */
-export async function keepPending(p: Pending): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
+export async function keepPending(p: Pending, token = randomBytes(32).toString("base64url"), minutes = PENDING_MINUTES): Promise<string> {
   const now = Date.now();
   const db = await getDb();
   await db.delete(pendingSignIns).where(lt(pendingSignIns.expiresAt, now));
-  await db.insert(pendingSignIns).values({ ...p, id: hash(token), expiresAt: now + PENDING_MINUTES * 60_000 });
+  await db.insert(pendingSignIns).values({ ...p, id: hash(token), expiresAt: now + minutes * 60_000 });
   return token;
 }
 
@@ -129,6 +128,9 @@ export async function readPending(token: string | undefined): Promise<Pending | 
   return found ? { ...found, provider: found.provider as Provider } : null;
 }
 
-export async function dropPending(token: string | undefined) {
-  if (token) await (await getDb()).delete(pendingSignIns).where(eq(pendingSignIns.id, hash(token)));
+/** True for the one that took it away. */
+export async function dropPending(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const gone = await (await getDb()).delete(pendingSignIns).where(eq(pendingSignIns.id, hash(token))).returning({ id: pendingSignIns.id });
+  return gone.length > 0;
 }

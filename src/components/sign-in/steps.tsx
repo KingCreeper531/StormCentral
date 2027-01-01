@@ -35,7 +35,7 @@ export function Steps({ plain, away = false, device, children }: { /** The words
   const last = useSyncExternalStore(never, usesFields, () => false);
   const able = useDevice(ways.passkeys);
   const canDevice = ways.passkeys !== null && !app;
-  const any = (ways.google || (canDevice && able !== false)) && !app;
+  const any = ways.google || (canDevice && able !== false);
   const step = query.get("step");
   const fields = !any || step === "password" || (step === null && last);
 
@@ -94,7 +94,6 @@ export function Steps({ plain, away = false, device, children }: { /** The words
           </button>
         )}
         {children}
-        {app && ways.google && <p className="note mt-4">{t("Signing in with Google works in your browser, not in the app yet.")}</p>}
       </div>
     </>
   );
@@ -122,7 +121,11 @@ function WithGoogle({ next }: { next: string | null }) {
           setBusy(true);
           void goToGoogle({ why: "in", next: next ?? "/" })
             .catch((err: Error) => ({ error: err.message }))
-            .then((no) => (setError(no.error), setBusy(false)));
+            .then((no) => {
+              setBusy(false);
+              if ("waits" in no && no.waits) goStep("app");
+              else setError(no.error);
+            });
         }}
       />
       {error && (

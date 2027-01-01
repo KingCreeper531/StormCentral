@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { startAppTrip } from "@/lib/auth/app-trip";
 import { googleConfig, startTrip } from "@/lib/auth/google";
 import { leaveProvider, waysIn } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
@@ -13,7 +14,7 @@ import { tellOwner } from "@/lib/server/owner-mail";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const startSchema = z.object({ next: z.string().max(1000).optional(), why: z.enum(["in", "join", "again"]).default("in"), password: z.string().max(200).optional() });
+const startSchema = z.object({ next: z.string().max(1000).optional(), why: z.enum(["in", "join", "again"]).default("in"), app: z.boolean().optional(), password: z.string().max(200).optional() });
 
 /** Where to send the browser to sign in with Google. A page asks for it and goes there itself: a form may only lead to our own pages. */
 export const POST = unlessBusy(async (req) => {
@@ -42,7 +43,7 @@ export const POST = unlessBusy(async (req) => {
       if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
     }
   }
-  const { trip, url } = startTrip(config, { next: safeNext(parsed.data.next), why, user, lang: langOf(body) });
+  const { trip, url } = startTrip(config, { next: safeNext(parsed.data.next), why, user, lang: langOf(body) }, parsed.data.app && why === "in" ? startAppTrip(config) : undefined);
   await keepTrip(config, trip);
   return Response.json({ url }, { headers: NO_STORE });
 });

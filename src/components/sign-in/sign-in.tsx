@@ -12,6 +12,7 @@ import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
 import Link from "../ui/link";
 import { AfterGoogle } from "./after-google";
+import { AppDigits } from "./app-digits";
 import { signInWithDevice, useSuggestion } from "../community/passkey";
 import { CodeWaits, KeepOld, WithCode } from "./code";
 import { CreateWithDevice, DeviceButton, Offer, useOnward } from "./device";
@@ -82,6 +83,7 @@ export function SignIn() {
     goStep("code");
   };
   if (step === "google") return <AfterGoogle byCode={code ? byCode : undefined} />;
+  if (step === "app") return <AppDigits next={nextOf(query)} />;
   if (step === "keep") return <KeepOld next={nextOf(query)} />;
   if (step === "offer" && passkeys) return <Offer next={nextOf(query)} />;
   return (
