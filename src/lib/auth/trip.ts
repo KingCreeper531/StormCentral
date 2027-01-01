@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { APP_MINUTES } from "./app-trip";
 import { sameText, tripSchema, type GoogleConfig, type Trip } from "./google";
 import { dropPending, keepPending, PENDING_MINUTES, readPending, type Pending } from "./identities";
 import { readBriefCookie, setBriefCookie } from "./session";
@@ -7,6 +8,8 @@ import { readBriefCookie, setBriefCookie } from "./session";
 const TRIP = "sc_google";
 const PENDING = "sc_pending";
 const TRIP_MINUTES = 10;
+/** An app waits for somebody at Google, and then for the digits as long again. */
+const APP_TRIP_MINUTES = 2 * APP_MINUTES;
 
 /**
  * The browser keeps it, so it comes back sealed: what it says was allowed (a password that was typed, for whose account)
@@ -15,8 +18,9 @@ const TRIP_MINUTES = 10;
 const seal = (config: GoogleConfig, body: string) => createHmac("sha256", createHmac("sha256", config.secret).update("storm central: trip to google").digest()).update(body).digest("base64url");
 
 export function keepTrip(config: GoogleConfig, trip: Trip) {
-  const body = Buffer.from(JSON.stringify({ ...trip, until: Date.now() + TRIP_MINUTES * 60_000 })).toString("base64url");
-  return setBriefCookie(TRIP, `${body}.${seal(config, body)}`, TRIP_MINUTES);
+  const minutes = trip.app ? APP_TRIP_MINUTES : TRIP_MINUTES;
+  const body = Buffer.from(JSON.stringify({ ...trip, until: Date.now() + minutes * 60_000 })).toString("base64url");
+  return setBriefCookie(TRIP, `${body}.${seal(config, body)}`, minutes);
 }
 
 /** What this browser went to Google with, as this server wrote it and while it lasts. */

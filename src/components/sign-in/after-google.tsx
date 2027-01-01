@@ -65,8 +65,8 @@ export function AfterGoogle({ byCode }: { /** Asks for a sign-in code for an add
         onClick={() =>
           void fetch("/api/auth/google/pending", { method: "DELETE" })
             .then(() => goToGoogle({ why: "in", next: who.next }))
-            .catch(() => {})
-            .then(() => goStep(null))
+            .catch(() => undefined)
+            .then((went) => goStep(went?.waits ? "app" : null))
         }
       >
         {t("Use a different Google account")}

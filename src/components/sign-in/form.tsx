@@ -29,9 +29,10 @@ export const useQueryString = () => useSyncExternalStore(onUrl, () => window.loc
  * place (`instead`). Null: the buttons. `late`: what somebody came back with from Google is over. `next`: where to
  * afterwards, if that's new.
  */
-export function goStep(step: "password" | "code" | "digits" | "keep" | "device" | "offer" | "late" | null, instead = step === "late", next?: string) {
+export function goStep(step: "password" | "code" | "digits" | "keep" | "device" | "offer" | "app" | "late" | null, instead = step === "late", next?: string) {
   const url = new URL(window.location.href);
   url.searchParams.delete("problem");
+  url.searchParams.delete("digits");
   if (next) url.searchParams.set("next", next);
   if (step === "late") {
     url.searchParams.delete("step");

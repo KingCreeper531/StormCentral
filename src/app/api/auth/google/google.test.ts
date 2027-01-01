@@ -30,6 +30,8 @@ const start = await import("./route");
 const callback = await import("./callback/route");
 const pending = await import("./pending/route");
 const finish = await import("./finish/route");
+const app = await import("./app/route");
+const digitsPage = await import("./code/route");
 const join = await import("./join/route");
 const register = await import("../register/route");
 const login = await import("../login/route");
@@ -445,5 +447,111 @@ describe("Google and an account in Settings", () => {
     expect(await db.select().from(identities)).toEqual([]);
     expect(await db.select().from(users).where(eq(users.username, "jamie_ok"))).toEqual([]);
     expect((await google(jamie)).to).toBe("/login?step=google");
+  });
+});
+
+describe("signing in with Google from one of our apps, where Google is in the device's browser", () => {
+  const page = async (res: Response) => (await res.text()).replace(/<style>.*<\/style>/s, "");
+  const digitsIn = (html: string) => /class="digits">(\d{3}) (\d{3})</.exec(html)?.slice(1).join("") ?? null;
+  /** Begins in the app, and goes through Google in a browser of its own. */
+  async function fromApp(person: Claims, { to = {}, twist = {}, ua = "Windows NT 10.0" }: { to?: object; twist?: Record<string, string>; ua?: string } = {}) {
+    const url = new URL(((await (await start.POST(ask({ app: true, ...to }))).json()) as { url: string }).url);
+    const inApp = jar;
+    jar = new Map();
+    const q = url.searchParams;
+    const sec = Math.floor(Date.now() / 1000);
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      asked = init.body as URLSearchParams;
+      return answer({ iss: "https://accounts.google.com", aud: "us", exp: sec + 3600, iat: sec, nonce: q.get("nonce"), email_verified: true, ...person });
+    });
+    const headers = { "x-forwarded-for": `198.51.100.${visitor}`, "user-agent": ua };
+    const back = await callback.GET(new Request(`https://storm.test/api/auth/google/callback?${new URLSearchParams({ state: q.get("state")!, code: "a-code", ...twist })}`, { headers }));
+    vi.unstubAllGlobals();
+    const html = await page(back.status === 303 ? await digitsPage.GET(new Request("https://storm.test/api/auth/google/code", { headers })) : back);
+    const browser = jar;
+    jar = inApp;
+    return { q, html, browser, digits: digitsIn(html) };
+  }
+  const type = (code: string) => app.POST(ask({ code }));
+
+  it("gives the browser six digits and no session, and the app the session for them, once", async () => {
+    const first = await fromApp(jamie, { to: { next: "/community" } });
+    expect(first.digits).toMatch(/^\d{6}$/);
+    const { createHash } = await import("node:crypto");
+    expect(createHash("sha256").update(asked!.get("code_verifier")!).digest("base64url")).toBe(first.q.get("code_challenge"));
+    const other = first.digits === "111111" ? "222222" : "111111";
+    expect((await type(other)).status).toBe(401);
+    expect((await type("12")).status).toBe(400);
+    expect(await (await type(`${first.digits!.slice(0, 3)} ${first.digits!.slice(3)}`)).json()).toEqual({ to: "/login?step=google" });
+    expect((await type(first.digits!)).status).toBe(410);
+    expect((await finish.POST(ask({ username: "jamie_ok" }))).status).toBe(201);
+    expect(await who()).toBe("jamie_ok");
+    // The browser only ever showed them.
+    jar = first.browser;
+    expect([await who(), (await (await pending.GET()).json()) as unknown]).toEqual([null, { pending: null }]);
+
+    signOut();
+    const again = await fromApp({ sub: "g-jamie" }, { to: { next: "/news" } });
+    expect([await who(), await (await type(again.digits!)).json(), await who()]).toEqual([null, { to: "/news" }, "jamie_ok"]);
+  });
+
+  it("is of no use to anybody but the app that began: not to whoever sent the link, nor as another cookie", async () => {
+    const { q, digits, browser } = await fromApp(jamie);
+    const begun = jar;
+    signOut();
+    expect((await type(digits!)).status).toBe(410);
+    await start.POST(ask({ app: true })); // another app, with a trip of its own
+    expect((await type(digits!)).status).toBe(401);
+    const id = q.get("state")!.split(".")[1]!;
+    for (const guess of [digits!, `${id}.${digits}`, `app.${id}.${digits}`]) {
+      jar = new Map([["sc_pending", guess]]);
+      expect(await (await pending.GET()).json()).toEqual({ pending: null });
+    }
+    jar = browser;
+    expect((await type(digits!)).status).toBe(410);
+    jar = begun;
+    expect((await type(digits!)).status).toBe(200);
+  });
+
+  it("stops after five wrong tries, the right digits too", async () => {
+    const { digits } = await fromApp(jamie);
+    for (let n = 0; n < 5; n++) expect((await type(digits === `00000${n}` ? "999999" : `00000${n}`)).status).toBe(401);
+    expect((await type(digits!)).status).toBe(410);
+    expect(await who()).toBeNull();
+  });
+
+  it("says in the browser what went wrong, without digits", async () => {
+    const no = async (how: Parameters<typeof fromApp>[1]) => (({ html, digits }) => [/<p>([^<]*)/.exec(html)![1], digits])(await fromApp(jamie, how));
+    expect(await no({ twist: { error: "access_denied" } })).toEqual(["You stopped at Google. Nothing was changed.", null]);
+    expect(await no({ twist: { iss: "https://evil.test" } })).toEqual(["That took too long. Go back to the app and start again.", null]);
+    answer = () => Response.json({ error: "invalid_grant" }, { status: 400 });
+    expect(await no({})).toEqual(["Google didn't answer as it should. Go back to the app and try again in a moment.", null]);
+    const made = await callback.GET(new Request("https://storm.test/api/auth/google/callback?state=app.made.up&code=x"));
+    expect(made.headers.get("location")).toBe("/login?problem=late");
+  });
+
+  it("runs out: at Google after 10 minutes, and the digits as long after that", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const state = new URL(((await (await start.POST(ask({ app: true }))).json()) as { url: string }).url).searchParams.get("state")!;
+      vi.setSystemTime(Date.now() + 10 * 60_000 + 1);
+      expect(await page(await callback.GET(new Request(`https://storm.test/api/auth/google/callback?state=${state}&code=x`)))).toContain("That took too long");
+      jar = new Map();
+      const { digits } = await fromApp(jamie);
+      vi.setSystemTime(Date.now() + 10 * 60_000 + 1);
+      expect((await type(digits!)).status).toBe(401);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leads back to the app, with the digits only where the app itself gets them, and is for signing in alone", async () => {
+    expect((await fromApp(jamie)).html).toContain('href="stormcentral://signed-in"');
+    const android = await fromApp(jamie, { ua: "Mozilla/5.0 (Linux; Android 16; Pixel 9)" });
+    expect(android.html).toContain(`href="intent://storm.test/login?step=app&amp;digits=${android.digits}#Intent;scheme=https;package=io.github.kingcreeper531.stormcentral;end"`);
+    expect((await fromApp(jamie, { ua: "X11; Linux x86_64" })).html).not.toContain("<a ");
+    await signUp("sam", "sam@example.com");
+    const url = new URL(((await (await start.POST(ask({ app: true, why: "join", password: "their password" }))).json()) as { url: string }).url);
+    expect(url.searchParams.get("state")).not.toMatch(/^app\./);
   });
 });

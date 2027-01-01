@@ -157,7 +157,7 @@ export const SETTINGS: Record<string, string> = {
   "Google is the only way into this account. Set a password first if you want to stop using it.":
     "Google es la única forma de entrar en esta cuenta. Si quieres dejar de usarlo, crea primero una contraseña.",
   "Google is the only way into this account. Set a password first.": "Google es la única forma de entrar en esta cuenta. Crea primero una contraseña.",
-  "Signing in with Google works in your browser, not in the app yet.": "Iniciar sesión con Google funciona en tu navegador, todavía no en la app.",
+  "Connect Google in your browser, in the same place in Settings. Then it signs you in here too.": "Conecta Google en tu navegador, en el mismo lugar de Configuración. Después también podrás iniciar sesión aquí con Google.",
   "Then you can sign in here with Google or with your password.": "Así puedes iniciar sesión aquí con Google o con tu contraseña.",
   "Then you can sign in here with Google too.": "Así puedes iniciar sesión aquí también con Google.",
   "We get your Google account's email address and number, nothing else.": "Recibimos el correo electrónico y el número de tu cuenta de Google, nada más.",

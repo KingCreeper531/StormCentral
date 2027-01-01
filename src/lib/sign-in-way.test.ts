@@ -8,8 +8,8 @@ function fields(search: string, way: string | null, window: object = {}) {
   return "fields" in dataset;
 }
 
-it("shows the fields at once to who used a password here, or asks for them, and in our apps' own windows", () => {
+it("shows the fields at once to who used a password here, or asks for them, in our apps as in a browser", () => {
   expect([fields("", null), fields("", "google"), fields("?step=ways", "password"), fields("?step=google", "password")]).toEqual([false, false, false, false]);
   expect([fields("", "password"), fields("", "code"), fields("?next=%2F", "password"), fields("?step=password&next=%2F", null)]).toEqual([true, true, true, true]);
-  expect([fields("", null, { stormcentralDesktop: {} }), fields("", null, { Capacitor: { isNativePlatform: () => true } }), fields("", null, { Capacitor: { isNativePlatform: () => false } })]).toEqual([true, true, false]);
+  expect([fields("", null, { stormcentralDesktop: {} }), fields("?step=app", "password", { stormcentralDesktop: {} }), fields("", "password", { stormcentralDesktop: {} })]).toEqual([false, false, true]);
 });
