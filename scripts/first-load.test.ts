@@ -29,7 +29,8 @@ const PAGES = {
   // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
   // 0.1 KB let the live sky's and the bars' files come late without taking the page down (ui/later, lib/until-there).
   news: { start: [...EVERY_PAGE, "src/app/news/page.tsx"], beside: [], limit: 44.7 },
-  settings: { start: [...EVERY_PAGE, "src/app/settings/page.tsx"], beside: [], limit: 48.7 },
+  // 3 KB of it read and check the looks of themes (lib/addons/look), which the list of themes shows.
+  settings: { start: [...EVERY_PAGE, "src/app/settings/page.tsx"], beside: [], limit: 51.9 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
   // Half a KB of it is room: two lines more anywhere in here move the whole by up to 0.25 KB either way, as it packs differently.
@@ -127,7 +128,7 @@ const NOWHERE_AT_FIRST = [
   /hooks\/use-(model-field|auto-outlook)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
-const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layers/, /lib\/sync\/status/];
+const ADDONS = [/store\/addons-store/, /addons\/(manifest|look\b|own-css|theme-api)/, /layers\/plugin-layers/, /lib\/sync\/status/];
 /** What gets the forecast (lib/forecast-code). */
 const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|nws-stand-in|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */

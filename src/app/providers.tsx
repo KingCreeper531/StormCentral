@@ -16,7 +16,7 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { forecastCode } from "@/lib/forecast-code";
 import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE, isNativeApp } from "@/lib/platform";
-import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
+import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, shownTheme, type Theme } from "@/lib/theme";
 import type { AddonsParts } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { ADDONS } from "@/store/late";
@@ -163,13 +163,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Until the code for a theme of theirs is here, the colors stay that the page began with (lib/theme-boot).
     if (!hydrated || isComing(ADDONS)) return;
-    applyCustomVars(addons && custom ? addons.themeVars(custom) : null);
+    const wear = (theme: Theme) => {
+      const look = addons && custom ? addons.themeLook(custom, theme) : null;
+      applyCustomVars(look && look.vars, look?.parts);
+    };
+    wear(custom?.followSun ? shownTheme() : (custom?.base ?? "dark"));
     // Vivid-sky themes switch on the bright animated sky (weather-background, globals.css), and there are built-in looks a
     // theme can ask for (globals.css, WeatherIcon): the dot font, dot-grid icons, pill corners.
     const root = document.documentElement;
     for (const key of ["sky", "font", "icons", "corners"] as const) {
       const v = custom?.[key];
-      if (v) root.dataset[key] = v;
+      if (typeof v === "string") root.dataset[key] = v;
       else delete root.dataset[key];
     }
     if (custom?.followSun) {
@@ -178,7 +182,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       const apply = () =>
         void import("@/lib/sun-theme").then((m) => {
           const { lat, lon } = useAppStore.getState().location;
-          if (on) applyTheme(m.sunTheme(trueNow(), lat, lon));
+          if (!on) return;
+          const now = m.sunTheme(trueNow(), lat, lon);
+          // Its night can have colors and looks of its own.
+          if (now !== shownTheme()) wear(now);
+          applyTheme(now);
         }, () => {});
       apply();
       const id = setInterval(apply, 5 * 60_000);

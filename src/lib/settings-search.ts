@@ -108,6 +108,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { tab: "addons", section: "Install from GitHub", label: "Install from GitHub", words: "add plugin theme download agregar complemento tema" },
   { tab: "addons", section: "Your plugins", label: "Your plugins", words: "layers extra maps capas mapas complementos" },
   { tab: "addons", section: "Your themes", label: "Your themes", words: "colors look colores" },
+  { tab: "addons", section: "Make a theme", label: "Make a theme", words: "create own css editor gradient background design api crear tema propio degradado fondo diseño" },
 
   { tab: "app", section: "Updates", label: "Updates", words: "version check install new versión buscar instalar nueva" },
   { tab: "app", section: "Desktop app", label: "Desktop app", words: "tray background close window start sign in windows mac bandeja segundo plano cerrar ventana iniciar", only: "desktop" },

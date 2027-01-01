@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
-import { parseAddon, type PluginAddon } from "@/lib/addons/manifest";
+import { LOOK_KEY } from "@/lib/addons/look-key";
+import { parseAddon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
+import { MAX_SETTINGS_CHARS } from "@/lib/sync/settings";
 
 const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
-const { ADDONS_STORAGE_KEY, updateBundled, useAddonsStore } = await import("./addons-store");
+const { ADDONS_STORAGE_KEY, MAX_ADDONS, MAX_THEMES_CHARS, selectActiveTheme, updateBundled, useAddonsStore } = await import("./addons-store");
 
 const boundaries = FEATURED_PLUGINS.find((p) => p.name === "Map boundaries")!;
 const store = () => useAddonsStore.getState();
@@ -84,4 +86,56 @@ it("gives whoever has one of our own plugins its newest version after the start,
   const before = store().plugins;
   await updateBundled();
   expect(store().plugins).toBe(before);
+});
+
+describe("themes", () => {
+  const theme = (name: string, css = "", file: object = {}) => parseAddon({ type: "theme", name, colors: { ink: "#111111" }, ...(css && { css }), ...file }, { id: `own:${name}`, homepage: null }) as ThemeAddon;
+  beforeEach(() => {
+    kept.clear();
+    useAddonsStore.setState({ plugins: [], themes: [], activeTheme: null, trial: null });
+  });
+
+  it("never grow so big together that saved places and alerts couldn't travel with them", () => {
+    const big = "h1 { color: red; }".padEnd(30 * 1024, " ") + "h2 { color: red; }";
+    store().install(theme("one", big));
+    expect(() => store().install(theme("two", big))).toThrow(/too big together/);
+    expect([store().themes.length, store().activeTheme]).toEqual([1, "own:one"]);
+    // The same theme again takes its own place, and a plain one always fits.
+    store().install(theme("one", big));
+    for (let i = 0; i < 25; i++) store().install(theme(`plain ${i}`));
+    expect(store().themes).toHaveLength(MAX_ADDONS);
+    expect(MAX_THEMES_CHARS + MAX_ADDONS * 2048).toBeLessThan(MAX_SETTINGS_CHARS * 0.75);
+  });
+
+  it("that are only tried come first, and are never saved", () => {
+    store().install(theme("kept"));
+    store().setTrial(theme("tried"));
+    expect(selectActiveTheme(store())!.name).toBe("tried");
+    expect(kept.get(ADDONS_STORAGE_KEY)).not.toContain("tried");
+    store().setActiveTheme("own:kept");
+    expect([store().trial, selectActiveTheme(store())!.name]).toEqual([null, "kept"]);
+  });
+
+  it("keep their gradients ready for the next first paint, and take them along when they go", async () => {
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal("document", { adoptedStyleSheets: [], documentElement: { dataset: {} } });
+    vi.resetModules();
+    const fresh = (await import("./addons-store")).useAddonsStore;
+    fresh.setState({ hydrated: true });
+    fresh.getState().install(theme("glass", "", { base: "light", page: { fill: { stops: ["#ffffff", "#eeeeee"] } } }));
+    expect(JSON.parse(kept.get(LOOK_KEY)!)["own:glass"].light).toEqual({ parts: "page", vars: { "--t-page": expect.stringMatching(/^linear-gradient/) } });
+    fresh.getState().setActiveTheme(null);
+    expect(kept.has(LOOK_KEY)).toBe(false);
+    await vi.waitFor(() => expect(window.stormcentral?.theme?.version).toBe(1), 3000);
+  });
+
+  it('go off with "?theme=off" in the address', async () => {
+    kept.set(ADDONS_STORAGE_KEY, JSON.stringify({ version: 1, state: { themes: [theme("loud")], activeTheme: "own:loud", plugins: [] } }));
+    await useAddonsStore.persist.rehydrate();
+    expect(store().activeTheme).toBe("own:loud");
+    vi.stubGlobal("location", { search: "?mode=daily&theme=off" });
+    await useAddonsStore.persist.rehydrate();
+    expect([store().activeTheme, store().themes.length]).toEqual([null, 1]);
+    vi.stubGlobal("location", { search: "" });
+  });
 });

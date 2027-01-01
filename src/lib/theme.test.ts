@@ -32,6 +32,24 @@ describe("THEME_BOOT_SCRIPT", () => {
     for (const size of TEXT_SIZES) if (size !== "normal") expect(css).toContain(`html[data-text="${size}"]`);
   });
 
+  it("puts a theme's night and its gradients on <html> before the page paints", () => {
+    const night = { colors: { "surface-1": "#0a2236", ink: "#eaf7ff" } };
+    const look = { t: { light: { parts: "page", vars: { "--t-page": "linear-gradient(#ffffff, #eeeeee)" } }, dark: { parts: "page bar", vars: { "--t-page": "linear-gradient(#000000, #111111)", "--color-warn": "#00ff00", "--t-x:y": "1" } } } };
+    const at = (ms: number, looks: unknown = look) => {
+      vi.spyOn(Date, "now").mockReturnValue(ms);
+      const r = boot({ ...withTheme({ followSun: true, colors: { "surface-1": "#ffffff", ink: "#0b3350" }, night, font: "humanist" }), "stormcentral:look:v1": looks });
+      vi.restoreAllMocks();
+      return r;
+    };
+    const [noon, midnight] = [Date.UTC(2026, 5, 21, 18), Date.UTC(2026, 5, 21, 6)];
+    expect(at(noon)).toMatchObject({ dataset: { theme: "light", parts: "page", font: "humanist", custom: "light" }, props: { "--color-ink": "#0b3350", "--t-page": "linear-gradient(#ffffff, #eeeeee)" } });
+    expect(at(midnight)).toMatchObject({ dataset: { theme: "dark", parts: "page bar", custom: "dark" }, props: { "--color-ink": "#eaf7ff", "--t-page": "linear-gradient(#000000, #111111)" }, bar: "#0a2236" });
+    // Only looks come from there, and a broken one costs nothing else.
+    expect(Object.keys(at(midnight).props).filter((n) => /warn|x:y/.test(n))).toEqual([]);
+    expect(at(midnight, { t: { dark: { vars: 5 } } }).dataset).toMatchObject({ theme: "dark" });
+    expect(at(noon, { t: null }).dataset).toMatchObject({ theme: "light" });
+  });
+
   it("puts a dot-matrix theme's font, icons and corners on <html> before the page paints", () => {
     const { dataset, props } = boot(withTheme({ base: "dark", font: "dot", icons: "dot", corners: "pill", colors: { canvas: "#000000", accent: "#ff3b3f" } }));
     expect(dataset).toMatchObject({ theme: "dark", font: "dot", icons: "dot", corners: "pill" });

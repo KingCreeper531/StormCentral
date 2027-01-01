@@ -15,6 +15,7 @@ import { Button, IconButton } from "../ui/button";
 import { Toggle } from "../ui/toggle";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
+import { ThemeLab } from "./theme-lab";
 import { Swatch } from "./theme-picker";
 
 const GUIDE = `https://github.com/${GITHUB_REPO}/tree/main/examples/addons#readme`;
@@ -397,6 +398,7 @@ export function AddonsSection() {
           <p className="text-sm text-ink-2">{t("No themes yet.")}</p>
         )}
       </Section>
+      <ThemeLab />
       <InstallForm />
     </>
   );
